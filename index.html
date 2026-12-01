@@ -644,7 +644,8 @@ function drawFishShape(c, sp, o){
     c.fillStyle = g; c.beginPath(); c.arc(0,0,s*2.1,0,7); c.fill();
   }
   c.scale(o.dir||1, 1);
-  if(o.glass) c.rotate(-Math.PI/2);          // cascudo grudado no vidro (de frente pra cima)
+  if(o.rot !== undefined) c.rotate(o.rot);   // deitado, pulando sem água
+  else if(o.glass) c.rotate(-Math.PI/2);          // cascudo grudado no vidro (de frente pra cima)
   else c.rotate((o.vy||0)*(sp.id==='arraia' ? .08 : .25));
   const id = sp.id;
   const tailAt = (fn) => { c.save(); c.translate(-rx*.95, 0); c.rotate(sw*.26); fn(); c.restore(); };
@@ -896,15 +897,14 @@ function stepWater(dt){
   if(tpa.ph==='hose' && tpa.held){
     busy = true;
     const was = tpa.lv;
-    if(tpa.lv > .03) tpa.lv = Math.max(.03, tpa.lv - dt*.5/8);
+    if(tpa.lv > 0) tpa.lv = Math.max(0, tpa.lv - dt*.5/8);
     tpa.low = Math.min(tpa.low ?? 1, tpa.lv);
-    if(was > .5 && tpa.lv <= .5) toast('50% trocado! Solte para uma TPA normal ou continue segurando para trocar tudo.');
-    if(was > .03 && tpa.lv <= .03) toast('Aquário vazio! Encha com o balde para ter 100% de água limpa.');
+    if(was > .08 && tpa.lv <= .08) toast('⚠️ Sem água! Os peixes vão começar a pular. Encha logo com o balde!');
     cleanAt(tpa.nx, tpa.ny);
   } else if(tpa.ph==='bucket' && tpa.pour && tpa.lv < 1){
     busy = true; const old = tpa.lv;
     tpa.lv = Math.min(1, tpa.lv + dt*.5/6); S.wd = Math.max(0, S.wd - (tpa.lv-old)); tpa.said = false;
-    if(tpa.lv >= 1){ tpa.pour = false; if((tpa.low ?? 1) <= .08 || S.wd <= 0){ S.wd = 0; toast('Troca completa! Água 100% limpa.'); } else toast('Aquário cheio! Água renovada.'); tpa.low = 1; qc('tpa'); save(); }
+    if(tpa.lv >= 1){ tpa.pour = false; if((tpa.low ?? 1) <= .1 || S.wd <= 0){ S.wd = 0; toast('Troca completa! Água 100% limpa.'); } else toast('Aquário cheio! Água renovada.'); tpa.low = 1; qc('tpa'); save(); }
   }
   if(!busy) S.wd = Math.min(1, S.wd + poopRate()*dt);
   // cocô
@@ -963,9 +963,6 @@ function drawTools(){
     const p = {x:tpa.nx, y:tpa.ny};
     // linha do nível ideal
     const iy = TOPGAP + (floorY()-TOPGAP)*.5;
-    if(!S.gd){ ctx.save(); ctx.setLineDash([6,5]); ctx.strokeStyle = 'rgba(255,230,120,.9)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(0,iy); ctx.lineTo(W,iy); ctx.stroke(); ctx.setLineDash([]);
-    ctx.fillStyle = '#ffe27a'; ctx.font = '700 11px system-ui'; ctx.textAlign = 'right'; ctx.fillText('nível ideal', W-8, iy-4);
-    ctx.restore(); }
     drawSuctionHose(p);
   }
   if(tpa.ph==='bucket' && ptr){
@@ -1330,6 +1327,15 @@ function step(dt){
     v.ph += dt*5; v.eat = Math.max(0, (v.eat||0) - dt); 
     v.cd = Math.max(0, (v.cd||0) - dt);
     if(!v.z0){ v.z0 = 1; if(!f.fry) wanderTarget(f, v); }   // já começa na zona da espécie
+    if(tpa.lv < .08){   // sem água: o peixe se debate e pula na areia
+      const fsz = sizeOf(f), gy = floorY() - fsz*.35;
+      v.fh = v.fh || 0; v.fv = v.fv || 0;
+      v.fv -= 520*dt; v.fh = Math.max(0, v.fh + v.fv*dt);
+      if(v.fh <= 0){ v.fh = 0; v.fwait = (v.fwait ?? Math.random()*.6) - dt; if(v.fwait <= 0){ v.fv = 120 + Math.random()*110; v.fwait = .25 + Math.random()*.7; v.fdx = (Math.random()-.5)*70; if(Math.random() < .5) v.dir = -v.dir; } }
+      else v.x = Math.max(14, Math.min(W-14, v.x + (v.fdx||0)*dt));
+      v.y = gy - v.fh; v.flop = true; v.ph += dt*22; v.rot = v.fh > 0 ? Math.sin(time*13 + v.x)*.7 : .12 + Math.sin(time*26 + v.x)*.22;   // no ar gira, no chão se debate
+      continue;
+    } else if(v.flop){ v.flop = false; v.fh = 0; v.fv = 0; v.rot = undefined; wanderTarget(f, v); }
     if(v.wig > 0){ v.wig -= dt; v.ph += dt*12; }
     if(v.scare > 0){ v.scare -= dt; const dx = v.tx-v.x, dy = v.ty-v.y, d = Math.hypot(dx,dy)||1; if(d > 2){ v.x += dx/d*v.spd*3.4*dt; v.y += dy/d*v.spd*3.4*dt; v.dir = dx>0?1:-1; v.vy = dy/d; } v.x = Math.max(14, Math.min(W-14, v.x)); v.y = Math.max(46, waterTop()+12, Math.min(floorY()-8, v.y)); continue; }
     let target = null;
@@ -1539,7 +1545,7 @@ function drawFish(f){
   if(f.sick){ const p = Math.min(1, (f.sickT||0)/DBG.death); drawTinted(f, v, sp, s, '#4c9a22', .15 + .8*p, false); drawThermo(v, sp, s, p); return; }
   ctx.save(); ctx.translate(v.x, v.y);
   const B = spb(f.sp), rest = v.wait > 0 && Math.hypot(v.tx-v.x, v.ty-v.y) < 8;
-  drawFishShape(ctx, sp, {s, dir:v.dir, ph:v.ph, vy: B.root && rest ? .75 + .2*Math.sin(time*9) : v.vy, final:f.tier>=2, big:f.tier===3, shiny:f.shiny, t:time, eat:v.eat || (B.puff && rest ? .12 : 0), glass:v.glass});
+  drawFishShape(ctx, sp, {s, dir:v.dir, ph:v.ph, rot: v.flop ? v.rot : undefined, vy: B.root && rest ? .75 + .2*Math.sin(time*9) : v.vy, final:f.tier>=2, big:f.tier===3, shiny:f.shiny, t:time, eat:v.eat || (B.puff && rest ? .12 : 0), glass:v.glass});
   ctx.restore();
 }
 
@@ -2682,6 +2688,12 @@ function draw(){
   for(const q of shells) drawShell(q);
   for(const c of coins) drawCoin(c);
   drawGlass(); drawGlassFront(); drawGuide();
+  if(tpa.lv < .08 && S.fish.some(f => !f.dead)){   // alerta vermelho pulsando: sem água
+    const a = .45 + .25*Math.sin(time*7), g = ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75);
+    g.addColorStop(0,'rgba(255,40,40,0)'); g.addColorStop(1,`rgba(255,40,40,${a})`); ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+    ctx.font = '800 15px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.save(); ctx.shadowColor = '#000'; ctx.shadowBlur = 6; ctx.fillStyle = `rgba(255,${120+60*Math.sin(time*7)|0},${120+60*Math.sin(time*7)|0},1)`;
+    ctx.fillText('⚠️ SEM ÁGUA! Encha com o balde', W/2, H*.42); ctx.restore();
+  }
   for(const e of fx){
     if(e.k==='burst'){
       ctx.fillStyle=`rgba(255,200,240,${1-e.t})`;
@@ -3374,7 +3386,7 @@ function loop(now){
   if(uiT > .15){
     uiT = 0;
     document.getElementById('pn').textContent = S.test ? '∞' : S.pearls;
-    setHint(discard ? (hn.fish.length ? 'Toque na rede para soltar o peixe de volta na água' : 'Segure e arraste a rede para pegar um peixe (até 3) · peixe morto é recolhido') : tpa.ph==='hose' ? 'Segure para aspirar · linha = 50% · esvazie tudo para água 100% limpa' : tpa.ph==='bucket' ? 'Segure em qualquer lugar da água para encher com água limpa' : sponge ? 'Passe o dedo no vidro para limpar as algas' : (editMode && !drag) ? 'Modo edição: arraste para mover · solte fora do aquário para remover' : drag && drag.carry ? 'Toque no aquário para fixar no solo · toque fora para cancelar' : drag ? (drag.kind==='move' && !drag.inside ? 'Solte aqui para remover' : 'Solte onde quiser: a raiz gruda no ponto') : S.fish.length ? 'Toque na água para soltar ração · toque nas moedas e conchas' : 'Abra seu primeiro baú na aba Baú!');
+    setHint(discard ? (hn.fish.length ? 'Toque na rede para soltar o peixe de volta na água' : 'Segure e arraste a rede para pegar um peixe (até 3) · peixe morto é recolhido') : tpa.ph==='hose' ? 'Segure para aspirar a água suja · depois encha com o balde' : tpa.ph==='bucket' ? 'Segure em qualquer lugar da água para encher com água limpa' : sponge ? 'Passe o dedo no vidro para limpar as algas' : (editMode && !drag) ? 'Modo edição: arraste para mover · solte fora do aquário para remover' : drag && drag.carry ? 'Toque no aquário para fixar no solo · toque fora para cancelar' : drag ? (drag.kind==='move' && !drag.inside ? 'Solte aqui para remover' : 'Solte onde quiser: a raiz gruda no ponto') : S.fish.length ? 'Toque na água para soltar ração · toque nas moedas e conchas' : 'Abra seu primeiro baú na aba Baú!');
     $ips.textContent = '≈ ' + fmt(income()) + '/s';
     $cap.textContent = `${nFish()}/${cap()}`;
     { const h = Math.round(waterPen()*100), fl = document.getElementById('wfill');
@@ -3781,7 +3793,7 @@ function loopsStep(dt){
   if(!bsample){ if(pouring){ bucketPlinkT -= dt; if(bucketPlinkT <= 0){ bucketPlinkT = .08 + Math.random()*.18; snd('plink'); } } }
   prevBk = pouring;
   // mangueira
-  const suck = tpa.ph === 'hose' && tpa.held && tpa.lv > .03;
+  const suck = tpa.ph === 'hose' && tpa.held && tpa.lv > 0;
   ensureHoseBuf();
   const hS = !!(LOOPS.hose ? LOOPS.hose.sample : hoseBuf);
   loopSet('hose', suck ? (hS ? .3 : .2) : 0, suck ? 520 + tpa.lv*700 : 520 + tpa.lv*700, suck ? .06 : .006);
@@ -4398,6 +4410,12 @@ function juiceStep(dt){
       if(sl.length){ const f = sl[Math.floor(Math.random()*sl.length)], v = V(f); fx.push({k:'txt', x:v.x + v.dir*sizeOf(f)*.6, y:v.y - sizeOf(f)*.5, t:0, s:'z', c:'#cfe1ff'}); } }
   } else if(nightV < .2) nightPop = false;
   tutStep();
+  // sem água: alerta forte e peixes podem morrer
+  if(tpa.lv < .08 && S.fish.some(f => !f.dead) && !S.god){
+    S.flopT = (S.flopT||0) + dt; S.flopW = (S.flopW||0) - dt;
+    if(S.flopW <= 0){ S.flopW = 7; toast('🐟 Os peixes estão sem água e podem morrer! Encha com o balde!'); sfx('splash'); }
+    if(S.flopT >= 30){ S.flopT = 0; const al = S.fish.filter(f => !f.dead && !f.fry); if(al.length){ const f = al[Math.floor(Math.random()*al.length)]; f.dead = true; f.sick = false; f.deadT = 0; V(f).flop = false; toast('💀 Um peixe morreu sem água!'); dirty = true; } }
+  } else { S.flopT = 0; S.flopW = 0; }
   // aquário quase vazio: sem moedas e peixes estressados
   if(tpa.lv < .3 && S.fish.some(f => !f.dead) && !S.god){
     S.dryT = (S.dryT||0) + dt; S.dryW = (S.dryW||0) - dt;
@@ -4424,7 +4442,7 @@ function glassSpots(){   // manchas mais sujas do vidro (para marcar onde limpar
 }
 function gdStep(){   // calcula o passo atual a partir do estado do jogo
   if(S.gd === 'tpa'){
-    const low = (tpa.low ?? 1) <= .08;
+    const low = (tpa.low ?? 1) <= .1;
     if(!low){
       if(tpa.ph === 'hose') return {n:3, t:'Aspire a água suja', d:`Segure o dedo na água até esvaziar (agora ${Math.round(tpa.lv*100)}%)`, hi:[], mk:'hose'};
       if(!toolsIsOpen()) return {n:1, t:'Abra as ferramentas', d:'Toque na vassoura no canto de cima', hi:['#fab']};
@@ -4484,7 +4502,7 @@ function drawGuide(){
   const line = (y, txt) => { ctx.save(); ctx.setLineDash([8,6]); ctx.strokeStyle = 'rgba(255,226,122,.85)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(8, y); ctx.lineTo(W-8, y); ctx.stroke(); ctx.setLineDash([]);
     ctx.font = '700 11px system-ui'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillStyle = '#ffe27a'; ctx.fillText(txt, 10, y - 3); ctx.restore(); };
   ctx.save();
-  if(st.mk === 'hose'){ line(TOPGAP + .92*(floorY()-TOPGAP), 'esvazie até aqui'); if(!tpa.held) ring(W*.5, Math.max(waterTop()+30, floorY()-30)); }
+  if(st.mk === 'hose'){ line(TOPGAP + .9*(floorY()-TOPGAP), 'esvazie até aqui'); if(!tpa.held) ring(W*.5, Math.max(waterTop()+30, floorY()-30)); }
   if(st.mk === 'bucket'){ line(TOPGAP + 2, 'encha até aqui'); if(!tpa.pour) ring(W*.5, Math.min(floorY()-30, waterTop()+40)); }
   if(st.mk === 'glass'){ if(!gdSpots.length) gdSpots = glassSpots(); for(const p of gdSpots) ring(p.x, p.y); }
   ctx.restore();
