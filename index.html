@@ -333,6 +333,12 @@ body.tutlock #panel button:not(.tuthi),body.tutlock #top button:not(.tuthi),body
   #app{width:min(100vw,620px);margin:0 auto;box-shadow:0 0 60px #0009;background:#06233b}
 }
 #wtxt{font-size:11.5px}
+.item.chi{align-items:center}
+.chico{width:64px;height:54px;object-fit:contain;flex:0 0 64px;margin-right:2px;filter:drop-shadow(0 3px 4px #0006)}
+.item.prem{background:linear-gradient(135deg,#3b2a6e,#1a3f7a 60%,#0f4b7a);box-shadow:inset 0 0 0 1.5px #ffd76a88, 0 0 18px #ffb02033}
+.item.prem .chico{animation:chb 1.8s ease-in-out infinite}
+@keyframes chb{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-4px) rotate(3deg)}}
+.odds .pv{opacity:.65;background:none!important;padding-left:2px!important}
 </style>
 </head>
 <body>
@@ -3238,18 +3244,18 @@ function render(){
   let h = '';
   if(tab==='bau'){
     const p = chestPrice(), pp = pchestPrice();
-    const odds = (arr, extra) => '<div class="odds">' + arr.map((v,i)=>v>0?`<span><span class="rar" style="color:${RAR[i].cor}">${RAR[i].nome}</span> ${Math.round(v*100)}%</span>`:'').join('') + (extra||'') + '</div>';
-    h += `<div class="item"><div class="t"><b>Baú comum</b><span>Comprado com moedas. Já abriu ${S.chests}.</span></div>
+    const odds = (arr, extra) => '<div class="odds"><span class="pv">Pode vir:</span>' + arr.map((v,i)=>v>0?`<span><span class="rar" style="color:${RAR[i].cor}">${RAR[i].nome}</span></span>`:'').join('') + (extra||'') + '</div>';
+    h += `<div class="item chi"><img class="chico" src="${chestIcon(0)}" alt=""><div class="t"><b>Baú comum</b><span>Comprado com moedas. Já abriu ${S.chests}.</span></div>
       <button data-a="chest" data-cost="${p}">${fmt(p)}</button></div>` + odds(ODDS.comum);
-    h += `<div class="item"><div class="t"><b>Baú de pérolas</b><span>Lendários e Platinas só aqui. Já abriu ${S.pchests}.</span></div>
+    h += `<div class="item chi prem"><img class="chico" src="${chestIcon(1)}" alt=""><div class="t"><b>Baú de pérolas</b><span>Lendários e Platinas só aqui. Já abriu ${S.pchests}.</span></div>
       <button data-a="chest2" data-pcost="${pp}"><i class="pearl"></i> ${pp}</button></div>` +
-      odds(ODDS.premium, `<span><span class="rar" style="color:#e8f0ff">✦ Platina</span> 1 em ${Math.round(1/SHINY_PREMIUM)}</span>`);
+      odds(ODDS.premium, `<span><span class="rar" style="color:#e8f0ff">✦ Platina</span></span>`);
     const sp3 = schestPrice(), cnt = {};
     S.shrimp.forEach(x => { const k = x.c + (x.shiny?'*':''); cnt[k] = (cnt[k]||0)+1; });
-    h += `<div class="item"><div class="t"><b>Baú de camarões</b><span>4 espécies, mesma chance. Cada um dá +1% de moedas (Platina +3%). ${S.shrimp.length}/${shrCap()}</span></div>
+    h += `<div class="item chi"><img class="chico" src="${chestIcon(2)}" alt=""><div class="t"><b>Baú de camarões</b><span>4 espécies. Cada um dá +1% de moedas (Platina +3%). ${S.shrimp.length}/${shrCap()}</span></div>
       <button data-a="chest3" data-cost="${sp3}">${fmt(sp3)}</button></div>` +
-      '<div class="odds">' + SHR.map(x=>`<span><span class="rar" style="color:${x.cor}">●</span> ${x.nome} ${Math.round(x.p*100)}%${cnt[x.id]?' ×'+cnt[x.id]:''}</span>`).join('') +
-      `<span><span class="rar" style="color:#ffe9a0">✦ Platina</span> 1 em ${Math.round(1/SHR_SHINY)}${Object.keys(cnt).some(k=>k.endsWith('*'))?' ×'+S.shrimp.filter(x=>x.shiny).length:''}</span></div>`;
+      '<div class="odds"><span class="pv">Pode vir:</span>' + SHR.map(x=>`<span><span class="rar" style="color:${x.cor}">●</span> ${x.nome}${cnt[x.id]?' ×'+cnt[x.id]:''}</span>`).join('') +
+      `<span><span class="rar" style="color:#ffe9a0">✦ Platina</span>${Object.keys(cnt).some(k=>k.endsWith('*'))?' ×'+S.shrimp.filter(x=>x.shiny).length:''}</span></div>`;
     h += `<div class="small" style="margin:0 4px 6px">Conchas aparecem de vez em quando: toque nelas para ganhar pérolas.</div>`;
     h += `<div class="small" style="margin:0 4px">Repetidos servem para a fusão: 3 iguais no nível máximo viram a versão final.</div>`;
   } else if(tab==='qst'){
@@ -3369,12 +3375,12 @@ function loop(now){
     setHint(discard ? (hn.fish.length ? 'Toque na rede para soltar o peixe de volta na água' : 'Segure e arraste a rede para pegar um peixe (até 3) · peixe morto é recolhido') : tpa.ph==='hose' ? 'Segure para aspirar · linha = 50% · esvazie tudo para água 100% limpa' : tpa.ph==='bucket' ? 'Segure em qualquer lugar da água para encher com água limpa' : sponge ? 'Passe o dedo no vidro para limpar as algas' : (editMode && !drag) ? 'Modo edição: arraste para mover · solte fora do aquário para remover' : drag && drag.carry ? 'Toque no aquário para fixar no solo · toque fora para cancelar' : drag ? (drag.kind==='move' && !drag.inside ? 'Solte aqui para remover' : 'Solte onde quiser: a raiz gruda no ponto') : S.fish.length ? 'Toque na água para soltar ração · toque nas moedas e conchas' : 'Abra seu primeiro baú na aba Baú!');
     $ips.textContent = '≈ ' + fmt(income()) + '/s';
     $cap.textContent = `${nFish()}/${cap()}`;
-    { const h = Math.round((1-S.wd)*100), fl = document.getElementById('wfill');
+    { const h = Math.round(waterPen()*100), fl = document.getElementById('wfill');
       fl.style.width = Math.max(4,h)+'%';
       fl.style.background = h > 60 ? 'linear-gradient(90deg,#1e88e5,#4fc3f7)' : h > 40 ? 'linear-gradient(90deg,#5d9b3a,#a5c94a)' : 'linear-gradient(90deg,#3c5a1e,#6b7d2a)';
       { const lv = Math.round(tpa.lv*100), r = tpa.lv < .3 ? 0 : Math.round(waterPen()*100);
-        document.getElementById('wtxt').textContent = tpa.lv < .3 ? `⚠️ Nível da água ${lv}% · peixes sem render` : tpa.lv < .995 ? `🌊 Nível da água ${lv}% · Qualidade ${h}%` : `💧 Qualidade da água ${h}% · 🪙 Rendimento ${r}%`; }
-      document.getElementById('water').title = 'Qualidade da água: quanto mais limpa, mais moedas os peixes dão (Rendimento). Nível: quanto de água tem no aquário.'; }
+        document.getElementById('wtxt').textContent = tpa.lv < .3 ? `⚠️ Nível da água ${lv}% · peixes sem render` : tpa.lv < .995 ? `🌊 Nível da água ${lv}% · Qualidade ${h}%` : `💧 Qualidade da água ${h}%` + (h < 70 ? ' · faça TPA!' : ''); }
+      document.getElementById('water').title = 'Qualidade da água: é o quanto os peixes rendem em moedas (100% = rendimento máximo). Nível: quanto de água tem no aquário.'; }
     if(dirty){ dirty = false; if(tab==='fus' && !$ov.classList.contains('show')) render(); }
     uiExtras();
     affordable();
@@ -4176,6 +4182,23 @@ document.getElementById('tabs').addEventListener('click', e => { const b = e.tar
 $fab.addEventListener('click', () => { S.tutF = 1; });
 
 // ---- tutorial obrigatório: só deixa tocar no que o passo pede ----
+
+// ícones dos baús na aba Baú (desenhados uma vez)
+function chestIcon(k){
+  const chIcons = window._chIcons || (window._chIcons = {});
+  if(chIcons[k]) return chIcons[k];
+  const cn = document.createElement('canvas'); cn.width = 180; cn.height = 150; const c = cn.getContext('2d');
+  if(k === 2){   // camarões: caixinha azul com um camarão em cima
+    c.save(); c.translate(90, 108); c.scale(1.25,1.25); c.fillStyle = '#2f7fb8'; c.beginPath(); c.roundRect(-46,-26,92,52,8); c.fill(); c.fillStyle = '#4fa3d8'; c.beginPath(); c.roundRect(-50,-36,100,16,6); c.fill();
+    c.fillStyle = '#ffe27a'; c.fillRect(-6,-30,12,16); c.restore();
+    c.save(); c.translate(84, 56); c.scale(3.8,3.8); drawShrimpShape(c, SHR[0], 1, 1, false, false, 0); c.restore();
+  } else {
+    if(k){ const g = c.createRadialGradient(90,82,6,90,82,72); g.addColorStop(0,'rgba(255,200,80,.55)'); g.addColorStop(1,'rgba(255,200,80,0)'); c.fillStyle = g; c.fillRect(0,0,180,150); }
+    c.save(); c.translate(90, 118); c.scale(1.3, 1.3); drawChestC(c, 0, 0, 0, '#ffb020', 0, !!k, 0, 0); c.restore();
+    if(k){ for(const [x,y,r] of [[34,40,9],[150,34,7],[146,96,6],[28,104,5]]) star(c, x, y, r, '#fff4c0', .95); }
+  }
+  return chIcons[k] = cn.toDataURL();
+}
 function tutAllowed(el){
   if(S.tut >= TUT.length) return true;
   const st = TUT[S.tut];
@@ -4376,7 +4399,7 @@ function stepGuide(dt){
   // quando começa
   if(S.tut >= 99 && !S.gd){
     S.gdDone = S.gdDone || {};
-    if(S.wd > .3 && S.gdOff !== 'tpa'){
+    if(waterPen() < .7 && S.gdOff !== 'tpa'){
       if(S.gdDone.tpa){ S.gdOff = 'tpa'; toast('💧 Água suja (abaixo de 70%): faça uma troca de água'); }    // depois da 1ª vez: só um aviso curto
       else { S.gd = 'tpa'; tpa.low = tpa.lv; popup('💧', 'Hora da troca de água', 'A qualidade caiu abaixo de 70%. Siga os passos para deixar em 100%.', '#4fc3f7'); }
     }
@@ -4385,7 +4408,7 @@ function stepGuide(dt){
       else { S.gd = 'glass'; popup('🧽', 'Vidro sujo', 'Algas no vidro. Siga os passos para limpar.', '#2fbf71'); }
     }
   }
-  if(S.gdOff === 'tpa' && S.wd < .2) S.gdOff = null;
+  if(S.gdOff === 'tpa' && waterPen() > .85) S.gdOff = null;
   if(S.gdOff === 'glass' && glassDirt < .1) S.gdOff = null;
   // quando termina
   if(S.gd === 'tpa' && S.wd <= .005 && tpa.lv >= .999){ S.gd = null; (S.gdDone = S.gdDone || {}).tpa = 1; popup('✅', 'Água 100% limpa!', 'Troca de água completa. Os peixes agradecem.', '#2fbf71'); sfx('fan', 2); save(); }
