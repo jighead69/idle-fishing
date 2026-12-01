@@ -3874,7 +3874,7 @@ function prestige(){
   const g = presGain(); if(g < 1) return;
   if(!window._pr){ window._pr = true; toast('Toque de novo em Confirmar para começar um novo aquário.'); setTimeout(()=>{ window._pr = false; if(tab==='up') render(); }, 4000); return; }
   window._pr = false;
-  const keep = {pearls:S.pearls, seen:S.seen, plantSeen:S.plantSeen, sub:S.sub, q:S.q, streak:S.streak, lastAll:S.lastAll, pres:(S.pres||0)+g, presN:(S.presN||0)+1, notif:S.notif, shellHint:1, sickSeen:1, sub:S.sub, subOwn:S.subOwn, st:S.st, ach:S.ach, achN:S.achN, tut:99, bulk:S.bulk, dn:S.dn, vibOff:S.vibOff};
+  const keep = {pearls:S.pearls, seen:S.seen, plantSeen:S.plantSeen, sub:S.sub, q:S.q, streak:S.streak, lastAll:S.lastAll, pres:(S.pres||0)+g, presN:(S.presN||0)+1, notif:S.notif, shellHint:1, sickSeen:1, gdDone:S.gdDone, sub:S.sub, subOwn:S.subOwn, st:S.st, ach:S.ach, achN:S.achN, tut:99, bulk:S.bulk, dn:S.dn, vibOff:S.vibOff};
   try{ localStorage.removeItem(GKEY); }catch(e){}
   S = Object.assign(novo(), keep); S.coins = 20 + 300*S.pres; S.life = 0; S.t = Date.now();
   save(); location.reload();
@@ -4313,7 +4313,7 @@ function juiceStep(dt){
 let gdT = 0, gdKey = '', gdSpots = [];
 const $gd = document.createElement('div'); $gd.id = 'guide';
 document.getElementById('stage').appendChild($gd);
-$gd.addEventListener('click', e => { if(e.target.id === 'gdx'){ S.gdOff = S.gd; S.gd = null; gdKey = ''; gdUI(); } });
+$gd.addEventListener('click', e => { if(e.target.id === 'gdx'){ (S.gdDone = S.gdDone || {})[S.gd] = 1; S.gdOff = S.gd; S.gd = null; gdKey = ''; gdUI(); } });
 const toolsIsOpen = () => $tools.classList.contains('open');
 function glassSpots(){   // manchas mais sujas do vidro (para marcar onde limpar)
   tctx.clearRect(0,0,12,24); tctx.drawImage(gl,0,0,12,24);
@@ -4361,14 +4361,21 @@ function gdUI(){
 function stepGuide(dt){
   // quando começa
   if(S.tut >= 99 && !S.gd){
-    if(S.wd > .3 && S.gdOff !== 'tpa'){ S.gd = 'tpa'; tpa.low = tpa.lv; popup('💧', 'Hora da troca de água', 'A qualidade caiu abaixo de 70%. Siga os passos para deixar em 100%.', '#4fc3f7'); }
-    else if(glassDirt > .15 && S.gdOff !== 'glass'){ S.gd = 'glass'; popup('🧽', 'Vidro sujo', 'Algas no vidro. Siga os passos para limpar.', '#2fbf71'); }
+    S.gdDone = S.gdDone || {};
+    if(S.wd > .3 && S.gdOff !== 'tpa'){
+      if(S.gdDone.tpa){ S.gdOff = 'tpa'; toast('💧 Água suja (abaixo de 70%): faça uma troca de água'); }    // depois da 1ª vez: só um aviso curto
+      else { S.gd = 'tpa'; tpa.low = tpa.lv; popup('💧', 'Hora da troca de água', 'A qualidade caiu abaixo de 70%. Siga os passos para deixar em 100%.', '#4fc3f7'); }
+    }
+    else if(glassDirt > .15 && S.gdOff !== 'glass'){
+      if(S.gdDone.glass){ S.gdOff = 'glass'; toast('🧽 Vidro com algas: passe a esponja'); }
+      else { S.gd = 'glass'; popup('🧽', 'Vidro sujo', 'Algas no vidro. Siga os passos para limpar.', '#2fbf71'); }
+    }
   }
   if(S.gdOff === 'tpa' && S.wd < .2) S.gdOff = null;
   if(S.gdOff === 'glass' && glassDirt < .1) S.gdOff = null;
   // quando termina
-  if(S.gd === 'tpa' && S.wd <= 0 && tpa.lv >= .999){ S.gd = null; popup('✅', 'Água 100% limpa!', 'Troca de água completa. Os peixes agradecem.', '#2fbf71'); sfx('fan', 2); save(); }
-  if(S.gd === 'glass'){ gdT += dt; if(gdT > .6){ gdT = 0; measureGlass(); gdSpots = glassSpots(); } if(glassDirt < .03){ S.gd = null; popup('✨', 'Vidro limpinho!', 'As algas saíram.', '#2fbf71'); sfx('fan', 1); save(); } }
+  if(S.gd === 'tpa' && S.wd <= .005 && tpa.lv >= .999){ S.gd = null; (S.gdDone = S.gdDone || {}).tpa = 1; popup('✅', 'Água 100% limpa!', 'Troca de água completa. Os peixes agradecem.', '#2fbf71'); sfx('fan', 2); save(); }
+  if(S.gd === 'glass'){ gdT += dt; if(gdT > .6){ gdT = 0; measureGlass(); gdSpots = glassSpots(); } if(glassDirt < .03){ S.gd = null; (S.gdDone = S.gdDone || {}).glass = 1; popup('✨', 'Vidro limpinho!', 'As algas saíram.', '#2fbf71'); sfx('fan', 1); save(); } }
 }
 function drawGuide(){
   if(!S.gd || S.tut < 99 || document.body.classList.contains('photo')) return;
