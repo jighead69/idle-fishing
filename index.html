@@ -172,7 +172,7 @@ html{background:#041a2c}
   #rot i{font-size:46px;font-style:normal;animation:rt 1.6s ease-in-out infinite alternate}
   @keyframes rt{to{transform:rotate(-90deg)}}
 }
-@media (min-width:760px) and (min-aspect-ratio:1/1) and (pointer:fine), (min-width:900px) and (min-aspect-ratio:11/10){
+@media (min-width:99999px){
   body{background:radial-gradient(ellipse at 50% 30%,#0a3a5e,#041a2c 70%)}
   #app{display:grid;grid-template-columns:minmax(0,1fr) 400px;grid-template-rows:auto minmax(0,1fr);
     width:min(100vw,calc(100dvh*.86 + 400px));max-width:100vw;margin:0 auto;box-shadow:0 0 60px #0009;background:#06233b}
@@ -258,7 +258,7 @@ body.photo #pop,body.photo #evchip{display:none!important}
 
 /* ---- melhorias: sensação, tutorial, conquistas ---- */
 #tabs button{flex:1 1 0!important;min-width:0!important;padding-left:2px!important;padding-right:2px!important;white-space:nowrap}
-@media (min-width:760px) and (min-aspect-ratio:1/1) and (pointer:fine), (min-width:900px) and (min-aspect-ratio:11/10){ #tabs{flex-wrap:nowrap!important} #tabs button{min-height:54px} }
+@media (min-width:99999px){ #tabs{flex-wrap:nowrap!important} #tabs button{min-height:54px} }
 #tabs button.dot::after{right:calc(50% - 20px)!important;top:4px!important}
 .chip.bump{animation:bmp .3s ease-out}
 @keyframes bmp{35%{transform:scale(1.13)}}
@@ -328,6 +328,11 @@ body.tutlock #panel button:not(.tuthi),body.tutlock #top button:not(.tuthi),body
 #devpw input{width:100%;box-sizing:border-box;font-size:22px;letter-spacing:8px;text-align:center;padding:8px;border-radius:10px;border:1px solid #4fc3f7;background:#062a45;color:#fff}
 #devpw .row{display:flex;gap:8px;margin-top:12px}#devpw .row button{flex:1;border:0;border-radius:10px;padding:10px;font-weight:700;background:#ffffff1c;color:#cfe6f7}#devpw .row .ok{background:linear-gradient(180deg,#ffd54f,#f0a500);color:#3a2600}
 #devpw .shk{animation:shk .35s}@keyframes shk{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+@media (min-width:700px){   /* PC: mesmo layout do celular, centralizado */
+  body{background:radial-gradient(ellipse at 50% 30%,#0a3a5e,#041a2c 70%)}
+  #app{width:min(100vw,620px);margin:0 auto;box-shadow:0 0 60px #0009;background:#06233b}
+}
+#wtxt{font-size:11.5px}
 </style>
 </head>
 <body>
@@ -532,7 +537,7 @@ const costMul = () => 1 + S.up.ration*.08;   // upgrades acompanham (devagar) o 
 const upCost = u => u.id === 'ration' && S.up.ration === 0 ? 8 : Math.ceil(u.base * Math.pow(u.k, S.up[u.id]) * (u.id === 'ration' ? 1 : costMul()));   // proporcional ao valor da moeda que cai
 const chestPrice = () => Math.ceil(20 * Math.pow(1.15, S.chests));
 const pchestPrice = () => Math.ceil(10 * Math.pow(1.15, S.pchests));
-const coinVal = f => spById(f.sp).base * MEAL * TIERM[f.tier] * (f.shiny ? SHINY_MULT : 1) * foodQ() * mult() * DBG.coin;
+const coinVal = f => (tpa.lv < .3 ? 0 : 1) * spById(f.sp).base * MEAL * TIERM[f.tier] * (f.shiny ? SHINY_MULT : 1) * foodQ() * mult() * DBG.coin;
 const income = () => S.fish.reduce((a,f)=>a+(f.dead||f.sick||f.fry ? 0 : coinVal(f)/6),0);
 const seenKey = f => f.sp + (f.shiny?'*':'') + (f.tier>1?'+'+f.tier:'');
 const tierName = (sp, tier) => tier===3 ? sp.fin.nome : tier===2 ? sp.nome+' II' : sp.nome;
@@ -1335,7 +1340,7 @@ function step(dt){
           shells.push({x:v.x, y:v.y, vy:15, age:0, gy:floorY()-8-Math.random()*10});
           if(!S.shellSeen){ S.shellSeen = 1; toast('Uma concha apareceu! Toque nela antes que suma.'); }
         } else {
-          coins.push({x:v.x, y:v.y, vy:-30, val:coinVal(f), age:0, gy: floorY()-6-Math.random()*10, fly:false});
+          if(coinVal(f) > 0) coins.push({x:v.x, y:v.y, vy:-30, val:coinVal(f), age:0, gy: floorY()-6-Math.random()*10, fly:false});
         }
         dirty = true;
       }
@@ -3367,7 +3372,9 @@ function loop(now){
     { const h = Math.round((1-S.wd)*100), fl = document.getElementById('wfill');
       fl.style.width = Math.max(4,h)+'%';
       fl.style.background = h > 60 ? 'linear-gradient(90deg,#1e88e5,#4fc3f7)' : h > 40 ? 'linear-gradient(90deg,#5d9b3a,#a5c94a)' : 'linear-gradient(90deg,#3c5a1e,#6b7d2a)';
-      document.getElementById('wtxt').textContent = `💧 Água ${h}% · 🪙 ${Math.round(waterPen()*100)}%` + (h <= 40 ? ' · faça TPA!' : ''); }
+      { const lv = Math.round(tpa.lv*100), r = tpa.lv < .3 ? 0 : Math.round(waterPen()*100);
+        document.getElementById('wtxt').textContent = tpa.lv < .3 ? `⚠️ Nível da água ${lv}% · peixes sem render` : tpa.lv < .995 ? `🌊 Nível da água ${lv}% · Qualidade ${h}%` : `💧 Qualidade da água ${h}% · 🪙 Rendimento ${r}%`; }
+      document.getElementById('water').title = 'Qualidade da água: quanto mais limpa, mais moedas os peixes dão (Rendimento). Nível: quanto de água tem no aquário.'; }
     if(dirty){ dirty = false; if(tab==='fus' && !$ov.classList.contains('show')) render(); }
     uiExtras();
     affordable();
@@ -3898,7 +3905,7 @@ function evChipUpdate(){
   if(EV.mare > 0) h += `<div class="act">🌊 ${Math.ceil(EV.mare)}s</div>`;
   if(EV.school) h += `<div class="act">🐠 ${Math.max(0,Math.ceil(DBG.ev.cardume.dur - EV.school.t))}s</div>`;
   const any = ['mare','cardume','conchas'].some(k => DBG.ev[k].on);
-  if(S.fish.length && any && DBG.ev.freq > 0 && S.evT !== undefined) h += `<div title="Próximo evento">✨ ${fmtMS(S.evT/DBG.ev.freq)}</div>`;
+  if(S.fish.length && any && DBG.ev.freq > 0 && S.evT !== undefined) h += `<div title="Próximo evento">✨ Próximo evento ${fmtMS(S.evT/DBG.ev.freq)}</div>`;
   if(h !== $evchip.dataset.h){ $evchip.dataset.h = h; $evchip.innerHTML = h; $evchip.classList.toggle('show', !!h); }
 }
 
@@ -4193,6 +4200,7 @@ function tutStep(){
   if(adv){
     if(S.tut >= TUT.length){
       S.tut = 99;
+      S.evT = 60 * (DBG.ev.freq || 1);   // primeiro evento logo depois do tutorial
       if(!S.tutRw){ S.tutRw = 1; S.pearls += 3; popup('🎓', 'Primeiros passos concluídos!', '+3 pérolas de presente. Bom aquário!', '#2fbf71'); sfx('fan', 3); }
     } else { sfx('coin'); buzz(12); }
     save();
@@ -4306,6 +4314,12 @@ function juiceStep(dt){
       if(sl.length){ const f = sl[Math.floor(Math.random()*sl.length)], v = V(f); fx.push({k:'txt', x:v.x + v.dir*sizeOf(f)*.6, y:v.y - sizeOf(f)*.5, t:0, s:'z', c:'#cfe1ff'}); } }
   } else if(nightV < .2) nightPop = false;
   tutStep();
+  // aquário quase vazio: sem moedas e peixes estressados
+  if(tpa.lv < .3 && S.fish.some(f => !f.dead) && !S.god){
+    S.dryT = (S.dryT||0) + dt; S.dryW = (S.dryW||0) - dt;
+    if(S.dryW <= 0){ S.dryW = 12; toast('⚠️ Aquário quase vazio! Os peixes não rendem moedas. Encha com o balde.'); }
+    if(S.dryT >= 60){ S.dryT = 0; const ok = S.fish.filter(f => !f.dead && !f.sick && !f.fry); if(ok.length){ const f = ok[Math.floor(Math.random()*ok.length)]; f.sick = true; f.sickT = 40; toast('😰 Um peixe ficou doente pelo estresse da água baixa!'); } }
+  } else { S.dryT = 0; S.dryW = 0; }
   if(S.god){ S.wd = 0; if(S.poop) S.poop.length = 0; for(const f of S.fish) if(f.sick) f.sick = 0; if(typeof glassClear === 'function' && (S._gT = (S._gT||0) + dt) > 2){ S._gT = 0; glassClear(); } }
 }
 
