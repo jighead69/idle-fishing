@@ -489,7 +489,7 @@ const spById = id => SP.find(s => s.id === id);
 const KEY = 'idleFishing.v2';
 let S;
 function novo(){
-  return {coins:20, pearls:0, chests:0, pchests:0, schests:0, shrimp:[], plants:[], plantSeen:{}, orns:[], up:{tank:0,filter:1,ration:0,auto:0,collect:0,sponge:0}, fish:[], seen:{}, sub:'sand', subOwn:{sand:1}, wd:0, poop:[], st:{}, ach:{}, achN:{}, tut:0, t:Date.now()};
+  return {coins:20, pearls:0, chests:0, pchests:0, schests:0, shrimp:[], plants:[], plantSeen:{}, orns:[], up:{tank:0,filter:0,ration:0,auto:0,collect:0,sponge:0}, fish:[], seen:{}, sub:'sand', subOwn:{sand:1}, wd:0, poop:[], st:{}, ach:{}, achN:{}, tut:0, t:Date.now()};
 }
 function load(){
   try{ const j = JSON.parse(localStorage.getItem(KEY)); if(j && j.fish) return j; }catch(e){}
