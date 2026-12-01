@@ -348,6 +348,9 @@ body.tutlock #panel button:not(.tuthi),body.tutlock #top button:not(.tuthi),body
 .ffi{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
 .ffi figure{margin:0;text-align:center}.ffi img{width:100%;height:auto;background:#0d5a8a;border-radius:8px}
 .ffi figcaption{font-size:9.5px;opacity:.8;line-height:1.2;margin-top:2px}
+#sizer{position:absolute;left:50%;top:46px;transform:translateX(-50%);z-index:7;display:none;align-items:center;gap:8px;background:#0b3d63ee;border:1px solid #ffe27aaa;border-radius:14px;padding:7px 10px;width:min(90%,330px);box-shadow:0 4px 14px #0008;font-size:12px;font-weight:700}
+#sizer.show{display:flex}#sizer input{flex:1;accent-color:#ffd54f}#sizer b{min-width:38px;text-align:right;color:#ffe27a}
+#sizer button{border:0;border-radius:9px;background:linear-gradient(180deg,#ffd54f,#f0a500);color:#3a2600;font-weight:800;padding:5px 10px}
 </style>
 </head>
 <body>
@@ -1244,10 +1247,11 @@ function endDrag(e){
       else toast('Segure o botão e arraste até dentro do aquário.');
     } else if(p.inside){
       drag.ref.nx = clamp(p.x,10,W-10)/W; drag.ref.ny = plantY(p.y)/H; save();
-    } else remover(drag.type, drag.ref);
+      if(drag.type === 'orn') selectOrn(drag.ref);
+    } else { if(selOrn === drag.ref) selectOrn(null); remover(drag.type, drag.ref); }
     drag = null; down = null; return;
   }
-  if(down){ tapFeed(down.x, down.y); down = null; }
+  if(down){ if(editMode && down.it.k === 'o') selectOrn(down.it.o); else { if(editMode) selectOrn(null); tapFeed(down.x, down.y); } down = null; }
 }
 window.addEventListener('pointerup', e => { hn.held = false; cleaning = false; releaseTPA(); if(wiping){ wiping = false; lastW = null; glassSave(); } endDrag(e); });
 window.addEventListener('pointercancel', () => { hn.held = false; drag = null; down = null; wiping = false; lastW = null; cleaning = false; releaseTPA(); });
@@ -1570,16 +1574,27 @@ function drawCoin(c){
   ctx.restore();
 }
 
-let drag = null, down = null, editMode = false;
+let drag = null, down = null, editMode = false, selOrn = null;
+// barra de tamanho do enfeite selecionado (modo edição)
+const $sizer = document.createElement('div'); $sizer.id = 'sizer';
+$sizer.innerHTML = '<span>📏 Tamanho</span><input type="range" min="60" max="160" step="5"><b>100%</b><button aria-label="Fechar">✓</button>';
+document.getElementById('stage').appendChild($sizer);
+const $szIn = $sizer.querySelector('input'), $szV = $sizer.querySelector('b');
+function selectOrn(o){
+  selOrn = o; $sizer.classList.toggle('show', !!o && editMode);
+  if(o){ const v = Math.round((o.sc||1)*100); $szIn.value = v; $szV.textContent = v + '%'; }
+}
+$szIn.addEventListener('input', () => { if(!selOrn) return; selOrn.sc = Math.max(ORN_MIN, Math.min(ORN_MAX, $szIn.value/100)); $szV.textContent = $szIn.value + '%'; });
+$szIn.addEventListener('change', () => save());
+$sizer.querySelector('button').addEventListener('click', () => selectOrn(null));
+['pointerdown','pointermove','pointerup'].forEach(ev => $sizer.addEventListener(ev, e => e.stopPropagation()));
 const MAX_OBJ = 60;
 const PLANT_GEO = {
   elodea:{hf:.43, ref:112, icon:100}, cabomba:{hf:.41, ref:90, icon:100}, vallis:{hf:.385, ref:90, icon:100},
   musgo:{hf:.06, ref:22, icon:40}, anubia:{hf:.18, ref:40, icon:70}, espada:{hf:.31, ref:70, icon:90},
 };
 const ORNS = [
-  {id:'rockS',nome:'Pedra pequena',preco:20, w:40, h:26},
-  {id:'rockM',nome:'Pedra média',  preco:40, w:70, h:44},
-  {id:'rockL',nome:'Pedra grande', preco:80, w:110,h:70},
+  {id:'rock', nome:'Pedra',        preco:40, w:70, h:44},
   {id:'log',  nome:'Tronco de madeira', preco:100, w:150, h:40},
   {id:'cave', nome:'Caverna',      preco:250, w:140, h:95},
   {id:'root', nome:'Raiz de árvore', preco:180, w:130, h:100},
@@ -1877,10 +1892,11 @@ function drawSubmarine(c, R){
   bubbleUp(c, -70, -36, 4, .55);
 }
 const ORN_SCALE = .7;
-function drawOrn(c,t,seed){ c.save(); c.scale(ORN_SCALE,ORN_SCALE); drawOrn0(c,t,seed); c.restore(); }
+const ORN_MIN = .6, ORN_MAX = 1.6;   // tamanho escolhido por enfeite
+function drawOrn(c,t,seed,sc){ c.save(); c.scale(ORN_SCALE*(sc||1),ORN_SCALE*(sc||1)); drawOrn0(c,t,seed); c.restore(); }
 function drawOrn0(c,t,seed){
   const R = rnd(seed);
-  if(t==='rockS') drawRock(c,40,26,R); else if(t==='rockM') drawRock(c,70,44,R); else if(t==='rockL') drawRock(c,110,70,R);
+  if(t==='rock' || t==='rockM') drawRock(c,70,44,R); else if(t==='rockS') drawRock(c,40,26,R); else if(t==='rockL') drawRock(c,110,70,R);
   else if(t==='log') drawLog(c,R); else if(t==='root') drawRoot(c,R); else if(t==='mangue') drawMangrove(c,R); else if(t==='drift') drawDriftwood(c,R); else if(t==='tronco') drawTrunk(c,R); else if(t==='diver') drawDiver(c,R); else if(t==='navio') drawPirateShip(c,R); else if(t==='sub') drawSubmarine(c,R); else drawCave(c,R);
 }
 
@@ -1971,7 +1987,7 @@ function worldObjs(){
 }
 function objBox(it){
   const o = it.o, x = o.nx*W, y = o.ny*H;
-  if(it.k==='o'){ const d = ornById(o.t); return {x,y,w:d.w*ORN_SCALE,h:d.h*ORN_SCALE}; }
+  if(it.k==='o'){ const d = ornById(o.t), k = ORN_SCALE*(o.sc||1); return {x,y,w:d.w*k,h:d.h*k}; }
   const h = Math.max(PLANT_GEO[o.sp].hf*H*plantGrowth(o), 30);
   return {x,y,w:Math.max(40,h*.3),h};
 }
@@ -1983,8 +1999,9 @@ function hitObj(px,py){
 function drawWorld(){
   for(const it of worldObjs()){
     const o = it.o; ctx.save(); ctx.translate(o.nx*W, o.ny*H);
-    { const sw = it.k==='o' ? ornById(o.t).w*ORN_SCALE*.52 : 16; const sg = ctx.createRadialGradient(0,1,1,0,1,sw); sg.addColorStop(0,'rgba(0,0,0,.34)'); sg.addColorStop(1,'rgba(0,0,0,0)'); ctx.save(); ctx.scale(1,.22); ctx.fillStyle=sg; ctx.beginPath(); ctx.arc(0,4,sw,0,7); ctx.fill(); ctx.restore(); }
-    if(it.k==='o') drawOrn(ctx, o.t, o.seed||1);
+    { const sw = it.k==='o' ? ornById(o.t).w*ORN_SCALE*(o.sc||1)*.52 : 16; const sg = ctx.createRadialGradient(0,1,1,0,1,sw); sg.addColorStop(0,'rgba(0,0,0,.34)'); sg.addColorStop(1,'rgba(0,0,0,0)'); ctx.save(); ctx.scale(1,.22); ctx.fillStyle=sg; ctx.beginPath(); ctx.arc(0,4,sw,0,7); ctx.fill(); ctx.restore(); }
+    if(it.k==='o'){ drawOrn(ctx, o.t, o.seed||1, o.sc||1);
+      if(editMode && selOrn === o){ const d = ornById(o.t), k = ORN_SCALE*(o.sc||1); ctx.save(); ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 3; ctx.strokeRect(-d.w*k/2-4, -d.h*k-4, d.w*k+8, d.h*k+8); ctx.restore(); } }
     else drawPlant(ctx, o.sp, plantGrowth(o), time, (o.seed||1)*1.3, PLANT_GEO[o.sp].hf*H);
     ctx.restore();
   }
@@ -1999,7 +2016,7 @@ function drawWorld(){
     const dy = plantY(drag.y), dx = clamp(drag.x,10,W-10);
     { ctx.save(); ctx.fillStyle='rgba(255,230,120,.22)'; ctx.fillRect(0,floorY()+4,W,2); ctx.restore(); }
     ctx.save(); ctx.translate(dx, dy); ctx.globalAlpha = .75;
-    if(drag.type==='orn'){ drawOrn(ctx, drag.kind==='new' ? drag.id : drag.ref.t, drag.kind==='new' ? 7 : (drag.ref.seed||1)); }
+    if(drag.type==='orn'){ drawOrn(ctx, drag.kind==='new' ? drag.id : drag.ref.t, drag.kind==='new' ? 7 : (drag.ref.seed||1), drag.kind==='new' ? 1 : (drag.ref.sc||1)); }
     else { const sp = drag.kind==='new' ? drag.id : drag.ref.sp; drawPlant(ctx, sp, drag.kind==='new' ? .5 : plantGrowth(drag.ref), time, 2, PLANT_GEO[sp].hf*H, true); }
     ctx.globalAlpha = 1; ctx.strokeStyle='#fff'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(0,0,5,0,7); ctx.stroke();
     ctx.restore();
@@ -3261,7 +3278,7 @@ $list.addEventListener('click', e => {
   else if(a==='qbonus'){ qBonus(); }
   else if(a==='ach'){ achClaim(id); }
   else if(a==='bulk'){ S.bulk = +id; }
-  else if(a==='edit'){ editMode = !editMode; if(!editMode) toast('Tudo fixo'); }
+  else if(a==='edit'){ editMode = !editMode; if(!editMode){ selectOrn(null); toast('Tudo fixo'); } else toast('Toque num enfeite para mudar o tamanho'); }
   else if(a==='subuse'){ if(S.subOwn[id]){ S.sub = id; sfx('coin'); } }
   else if(a==='subbuy'){ const pr = SUB_PRICE[id]||0; if(S.coins < pr) return; S.coins -= pr; S.subOwn[id] = 1; S.sub = id; sfx('coin'); toast('Novo substrato: ' + SUBS[id].nome); }
   else if(a==='prest'){ prestige(); }
@@ -4112,7 +4129,7 @@ if(!S.spV){ S.spV = 2; for(const f of S.fish) if(SP_MIG[f.sp]) f.sp = SP_MIG[f.s
   if(S.off){ const no = {}; for(const k in S.off) no[SP_MIG[k]||k] = S.off[k]; S.off = no; } }
 S.fish = S.fish.filter(f => spById(f.sp));
 if(!S.fltV){ S.fltV = 2; if(S.up.filter > 5) S.up.filter = Math.min(5, Math.ceil(S.up.filter/10)); }
-S.plants = S.plants || []; S.plantSeen = S.plantSeen || {}; S.orns = S.orns || []; S.orns.forEach(o => { if(o.t === 'abacaxi') o.t = 'diver'; else if(o.t === 'casa') o.t = 'navio'; });
+S.plants = S.plants || []; S.plantSeen = S.plantSeen || {}; S.orns = S.orns || []; S.orns.forEach(o => { if(o.t === 'rockS'){ o.t = 'rock'; o.sc = o.sc || .6; } else if(o.t === 'rockM'){ o.t = 'rock'; } else if(o.t === 'rockL'){ o.t = 'rock'; o.sc = o.sc || 1.55; } if(o.t === 'abacaxi') o.t = 'diver'; else if(o.t === 'casa') o.t = 'navio'; });
 for(const p of S.plants){ if(p.nx === undefined){ p.nx = ((p.slot||0)+.5)/6; p.ny = .96; p.seed = p.seed || 3; } }
 S.sub = SUBS[S.sub] ? S.sub : 'sand'; for(const f of S.fish){
   if(f.tier === undefined){ f.tier = f.final ? 3 : 1; }
