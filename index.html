@@ -431,9 +431,9 @@ const SP_MIG = {palhaco:'barbo', cirurgiao:'betta', anjo:'bandeira', baiacu:'kin
 const FMUL = [1, 1.8, 2.8, 4, 5.5, 7.5];   // filtro único: 5 modelos, cada um atrasa mais a água suja
 const filtT = l => FMUL[Math.min(5, l)];
 const UP = [
+  {id:'ration', ic:'🍽️', nome:'Ração nutritiva',    desc:l=>`Valor da moeda ×${(1+l*.15).toFixed(2)} → ×${(1+(l+1)*.15).toFixed(2)}`, base:90, k:1.42, max:30},
   {id:'tank',   ic:'🏠', nome:'Aquário maior',      desc:l=>`Cabem ${3+l} peixes → ${4+l}`,                base:170, k:1.55, max:20},
   {id:'filter', ic:'⚙️', nome:'Filtragem',     desc:l=>`Modelo ${l}/5 · água suja ${filtT(l).toFixed(1)}× → ${filtT(Math.min(5,l+1)).toFixed(1)}× mais devagar`, base:250, k:10, max:5},
-  {id:'ration', ic:'🍽️', nome:'Ração nutritiva',    desc:l=>`Valor da moeda ×${(1+l*.15).toFixed(2)} → ×${(1+(l+1)*.15).toFixed(2)}`, base:90, k:1.42, max:30},
   {id:'auto',   ic:'⏱️', nome:'Alimentador automático', desc:l=>l==0?'Solta ração sozinho a cada 11s':`Ração a cada ${autoInt(l).toFixed(1)}s → ${autoInt(l+1).toFixed(1)}s · ${feederN(l)} comedor(es) · ${pelletTxt(l)} bolinha(s)` + (l+1<=50 && feederN(l+1)>feederN(l) ? ' · +1 comedor no próximo!' : ''), base:140, k:1.21, max:50},
   {id:'sponge', ic:'🧽', nome:'Esponja',            desc:l=>`Alcance da limpeza ${23+l*5}px → ${23+(l+1)*5}px`, base:500, k:1.95, max:10},
 ];
@@ -4181,6 +4181,7 @@ let tutNag = 0;
 for(const ev of ['pointerdown','click','touchstart']){
   document.addEventListener(ev, e => {
     if(S.tut >= TUT.length || tutAllowed(e.target)) return;
+    if(ev !== 'click' && e.target.closest('#list, #panel')) return;   // deixa rolar a lista; o toque em si é barrado no click
     e.preventDefault(); e.stopPropagation();
     if(ev === 'pointerdown' && performance.now() - tutNag > 1500){ tutNag = performance.now(); toast('Siga o passo destacado para continuar'); $tut.classList.remove('pop'); void $tut.offsetWidth; $tut.classList.add('pop'); }
   }, {capture:true, passive:false});
