@@ -339,6 +339,8 @@ body.tutlock #panel button:not(.tuthi),body.tutlock #top button:not(.tuthi),body
 .item.prem .chico{animation:chb 1.8s ease-in-out infinite}
 @keyframes chb{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-4px) rotate(3deg)}}
 .odds .pv{opacity:.65;background:none!important;padding-left:2px!important}
+.item.upi{align-items:center}
+.upico{width:46px;height:46px;flex:0 0 46px;margin-right:4px;filter:drop-shadow(0 2px 3px #0006)}
 </style>
 </head>
 <body>
@@ -353,8 +355,8 @@ body.tutlock #panel button:not(.tuthi),body.tutlock #top button:not(.tuthi),body
         <div id="tmenu">
         <button id="bucketbtn" data-l="Balde" aria-label="Balde"><svg viewBox="0 0 32 32"><path d="M6 11h20l-2.4 15.2a2.4 2.4 0 0 1-2.4 2H10.8a2.4 2.4 0 0 1-2.4-2z" fill="#4fc3f7" stroke="#0b3d63" stroke-width="1.6" stroke-linejoin="round"/><path d="M7 15.5q2.2-2 4.5 0t4.5 0 4.5 0 4.4-.2l-.6 4q-2 1.4-4.3 0t-4.5 0-4.5 0-3.5-.6z" fill="#d6f3ff" opacity=".9"/><ellipse cx="16" cy="11" rx="10" ry="2.6" fill="#0b3d63" stroke="#0b3d63" stroke-width="1.6"/><ellipse cx="16" cy="11" rx="8.4" ry="1.7" fill="#9fe3ff"/><path d="M8 10.4C8 3.5 24 3.5 24 10.4" fill="none" stroke="#e8f6ff" stroke-width="1.8" stroke-linecap="round"/><path d="M10 22l.6 4.4" stroke="#fff" stroke-opacity=".5" stroke-width="1.6" stroke-linecap="round"/></svg></button>
         <button id="sipbtn" data-l="Mangueira" aria-label="Mangueira"><svg viewBox="0 0 32 32"><path d="M4 7h7v4.5a3 3 0 0 0 3 3h0a3 3 0 0 1 3 3V22" fill="none" stroke="#0b3d63" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 7h7v4.5a3 3 0 0 0 3 3h0a3 3 0 0 1 3 3V22" fill="none" stroke="#7fe0b5" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 6.4h5.4" stroke="#fff" stroke-opacity=".7" stroke-width="1.2" stroke-linecap="round"/><rect x="12.6" y="21" width="9" height="5" rx="1.6" fill="#e8f6ff" stroke="#0b3d63" stroke-width="1.5"/><path d="M14 26h6l-1 3h-4z" fill="#4fc3f7" stroke="#0b3d63" stroke-width="1.4" stroke-linejoin="round"/><path d="M25.5 9.5c1.4 2 2.4 3.4 2.4 4.9a2.4 2.4 0 0 1-4.8 0c0-1.5 1-2.9 2.4-4.9z" fill="#4fc3f7" stroke="#0b3d63" stroke-width="1.2"/></svg></button>
-        <button id="photobtn" data-l="Foto" aria-label="Modo foto">📷</button>
         <button id="spbtn" data-l="Esponja" aria-label="Limpar vidro"><svg viewBox="0 0 32 32"><rect x="4" y="9" width="24" height="16" rx="4.5" fill="#ffd84d" stroke="#0b3d63" stroke-width="1.6"/><rect x="4" y="9" width="24" height="5.5" rx="3" fill="#ffe98a" opacity=".8"/><path d="M4.6 22.4a4 4 0 0 0 4 2.6h14.8a4 4 0 0 0 4-2.6z" fill="#3fae6a" stroke="#0b3d63" stroke-width="1.4"/><circle cx="10" cy="17" r="1.5" fill="#c99a1a"/><circle cx="17" cy="19.5" r="1.9" fill="#c99a1a"/><circle cx="22.5" cy="15.5" r="1.3" fill="#c99a1a"/></svg></button>
+        <button id="photobtn" data-l="Foto" aria-label="Modo foto">📷</button>
       </div>
         <button id="fab" aria-label="Ferramentas" aria-expanded="false"></button>
       </div>
@@ -3267,7 +3269,7 @@ function render(){
       const ic = u.id==='ration' ? `<i style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${rationColor()};vertical-align:-1px"></i>` : u.ic;
       const nv = (VIS[u.id]||[]).find(v => v[0] > l);
       const nx = nv ? `<br><span style="color:#ffd980">Nv ${nv[0]}: ${nv[1]}</span>` : '';
-      h += `<div class="item"><div class="t"><b>${ic} ${u.nome} <span>Nv ${l}</span></b><span>${mx?'Nível máximo':u.desc(l)}${nx}</span></div>
+      h += `<div class="item upi"><img class="upico" src="${upIcon(u.id)}" alt=""><div class="t"><b>${u.nome} <span>Nv ${l}</span></b><span>${mx?'Nível máximo':u.desc(l)}${nx}</span></div>
       ${mx?'<button class="max">MAX</button>':(bk => `<button data-a="up" data-id="${u.id}" data-cost="${bk.cost}">${fmt(bk.cost)}${bk.n>1?`<small class="bx">×${bk.n}</small>`:''}</button>`)(upBulk(u))}</div>`;
     }
     h += presCard();
@@ -3879,7 +3881,7 @@ function renderQuests(){
 // ---- prestígio ----
 function presCard(){
   const g = presGain(), ok = g >= 1;
-  return `<div class="lbx">Prestígio</div><div class="item"><div class="t"><b>🌊 Novo aquário <span>Marés: ${S.pres||0} (+${(S.pres||0)*15}% moedas)</span></b>
+  return `<div class="lbx">Prestígio</div><div class="item upi"><img class="upico" src="${upIcon('pres')}" alt=""><div class="t"><b>Novo aquário <span>Marés: ${S.pres||0} (+${(S.pres||0)*15}% moedas)</span></b>
     <span>${ok ? `Recomeça do zero e ganha <b style="color:#ffd980">+${g} Maré${g>1?'s':''}</b> (+${g*15}% de moedas para sempre). Mantém pérolas, coleção, biodiversidade e missões.` : `Precisa de ${fmt(PRES_MIN)} moedas coletadas nesta partida (você tem ${fmt(S.life||0)}).`}</span></div>
     <button data-a="prest" class="${ok?'':'no'}">${window._pr ? 'Confirmar?' : 'Reiniciar'}</button></div>`;
 }
@@ -4039,7 +4041,7 @@ function impSave(txt){
 const $tools = document.getElementById('tools'), $fab = document.getElementById('fab');
 const FAB_DEF_OLD = '<div class="bb"><i style="left:2px;bottom:3px;width:15px;height:15px"></i><i style="left:15px;bottom:13px;width:11px;height:11px"></i><i style="left:6px;bottom:19px;width:7px;height:7px"></i></div>';
 const FAB_DEF = '<svg viewBox="0 0 32 32"><g stroke="#0b3d63" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"><g transform="rotate(38 16 16)"><rect x="14.8" y="1.5" width="2.6" height="15" rx="1.3" fill="#d9a066"/><rect x="11" y="15" width="10.2" height="3.6" rx="1.2" fill="#607d8b"/><path d="M11 18.4h10.2L24 30H8.2z" fill="#f6c945"/><path d="M13 21l-1 8.6M16.1 21v8.6M19.2 21l1 8.6" fill="none" stroke="#b8860b" stroke-width="1"/></g><path d="M5 6l1 2.4L8.4 9.4 6 10.4 5 12.8 4 10.4 1.6 9.4 4 8.4z" fill="#fff" stroke="none"/><path d="M26.5 17l.7 1.7 1.7.7-1.7.7-.7 1.7-.7-1.7-1.7-.7 1.7-.7z" fill="#fff" stroke="none"/></g></svg>';
-[['bucketbtn',0],['sipbtn',1],['photobtn',2],['spbtn',3]].forEach(([id,i]) => {
+[['bucketbtn',0],['sipbtn',1],['spbtn',2],['photobtn',3]].forEach(([id,i]) => {
   const b = document.getElementById(id);
   b.style.setProperty('--x', '0px');
   b.style.setProperty('--y', (54 + i*54) + 'px');
@@ -4184,6 +4186,65 @@ $fab.addEventListener('click', () => { S.tutF = 1; });
 // ---- tutorial obrigatório: só deixa tocar no que o passo pede ----
 
 // ícones dos baús na aba Baú (desenhados uma vez)
+// ícones desenhados dos upgrades (cache por tipo + cor)
+function upIcon(id){
+  const key = id + (id === 'ration' ? rationColor() : '');
+  const ca = window._upIcons || (window._upIcons = {});
+  if(ca[key]) return ca[key];
+  const cn = document.createElement('canvas'); cn.width = 120; cn.height = 120; const c = cn.getContext('2d');
+  c.lineJoin = c.lineCap = 'round';
+  const disc = (c1, c2) => { const g = c.createRadialGradient(48,40,8,60,60,58); g.addColorStop(0,c1); g.addColorStop(1,c2); c.fillStyle = g; c.beginPath(); c.arc(60,60,56,0,7); c.fill(); c.strokeStyle = 'rgba(255,255,255,.25)'; c.lineWidth = 3; c.stroke(); };
+  if(id === 'ration'){   // pote de ração com bolinhas
+    disc('#ffb74d','#c25e10');
+    c.fillStyle = '#f4f6f7'; c.beginPath(); c.roundRect(32,40,56,54,10); c.fill();
+    c.fillStyle = '#e53935'; c.beginPath(); c.roundRect(28,30,64,16,6); c.fill();
+    c.fillStyle = '#ffd54f'; c.beginPath(); c.roundRect(38,56,44,22,5); c.fill();
+    c.fillStyle = '#c25e10'; c.font = '900 15px system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('+', 60, 67);
+    const rc = rationColor(); for(const [x,y] of [[46,26],[60,20],[74,26],[53,15],[67,14]]){ c.fillStyle = rc; c.beginPath(); c.arc(x,y,5,0,7); c.fill(); c.fillStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.arc(x-1.5,y-1.5,1.6,0,7); c.fill(); }
+  } else if(id === 'tank'){   // aquário com peixinho e setas de crescer
+    disc('#4fc3f7','#0d4f80');
+    c.fillStyle = 'rgba(180,230,255,.35)'; c.strokeStyle = '#e8f6ff'; c.lineWidth = 4; c.beginPath(); c.roundRect(24,36,72,50,6); c.fill(); c.stroke();
+    c.fillStyle = '#1e88e5'; c.beginPath(); c.roundRect(26,52,68,32,4); c.fill();
+    c.fillStyle = '#e8c88a'; c.fillRect(26,78,68,6);
+    c.fillStyle = '#ff8a3d'; c.beginPath(); c.ellipse(58,64,10,6,0,0,7); c.fill(); c.beginPath(); c.moveTo(48,64); c.lineTo(40,58); c.lineTo(40,70); c.fill();
+    c.fillStyle = '#111'; c.beginPath(); c.arc(63,62,1.6,0,7); c.fill();
+    c.strokeStyle = '#ffe27a'; c.lineWidth = 5;
+    for(const [x,y,dx,dy] of [[24,32,-1,-1],[96,32,1,-1]]){ c.beginPath(); c.moveTo(x,y); c.lineTo(x+dx*12,y+dy*12); c.moveTo(x+dx*12,y+dy*12); c.lineTo(x+dx*12,y+dy*4); c.moveTo(x+dx*12,y+dy*12); c.lineTo(x+dx*4,y+dy*12); c.stroke(); }
+  } else if(id === 'filter'){   // filtro pendurado com cascata
+    disc('#90a4ae','#37474f');
+    c.fillStyle = '#eceff1'; c.beginPath(); c.roundRect(40,26,42,56,8); c.fill();
+    c.fillStyle = '#263238'; c.beginPath(); c.roundRect(46,34,30,18,4); c.fill();
+    c.fillStyle = '#4fc3f7'; c.fillRect(49,37,24,3); c.fillRect(49,43,18,3);
+    c.fillStyle = '#b0bec5'; c.fillRect(56,82,8,14);
+    c.fillStyle = 'rgba(120,210,255,.9)'; c.beginPath(); c.moveTo(40,40); c.quadraticCurveTo(24,46,26,80); c.lineTo(34,80); c.quadraticCurveTo(34,52,40,48); c.fill();
+    for(const [x,y,r] of [[30,88,4],[22,96,3],[36,98,2.5]]){ c.strokeStyle = '#e8f6ff'; c.lineWidth = 2; c.beginPath(); c.arc(x,y,r,0,7); c.stroke(); }
+  } else if(id === 'auto'){   // alimentador com relógio
+    disc('#81c784','#1b5e20');
+    c.fillStyle = '#f4f6f7'; c.beginPath(); c.roundRect(28,28,46,48,8); c.fill();
+    c.fillStyle = '#ff9f43'; c.beginPath(); c.roundRect(25,24,52,10,4); c.fill();
+    c.fillStyle = 'rgba(160,200,220,.6)'; c.beginPath(); c.roundRect(34,40,18,30,3); c.fill();
+    c.fillStyle = '#c8743a'; for(const [x,y] of [[39,62],[45,58],[41,66],[47,65]]){ c.beginPath(); c.arc(x,y,2.6,0,7); c.fill(); }
+    c.fillStyle = '#90a4ae'; c.beginPath(); c.moveTo(44,76); c.lineTo(58,76); c.lineTo(54,84); c.lineTo(48,84); c.fill();
+    c.fillStyle = '#c8743a'; for(const y of [90,98]){ c.beginPath(); c.arc(51,y,2.6,0,7); c.fill(); }
+    c.fillStyle = '#fff'; c.strokeStyle = '#1b5e20'; c.lineWidth = 4; c.beginPath(); c.arc(80,74,18,0,7); c.fill(); c.stroke();
+    c.lineWidth = 3.5; c.beginPath(); c.moveTo(80,74); c.lineTo(80,63); c.moveTo(80,74); c.lineTo(88,78); c.stroke();
+  } else if(id === 'pres'){   // onda (maré)
+    disc('#4dd0e1','#0d3d6b');
+    c.fillStyle = '#e8fbff'; c.beginPath(); c.moveTo(18,84); c.bezierCurveTo(26,44,64,30,84,44); c.bezierCurveTo(70,42,58,52,64,62); c.bezierCurveTo(74,58,84,66,80,76); c.quadraticCurveTo(96,80,102,84); c.lineTo(102,96); c.lineTo(18,96); c.fill();
+    c.fillStyle = '#29b6f6'; c.beginPath(); c.moveTo(18,96); c.quadraticCurveTo(40,84,60,94); c.quadraticCurveTo(80,104,102,92); c.lineTo(102,104); c.lineTo(18,104); c.fill();
+    star(c, 34, 32, 8, '#ffe27a', .95); star(c, 92, 26, 6, '#ffe27a', .9);
+  } else if(id === 'sponge'){   // esponja com espuma e brilho
+    disc('#fff176','#f9a825');
+    c.save(); c.translate(60,64); c.rotate(-.25);
+    c.fillStyle = '#ffd84d'; c.beginPath(); c.roundRect(-34,-20,68,40,10); c.fill();
+    c.fillStyle = '#2e9e5b'; c.beginPath(); c.roundRect(-34,10,68,12,{lowerLeft:10,lowerRight:10,upperLeft:2,upperRight:2}); c.fill();
+    c.fillStyle = '#e0b52e'; for(const [x,y,r] of [[-20,-8,4],[-4,-12,3],[12,-4,4.5],[24,-12,3],[-10,2,3],[6,6,2.5]]){ c.beginPath(); c.arc(x,y,r,0,7); c.fill(); }
+    c.restore();
+    c.fillStyle = '#fff'; for(const [x,y,r] of [[28,30,9],[40,22,7],[86,34,6],[94,44,4]]){ c.beginPath(); c.arc(x,y,r,0,7); c.fill(); }
+    star(c, 94, 86, 9, '#ffffff', .95);
+  }
+  return ca[key] = cn.toDataURL();
+}
 function chestIcon(k){
   const chIcons = window._chIcons || (window._chIcons = {});
   if(chIcons[k]) return chIcons[k];
