@@ -320,6 +320,8 @@ body.photo #guide{display:none!important}
 #guide.top{top:6px!important}
 #pop:not(.sm){width:min(72%,240px)!important;padding:10px 12px!important}
 #pop:not(.sm) .pi{font-size:26px}#pop:not(.sm) .pt{font-size:14.5px}#pop:not(.sm) .pd{font-size:11.5px}
+body.tutlock #panel button:not(.tuthi),body.tutlock #top button:not(.tuthi),body.tutlock #fab:not(.tuthi){opacity:.45}
+#tut span{padding-right:0!important}
 </style>
 </head>
 <body>
@@ -521,7 +523,7 @@ const mult = () => (1 + plantBonus().coin + shrimpBonus()) * glassPen() * waterP
 const cap = () => 3 + S.up.tank;
 const nFish = () => S.fish.filter(f => !f.fry).length;
 const costMul = () => 1 + S.up.ration*.08;   // upgrades acompanham (devagar) o valor da moeda
-const upCost = u => Math.ceil(u.base * Math.pow(u.k, S.up[u.id]) * (u.id === 'ration' ? 1 : costMul()));   // proporcional ao valor da moeda que cai
+const upCost = u => u.id === 'ration' && S.up.ration === 0 ? 8 : Math.ceil(u.base * Math.pow(u.k, S.up[u.id]) * (u.id === 'ration' ? 1 : costMul()));   // proporcional ao valor da moeda que cai
 const chestPrice = () => Math.ceil(20 * Math.pow(1.15, S.chests));
 const pchestPrice = () => Math.ceil(10 * Math.pow(1.15, S.pchests));
 const coinVal = f => spById(f.sp).base * MEAL * TIERM[f.tier] * (f.shiny ? SHINY_MULT : 1) * foodQ() * mult() * DBG.coin;
@@ -4064,6 +4066,7 @@ function upBulk(u){
   if(room <= 0) return {n:0, cost:0};
   let n = 0, cost = 0, c = S.coins, L = lvl;
   const costAt = l => Math.ceil(u.base * Math.pow(u.k, l) * (u.id === 'ration' ? 1 : costMul()));
+  if(u.id === 'ration' && lvl === 0 && mode === 1) return {n:1, cost:8};
   if(mode === 1) return {n:1, cost:costAt(lvl)};
   const lim = mode === 0 ? room : Math.min(mode, room);
   while(n < lim){ const k = costAt(L); if(mode === 0 && cost + k > c) break; cost += k; n++; L++; }
@@ -4134,7 +4137,7 @@ const TUT = [
   {t:'Abra seu primeiro baú', d:'Toque no botão amarelo do baú comum', ok:()=>S.chests + S.pchests > 0, hi:['#tabs button[data-t="bau"]','#list button[data-a="chest"]']},
   {t:'Alimente os peixes', d:'Toque na água para soltar ração', ok:()=>(S.st.feed||0) >= 1, hi:['#cv']},
   {t:'Colete as moedas', d:'Toque nas moedas que caírem (3 vezes)', ok:()=>(S.st.coin||0) >= 3, hi:['#cv']},
-  {t:'Compre uma melhoria', d:'Aba Upgrade: a ração nutritiva aumenta o valor das moedas', ok:()=>(S.st.up||0) >= 1, hi:['#tabs button[data-t="up"]','#list button[data-a="up"][data-id="ration"]']},
+  {t:'Compre uma melhoria', d:'Aba Upgrade: a ração nutritiva aumenta o valor das moedas', ok:()=>(S.st.up||0) >= 1, cv:1, hi:['#tabs button[data-t="up"]','#list button[data-a="up"][data-id="ration"]']},
   {t:'Veja as missões do dia', d:'Prêmios todo dia e conquistas com pérolas', ok:()=>!!S.tutQ, hi:['#tabs button[data-t="qst"]']},
   {t:'Conheça as ferramentas', d:'Toque na vassoura no canto de cima: esponja, mangueira, balde e foto', ok:()=>!!S.tutF, hi:['#fab']},
 ];
@@ -4143,6 +4146,24 @@ document.getElementById('stage').appendChild($tut);
 $tut.addEventListener('click', e => { if(e.target.id === 'tutx'){ S.tut = 99; tutShown = -1; save(); tutUI(); } });
 document.getElementById('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if(b && b.dataset.t === 'qst') S.tutQ = 1; });
 $fab.addEventListener('click', () => { S.tutF = 1; });
+
+// ---- tutorial obrigatório: só deixa tocar no que o passo pede ----
+function tutAllowed(el){
+  if(S.tut >= TUT.length) return true;
+  const st = TUT[S.tut];
+  if(el.closest('#ov, #offm, #pop, #tut, .tuthi')) return true;          // janelas do baú/avisos e o destaque atual
+  if(el.closest('#c') && (st.hi.includes('#cv') || st.cv)) return true;   // passos que usam o aquário
+  if(st.hi.some(q => { const t = document.querySelector(q); return t && t.contains(el); })) return true;
+  return false;
+}
+let tutNag = 0;
+for(const ev of ['pointerdown','click','touchstart']){
+  document.addEventListener(ev, e => {
+    if(S.tut >= TUT.length || tutAllowed(e.target)) return;
+    e.preventDefault(); e.stopPropagation();
+    if(ev === 'pointerdown' && performance.now() - tutNag > 1500){ tutNag = performance.now(); toast('Siga o passo destacado para continuar'); $tut.classList.remove('pop'); void $tut.offsetWidth; $tut.classList.add('pop'); }
+  }, {capture:true, passive:false});
+}
 function tutStep(){
   if(S.tut >= TUT.length) return;
   let adv = false;
@@ -4158,12 +4179,12 @@ function tutStep(){
 function tutUI(){
   document.querySelectorAll('.tuthi').forEach(e => e.classList.remove('tuthi'));
   const on = S.tut < TUT.length && !document.body.classList.contains('photo');
-  $tut.classList.toggle('show', on);
+  $tut.classList.toggle('show', on); document.body.classList.toggle('tutlock', on);
   document.getElementById('hint').style.visibility = (on && tpa.ph==='idle' && !sponge && !discard && !editMode && !drag) ? 'hidden' : '';
   if(!on) return;
   const st = TUT[S.tut];
   if(tutShown !== S.tut){ tutShown = S.tut;
-    $tut.innerHTML = `<div class="tn">Primeiros passos ${S.tut+1}/${TUT.length}</div><b>${st.t}</b><span>${st.d}</span><button id="tutx" aria-label="Pular tutorial">Pular</button><div class="tp"><div style="width:${S.tut/TUT.length*100}%"></div></div>`;
+    $tut.innerHTML = `<div class="tn">Primeiros passos ${S.tut+1}/${TUT.length}</div><b>${st.t}</b><span>${st.d}</span><div class="tp"><div style="width:${S.tut/TUT.length*100}%"></div></div>`;
     $tut.classList.remove('pop'); void $tut.offsetWidth; $tut.classList.add('pop'); }
   for(const q of st.hi){ if(q === '#cv') continue; const el = document.querySelector(q); if(el) el.classList.add('tuthi'); }
 }
