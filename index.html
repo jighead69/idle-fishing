@@ -322,6 +322,12 @@ body.photo #guide{display:none!important}
 #pop:not(.sm) .pi{font-size:26px}#pop:not(.sm) .pt{font-size:14.5px}#pop:not(.sm) .pd{font-size:11.5px}
 body.tutlock #panel button:not(.tuthi),body.tutlock #top button:not(.tuthi),body.tutlock #fab:not(.tuthi){opacity:.45}
 #tut span{padding-right:0!important}
+#devpw{position:fixed;inset:0;z-index:50;background:#0009;display:flex;align-items:center;justify-content:center}
+#devpw .box{background:#0b3d63;border:1px solid #4fc3f7aa;border-radius:16px;padding:16px;width:min(80vw,260px);text-align:center;box-shadow:0 10px 30px #000a}
+#devpw b{display:block;font-size:16px}#devpw span{display:block;font-size:12px;opacity:.8;margin:4px 0 10px}
+#devpw input{width:100%;box-sizing:border-box;font-size:22px;letter-spacing:8px;text-align:center;padding:8px;border-radius:10px;border:1px solid #4fc3f7;background:#062a45;color:#fff}
+#devpw .row{display:flex;gap:8px;margin-top:12px}#devpw .row button{flex:1;border:0;border-radius:10px;padding:10px;font-weight:700;background:#ffffff1c;color:#cfe6f7}#devpw .row .ok{background:linear-gradient(180deg,#ffd54f,#f0a500);color:#3a2600}
+#devpw .shk{animation:shk .35s}@keyframes shk{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
 </style>
 </head>
 <body>
@@ -329,7 +335,7 @@ body.tutlock #panel button:not(.tuthi),body.tutlock #top button:not(.tuthi),body
 <div id="app">
   <div id="top">
     <div class="r1">
-      <div class="caps"><button id="cfgbtn" aria-label="Configurações">⚙️</button><button id="dbgbtn" aria-label="Debug">🐞</button><button id="bestbtn" aria-label="Bestiário">📖</button></div>
+      <div class="caps"><button id="cfgbtn" aria-label="Configurações">⚙️</button><button id="dbgbtn" aria-label="Debug">🐞</button><button id="bestbtn" aria-label="Bestiário" style="display:none">📖</button></div>
       <div class="chip gold"><i class="coin"></i><div class="cv"><b id="coins">0</b><small id="ips"></small></div></div>
       <div class="chip prl"><i class="pearl"></i><b id="pn">0</b></div>
       <div id="tools">
@@ -3459,6 +3465,7 @@ function devPanel(){
   const on = (x, t, l) => `<button class="cbtn ${x?'on':''}" data-c="${t}">${l}<span>${x?'LIGADO':'desligado'}</span></button>`;
   let h = `<div class="lb">Modo deus</div>` + on(S.god, 'god', '⚡ Modo deus') + `<div class="small" style="margin:0 2px 8px">Moedas e pérolas infinitas, água sempre limpa, sem cocô, algas ou doença. Ao desligar, o saldo volta ao que era.</div>`;
   h += `<div class="lb">Velocidade do jogo</div><div class="spdrow">` + [1,2,4,8,16].map(v => `<button class="cbtn ${speed===v?'on':''}" data-c="speed" data-v="${v}">${v}×</button>`).join('') + `</div>`;
+  h += `<div class="lb">Bestiário</div><button class="cbtn" data-c="best">📖 Abrir o bestiário dos peixes</button>`;
   h += `<div class="lb">Testes</div><button class="cbtn" data-c="coins">🪙 +100 mil moedas</button><button class="cbtn" data-c="pearls">⚪ +50 pérolas</button><button class="cbtn" data-c="growall">🌿 Deixar todas as plantas adultas</button><button class="cbtn" data-c="ev">✨ Disparar evento aleatório</button><button class="cbtn" data-c="life">🌊 Liberar 1 Maré (prestígio)</button><button class="cbtn" data-c="qdone">🎯 Completar missões de hoje</button><button class="cbtn" data-c="dirty">🟢 Sujar a água</button><button class="cbtn" data-c="tutr">🎓 Rever os primeiros passos</button><button class="cbtn" data-c="subfree">🏖️ Liberar todos os substratos</button>`;
   h += `<div class="lb">Avisos</div>` + on(notifOK(), 'notif', '🔔 Avisar quando o aquário sujar');
   h += `<div class="lb">Save na nuvem</div><div style="font-size:11px;opacity:.8;margin-bottom:6px">${window._cloudSt||'...'}</div><div class="lb">Backup do progresso</div><textarea id="bk" rows="3" placeholder="O código do save aparece aqui. Para restaurar, cole o código e toque em Carregar.">${bkTxt}</textarea><button class="cbtn" data-c="bkx">💾 Gerar código do save</button><button class="cbtn" data-c="bki">📥 Carregar código colado</button>`;
@@ -3517,7 +3524,20 @@ function dbgInfo(){
   ];
   el.innerHTML = rows.map(r => `<span>${r[0]}</span><span>${r[1]}</span>`).join('');
 }
-document.getElementById('dbgbtn').addEventListener('click', () => {
+function devAsk(){   // pede a senha do painel dev (uma vez por sessão)
+  return new Promise(res => {
+    const m = document.createElement('div'); m.id = 'devpw';
+    m.innerHTML = `<div class="box"><b>🔒 Painel dev</b><span>Digite a senha</span><input type="password" inputmode="numeric" maxlength="8" autocomplete="off"><div class="row"><button data-k="0">Cancelar</button><button data-k="1" class="ok">Entrar</button></div></div>`;
+    document.body.appendChild(m); const inp = m.querySelector('input'); setTimeout(() => inp.focus(), 50);
+    const done = ok => { m.remove(); res(ok); };
+    const tryIt = () => { if(inp.value === '0000'){ try{ sessionStorage.setItem('devOK','1'); }catch(e){} done(true); } else { inp.value = ''; m.querySelector('span').textContent = 'Senha errada'; m.querySelector('.box').classList.remove('shk'); void m.offsetWidth; m.querySelector('.box').classList.add('shk'); } };
+    m.addEventListener('click', e => { const k = e.target.dataset.k; if(k === '0' || e.target === m) done(false); else if(k === '1') tryIt(); });
+    inp.addEventListener('keydown', e => { if(e.key === 'Enter') tryIt(); });
+  });
+}
+const devOK = () => { try{ return sessionStorage.getItem('devOK') === '1'; }catch(e){ return false; } };
+document.getElementById('dbgbtn').addEventListener('click', async () => {
+  if(!$dbg.classList.contains('show') && !devOK() && !(await devAsk())) return;
   const on = !$dbg.classList.contains('show');
   if(on){ dbgBuild(); $best.classList.remove('show'); document.getElementById('bestbtn').classList.remove('on'); }
   $dbg.classList.toggle('show', on); document.getElementById('dbgbtn').classList.toggle('on', on);
@@ -3607,6 +3627,7 @@ function cfgClick(e){
   }
   if(c==='speed'){ speed = +b.dataset.v; const g = document.getElementById('dbgbtn'); g.textContent = speed>1 ? '🐞 '+speed+'×' : '🐞'; g.style.width = speed>1 ? 'auto' : ''; g.style.padding = speed>1 ? '0 8px' : ''; g.style.fontSize = speed>1 ? '14px' : ''; toast(speed>1 ? 'Velocidade '+speed+'×' : 'Velocidade normal'); }
   else if(c==='god'){ if(!S.god){ S.god = true; if(!S.test){ S.testBak = {c:S.coins, p:S.pearls}; S.test = true; } } else { S.god = false; S.test = false; if(S.testBak){ S.coins = S.testBak.c; S.pearls = S.testBak.p; } } toast(S.god ? '⚡ Modo deus ligado' : 'Modo deus desligado'); }
+  else if(c==='best'){ $dbg.classList.remove('show'); document.getElementById('dbgbtn').classList.remove('on'); document.getElementById('bestbtn').click(); return; }
   else if(c==='coins'){ S.coins += 100000; toast('+100 mil moedas'); }
   else if(c==='pearls'){ S.pearls += 50; toast('+50 pérolas'); }
   else if(c==='dirty'){ S.wd = Math.min(1, (S.wd||0) + .5); toast('Água mais suja'); }
@@ -4151,7 +4172,7 @@ $fab.addEventListener('click', () => { S.tutF = 1; });
 function tutAllowed(el){
   if(S.tut >= TUT.length) return true;
   const st = TUT[S.tut];
-  if(el.closest('#ov, #offm, #pop, #tut, .tuthi')) return true;          // janelas do baú/avisos e o destaque atual
+  if(el.closest('#ov, #offm, #pop, #tut, .tuthi, #dbgbtn, #dbg, #devpw, #best')) return true;          // janelas do baú/avisos e o destaque atual
   if(el.closest('#c') && (st.hi.includes('#cv') || st.cv)) return true;   // passos que usam o aquário
   if(st.hi.some(q => { const t = document.querySelector(q); return t && t.contains(el); })) return true;
   return false;
