@@ -381,6 +381,12 @@ body.tutlock #toast{top:auto!important;bottom:14px!important}
 #mg .mgr{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:none;background:#0b3d63;border:2px solid #ffe27a;border-radius:18px;padding:16px 20px;text-align:center;box-shadow:0 10px 30px #000c;min-width:230px;animation:tpop .4s ease-out}
 #mg .mgr.show{display:block}#mg .mgr b{display:block;font-size:19px;margin-bottom:8px}#mg .mgr small{display:block;font-size:11px;opacity:.8;margin-top:4px}#mg .mgr .pz span{display:block;font-size:16px;font-weight:800;color:#ffe27a;margin:3px 0}
 #mg .mgr button{margin-top:12px;border:0;border-radius:12px;padding:10px 26px;font-weight:900;font-size:15px;background:linear-gradient(180deg,#ffd54f,#f0a500);color:#3a2600}
+#fusa{position:fixed;inset:0;z-index:70;display:none}#fusa.show{display:block}#fusa canvas{width:100%;height:100%;display:block}
+#fusa b{position:absolute;left:0;right:0;top:12%;text-align:center;font-size:20px;color:#e8f6ff;text-shadow:0 2px 10px #000}
+.fusbig{background:linear-gradient(135deg,#2a1d5e,#14456e);border:2px solid #ffd54f;border-radius:16px;padding:12px;margin:4px 2px 10px;text-align:center}
+.fusbig .fr{display:flex;align-items:center;justify-content:center;gap:4px;font-size:26px}.fusbig .fr img{width:46px;height:46px;object-fit:contain}.fusbig .fr img.big{width:66px;height:66px}
+.fusbig .fr i{font-style:normal;color:#ffd54f;font-size:22px;margin:0 6px}.fusbig .fn{font-size:12.5px;margin:6px 0 10px;opacity:.9}
+.fusbig button{border:0;border-radius:12px;padding:12px 22px;font-weight:900;font-size:16px;background:linear-gradient(180deg,#ffd54f,#f0a500);color:#3a2600;animation:thi 1.2s ease-in-out infinite}
 </style>
 </head>
 <body>
@@ -481,14 +487,19 @@ const SPB = {guppy:{school:1}, neon:{school:1, spk:1.1}, platy:{}, cory:{zone:'b
 const spb = id => SPB[id] || {};
 // saves antigos (água salgada) -> espécies novas
 const SP_MIG = {palhaco:'barbo', cirurgiao:'betta', anjo:'bandeira', baiacu:'kinguio', leao:'disco', lua:'ramirezi', koi:'aruana', cristal:'arraia'};
-const FMUL = [1, 1.8, 2.8, 4, 5.5, 7.5];   // filtro único: 5 modelos, cada um atrasa mais a água suja
-const filtT = l => FMUL[Math.min(5, l)];
+const FMUL = [1, 1.5, 2, 2.5, 3, 3.6, 4.2, 5, 6, 7, 8];   // filtro único: 10 níveis, cada um atrasa mais a água suja
+const filtT = l => FMUL[Math.min(10, l)];
+const SPR = [23, 29, 35, 45, 57, 72];        // raio da esponja por nível (0-5)
+const HOSEM = [1, 1.25, 1.55, 1.9, 2.4, 3];  // velocidade da mangueira
+const BUCKM = [1, 1.25, 1.55, 1.9, 2.4, 3];  // vazão do balde
 const UP = [
   {id:'ration', ic:'🍽️', nome:'Ração nutritiva',    desc:l=>`Valor da moeda ×${(1+l*.15).toFixed(2)} → ×${(1+(l+1)*.15).toFixed(2)}`, base:90, k:1.42, max:30},
   {id:'tank',   ic:'🏠', nome:'Aquário maior',      desc:l=>`Cabem ${3+l} peixes → ${4+l}`,                base:170, k:1.55, max:20},
-  {id:'filter', ic:'⚙️', nome:'Filtragem',     desc:l=>`Modelo ${l}/5 · água suja ${filtT(l).toFixed(1)}× → ${filtT(Math.min(5,l+1)).toFixed(1)}× mais devagar`, base:250, k:10, max:5},
-  {id:'auto',   ic:'⏱️', nome:'Alimentador automático', desc:l=>l==0?'Solta ração sozinho a cada 11s':`Ração a cada ${autoInt(l).toFixed(1)}s → ${autoInt(l+1).toFixed(1)}s · ${feederN(l)} comedor(es) · ${pelletTxt(l)} bolinha(s)` + (l+1<=50 && feederN(l+1)>feederN(l) ? ' · +1 comedor no próximo!' : ''), base:140, k:1.21, max:50},
-  {id:'sponge', ic:'🧽', nome:'Esponja',            desc:l=>`Alcance da limpeza ${23+l*5}px → ${23+(l+1)*5}px`, base:500, k:1.95, max:10},
+  {id:'filter', ic:'⚙️', nome:'Filtragem',     desc:l=>`Nível ${l}/10 · água suja ${filtT(l).toFixed(1)}× → ${filtT(Math.min(10,l+1)).toFixed(1)}× mais devagar`, base:250, k:2.7, max:10},
+  {id:'auto',   ic:'⏱️', nome:'Alimentador automático', desc:l=>l==0?'Solta ração sozinho a cada 11s':`Ração a cada ${autoInt(l).toFixed(1)}s → ${autoInt(l+1).toFixed(1)}s · ${feederN(l)} alimentador(es)` + (l === 10 ? ' · 2º alimentador no próximo!' : ''), base:140, k:1.38, max:20},
+  {id:'sponge', ic:'🧽', nome:'Esponja',            desc:l=>`Alcance da limpeza ${SPR[l]}px → ${SPR[l+1]}px`, costs:[400, 1200, 6000, 25000, 90000], max:5},
+  {id:'hose',   ic:'🚿', nome:'Mangueira de TPA',   desc:l=>`Aspira ${HOSEM[l].toFixed(2)}× → ${HOSEM[l+1].toFixed(2)}× mais rápido`, costs:[300, 1000, 4000, 18000, 70000], max:5},
+  {id:'bucket', ic:'🪣', nome:'Balde',              desc:l=>`Joga água ${BUCKM[l].toFixed(2)}× → ${BUCKM[l+1].toFixed(2)}× mais rápido`, costs:[300, 1000, 5000, 20000, 80000], max:5},
 ];
 const PLANTS = [
  {id:'elodea',nome:'Elódea',preco:30,coin:.04,shell:0,dica:'Haste alta de folhas finas'},
@@ -503,23 +514,24 @@ const plantPrice = id => Math.ceil(plantById(id).preco * Math.pow(1.28, (S.plant
 // níveis em que o visual de cada acessório evolui
 const TT=[1,3,6,10], FT=[1,5,10,15,20,25,30,40,50], AT=[1,10,20,30], NT=[1,3,5,6], RT=[4,8,12,16];
 const FQ = [1, 1.15, 1.35, 1.6, 1.9, 2.2, 2.6, 3.1, 3.7];   // qualidade de filtragem por etapa
-const FMOD = ['—','Compacto','Maior, cascata dupla','Cromado com LED','Brilho azul','Painel digital pro'];
+const FMOD = ['—','Filtro pequeno','Com caninho na saída','LED de funcionamento','Corpo maior, 3 tampas','Faixa azul e acabamento','Esponja pré-filtro','Regulador de entrada','Brilho azul','Painel digital','Forma final cromada'];
 const fltBase = (L = S.up.filter) => [tier(L,[1,2,4,5,7,9,10]), tier(L,[11,13,15,17,19]), tier(L,[21,26,32,38,45])];   // nível 1-10: interno · 11-20: externo (HOB) · 21+: hang on
 const FST = [[1,0,0],[2,0,0],[3,1,0],[4,2,0],[4,2,1],[4,2,2],[5,3,3],[6,4,4],[7,5,5]];   // etapa -> design [interno, superior, hang on] (0 = não tem)
-const fltModel = () => DBG.flt.m >= 0 ? DBG.flt.m : Math.min(5, S.up.filter);
+const fltModel = () => DBG.flt.m >= 0 ? DBG.flt.m : Math.min(10, S.up.filter);
 const filterQ = () => 1;
 const tier = (L, arr) => { let t=0; arr.forEach((n,i)=>{ if(L>=n) t=i+1; }); return t; };
 const VIS = {
   tank:[[1,'Moldura de vidro reforçada'],[3,'Luminária LED no topo'],[6,'LED mais potente'],[10,'Iluminação total']],
-  filter:[[1,'Filtro compacto pendurado'],[2,'Filtro maior com cascata dupla'],[3,'Filtro cromado com LED'],[4,'Filtro com brilho azul'],[5,'Filtro com painel digital']],
+  filter:FMOD.slice(1).map((n,i) => [i+1, n]),
   ration:[[4,'Ração alaranjada'],[8,'Ração âmbar'],[12,'Ração dourada'],[16,'Ração com spirulina']],
-  auto:[[1,'Alimentador simples'],[10,'Visor digital'],[20,'Tambor metálico com LED'],[30,'Modelo premium']],
+  auto:[[1,'Alimentador simples'],[4,'Visor digital'],[7,'Visor azul com LED'],[10,'Modelo premium'],[11,'2º alimentador'],[14,'2º com visor digital'],[17,'2º com LED'],[20,'Os dois premium']],
   collect:[[1,'Rede simples'],[3,'Aro dourado'],[5,'Aro de cristal'],[6,'Aro místico']],
 };
 const rationColor = () => ['#b5651d','#c9772d','#d4902f','#c9a63a','#8fbf3f'][tier(S.up.ration, RT)];
-const autoInt = l => Math.max(3.5, 11.15 - l*.15);
-const feederN = l => l ? (l >= 20 ? 2 : 1) : 0;   // no máximo 2 alimentadores
-const pelletN = l => l < 10 ? 1 : l < 20 ? 2 : l < 30 ? 3 : l < 40 ? 4 : 5;
+const autoInt = l => Math.max(4, 11.35 - l*.37);
+const feederN = l => l ? (l >= 11 ? 2 : 1) : 0;   // 1-10: um alimentador · 11-20: dois
+const feederTier = (l, k) => k === 0 ? (l >= 10 ? 4 : tier(l, [1,4,7,10])) : tier(l - 10, [1,4,7,10]);   // design de cada alimentador
+const pelletN = l => (l >= 11 ? l - 10 : l) >= 6 ? 2 : 1;
 const pelletTxt = l => String(pelletN(l));
 function feederXs(){ const n = feederN(S.up.auto), avail = W - 175; return Array.from({length:n}, (_,k) => 22 + k*avail*.55); }
 const collectDelay = l => Math.max(1, 8 - l);
@@ -529,7 +541,7 @@ const spById = id => SP.find(s => s.id === id);
 const KEY = 'idleFishing.v2';
 let S;
 function novo(){
-  return {coins:20, pearls:0, chests:0, pchests:0, schests:0, shrimp:[], plants:[], plantSeen:{}, orns:[], up:{tank:0,filter:0,ration:0,auto:0,collect:0,sponge:0}, fish:[], seen:{}, sub:'sand', subOwn:{sand:1}, wd:0, poop:[], st:{}, ach:{}, achN:{}, tut:0, t:Date.now()};
+  return {coins:20, pearls:0, chests:0, pchests:0, schests:0, shrimp:[], plants:[], plantSeen:{}, orns:[], up:{tank:0,filter:0,ration:0,auto:0,collect:0,sponge:0,hose:0,bucket:0}, fish:[], amp:[], seen:{}, sub:'sand', subOwn:{sand:1}, wd:0, poop:[], st:{}, ach:{}, achN:{}, tut:0, t:Date.now()};
 }
 function load(){
   try{ const j = JSON.parse(localStorage.getItem(KEY)); if(j && j.fish) return j; }catch(e){}
@@ -555,7 +567,7 @@ const FCOL = [
   {n:'Rosa',  s:['#a83f66','#f7a1c0','#d9739a','#8b2f52'], lid:['#ffc2d8','#c9628a'], acc:'#7a2646'},
   {n:'Branco', s:['#c9d1d6','#ffffff','#e6ebee','#b3bdc3'], lid:['#ffffff','#c3ccd2'], acc:'#8a969e'},
   {n:'Azul', s:['#1c557f','#8fd0ff','#3a8ac4','#153f60'], lid:['#bfe6ff','#3f7fb0'], acc:'#0f3452'}];
-const fltColI = () => DBG.flt.ca === 0 ? DBG.flt.col[1] : [3,3,1,4,0][Math.max(1, fltModel())-1];   // cor automática por modelo
+const fltColI = () => DBG.flt.ca === 0 ? DBG.flt.col[1] : [3,3,3,3,1,1,4,4,0,0][Math.max(1, Math.min(10, fltModel()))-1];   // cor automática por modelo
 const FS = 1.2;   // escala dos filtros
 const fgrad = (x0,x1,C) => { const g = ctx.createLinearGradient(x0,0,x1,0); g.addColorStop(0,C.s[0]); g.addColorStop(.14,C.s[1]); g.addColorStop(.6,C.s[2]); g.addColorStop(1,C.s[3]); return g; };
 const FMAX = [7,5,5], FNAME = ['Interno','Superior','HANG ON'];
@@ -583,7 +595,7 @@ const mult = () => (1 + plantBonus().coin + shrimpBonus()) * glassPen() * waterP
 const cap = () => 3 + S.up.tank;
 const nFish = () => S.fish.filter(f => !f.fry).length;
 const costMul = () => 1 + S.up.ration*.08;   // upgrades acompanham (devagar) o valor da moeda
-const upCost = u => u.id === 'ration' && S.up.ration === 0 ? 8 : Math.ceil(u.base * Math.pow(u.k, S.up[u.id]) * (u.id === 'ration' ? 1 : costMul()));   // proporcional ao valor da moeda que cai
+const upCost = u => u.costs ? Math.ceil(u.costs[Math.min(u.costs.length-1, S.up[u.id])]*costMul()) : u.id === 'ration' && S.up.ration === 0 ? 8 : Math.ceil(u.base * Math.pow(u.k, S.up[u.id]) * (u.id === 'ration' ? 1 : costMul()));   // proporcional ao valor da moeda que cai
 const chestPrice = () => Math.ceil(20 * Math.pow(1.15, S.chests));
 const pchestPrice = () => Math.ceil(10 * Math.pow(1.15, S.pchests));
 const coinVal = f => (tpa.lv < .3 ? 0 : 1) * spById(f.sp).base * MEAL * TIERM[f.tier] * (f.shiny ? SHINY_MULT : 1) * foodQ() * mult() * DBG.coin;
@@ -906,7 +918,7 @@ const glassPen = () => 1 - .15*Math.min(1, glassDirt/.7);
 function wipe(x,y){
   qc('wipe'); if(lastW) wipeV = Math.max(wipeV, Math.min(1, Math.hypot(x-lastW.x,y-lastW.y)/16));
   // pinceladas com borda esfumada (centro limpa forte, laterais em degradê)
-  const r = (46 + S.up.sponge*10) * .62, x0 = lastW ? lastW.x : x, y0 = lastW ? lastW.y : y, dist = Math.hypot(x-x0, y-y0), n = Math.max(1, Math.ceil(dist/(r*.25)));
+  const r = SPR[Math.min(5,S.up.sponge)]*1.24*.62, x0 = lastW ? lastW.x : x, y0 = lastW ? lastW.y : y, dist = Math.hypot(x-x0, y-y0), n = Math.max(1, Math.ceil(dist/(r*.25)));
   gctx.save(); gctx.globalCompositeOperation = 'destination-out';
   for(let i=1;i<=n;i++){ const px = x0 + (x-x0)*i/n, py = y0 + (y-y0)*i/n;
     const g = gctx.createRadialGradient(px,py,0,px,py,r); g.addColorStop(0,'rgba(0,0,0,.55)'); g.addColorStop(.45,'rgba(0,0,0,.4)'); g.addColorStop(.8,'rgba(0,0,0,.1)'); g.addColorStop(1,'rgba(0,0,0,0)');
@@ -938,13 +950,13 @@ function stepWater(dt){
   if(tpa.ph==='hose' && tpa.held){
     busy = true;
     const was = tpa.lv;
-    if(tpa.lv > 0) tpa.lv = Math.max(0, tpa.lv - dt*.5/8);
+    if(tpa.lv > 0) tpa.lv = Math.max(0, tpa.lv - dt*.5/8*HOSEM[Math.min(5,S.up.hose||0)]);
     tpa.low = Math.min(tpa.low ?? 1, tpa.lv);
     if(was > .08 && tpa.lv <= .08) toast('⚠️ Sem água! Os peixes vão começar a pular. Encha logo com o balde!');
     cleanAt(tpa.nx, tpa.ny);
   } else if(tpa.ph==='bucket' && tpa.pour && tpa.lv < 1){
     busy = true; const old = tpa.lv;
-    tpa.lv = Math.min(1, tpa.lv + dt*.5/6); S.wd = Math.max(0, S.wd - (tpa.lv-old)); tpa.said = false;
+    tpa.lv = Math.min(1, tpa.lv + dt*.5/6*BUCKM[Math.min(5,S.up.bucket||0)]); S.wd = Math.max(0, S.wd - (tpa.lv-old)); tpa.said = false;
     if(tpa.lv >= 1){ tpa.pour = false; if((tpa.low ?? 1) <= .1 || S.wd <= 0){ S.wd = 0; toast('Troca completa! Água 100% limpa.'); } else toast('Aquário cheio! Água renovada.'); tpa.low = 1; qc('tpa'); save(); }
   }
   if(!busy) S.wd = Math.min(1, S.wd + poopRate()*dt);
@@ -991,7 +1003,7 @@ function drawWaterTop(){
 }
 function drawTools(){
   if(sponge && ptr){
-    const r = 23 + S.up.sponge*5;
+    const r = SPR[Math.min(5,S.up.sponge)];
     ctx.save();
     ctx.beginPath(); ctx.arc(ptr.x,ptr.y,r,0,7); ctx.fillStyle = wiping ? 'rgba(255,240,130,.22)' : 'rgba(255,255,255,.12)'; ctx.fill();
     ctx.setLineDash([6,5]); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,245,170,.9)'; ctx.stroke(); ctx.setLineDash([]);
@@ -1345,12 +1357,12 @@ function step(dt){
   if(pinT > 0){ pinT -= dt; if(pinT <= 0) pinFish = null; }
   ambientAudio(dt/speed);
   feederT = Math.max(0, feederT-dt);
-  stepBubbles(dt); stepShrimp(dt); stepGlass(dt); stepWater(dt); stepHealth(dt); stepBreeding(dt);
+  stepBubbles(dt); stepShrimp(dt); stepAmp(dt); stepGlass(dt); stepWater(dt); stepHealth(dt); stepBreeding(dt);
   if(S.up.auto > 0){
     autoT += dt;
     if(autoT >= autoInt(S.up.auto)){
       autoT = 0;
-      const xs = feederXs(), n = pelletN(S.up.auto), w = [34,38,42,46][tier(S.up.auto,AT)-1] || 34;
+      const xs = feederXs(), n = pelletN(S.up.auto), w = 40;
       if(S.fish.length && foods.length < 6*xs.length){ for(const fx0 of xs) for(let k=0;k<n;k++){ const n0 = foods.length; soltarRacao(fx0 + w/2 + (Math.random()-.5)*6, 44 + Math.random()*4); const fd = foods[foods.length-1]; if(foods.length > n0 && fd){ fd.vx = (Math.random()-.5)*120 + (k-(n-1)/2)*26; fd.vy = -10 - Math.random()*20; } } feederT = .5; }
     }
   }
@@ -2199,6 +2211,125 @@ function drawShrimp(){
     ctx.restore();
   });
 }
+// ===== ampulárias (caramujos que limpam o vidro) =====
+const AMP = [
+  {id:'dourada', nome:'Ampulária Dourada', cor:'#f2b632', sh:['#ffd866','#d4961a','#7a4a06'], body:'#ecd2a6'},
+  {id:'azul',    nome:'Ampulária Azul',    cor:'#5a96dc', sh:['#9cc4f2','#3567a8','#1b3458'], body:'#c3cfdc'},
+];
+const AMP_CAP = 4, AMP_GROW = 1200;   // até 4 no aquário · adultas em ~20 min (conta offline)
+const ampById = id => AMP.find(a => a.id === id) || AMP[0];
+const ampAge = m => Math.min(1, (Date.now() - (m.born||0))/1000/AMP_GROW);
+let amps = [], ampSpots = [], ampSpotT = 0;
+function drawAmpShape(c, sp, w, k){   // k = idade 0..1 · desenhada de lado, olhando para a direita
+  const S1 = sp.sh, T = time || 0;
+  c.save();
+  // corpo/pé
+  c.fillStyle = sp.body; c.beginPath(); c.moveTo(-11,4); c.quadraticCurveTo(-12,-1,-4,-1); c.lineTo(9,-1); c.quadraticCurveTo(15,0,15,4); c.quadraticCurveTo(2,6.5,-11,4); c.fill();
+  c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(-10,3,24,1.3);
+  // tentáculos e olhos
+  c.strokeStyle = shade(sp.body, -.15); c.lineWidth = 1.1; c.lineCap = 'round'; const sw = Math.sin(T*1.6 + w)*1.2;
+  c.beginPath(); c.moveTo(12,0); c.quadraticCurveTo(16,-4+sw, 20,-4+sw); c.moveTo(12,1); c.quadraticCurveTo(17,1-sw*.5, 21,2-sw*.5); c.stroke();
+  c.fillStyle = '#1a1a1a'; c.beginPath(); c.arc(11.5,-1.2,.9,0,7); c.fill();
+  // sifão (tubinho de respirar), só nas maiores
+  if(k > .5){ c.strokeStyle = shade(sp.body, -.08); c.lineWidth = 1.4; c.beginPath(); c.moveTo(-2,-3); c.quadraticCurveTo(-4,-12,-1,-15); c.stroke(); }
+  // concha espiral
+  const g = c.createRadialGradient(-3,-9,1,-1,-7,10); g.addColorStop(0, S1[0]); g.addColorStop(1, S1[1]);
+  c.fillStyle = g; c.beginPath(); c.ellipse(-1,-7,9.5,8.5,-.2,0,7); c.fill();
+  c.strokeStyle = S1[2]; c.lineWidth = 1; c.globalAlpha = .55; c.beginPath();
+  for(let a=0; a<12; a+=.25){ const r = 8.3*Math.exp(-a*.17); c.lineTo(-2.5 + Math.cos(a+1)*r, -7.5 + Math.sin(a+1)*r*.9); } c.stroke();
+  c.lineWidth = .7; for(let q=0;q<4;q++){ c.beginPath(); c.arc(-1,-7,4+q*1.5,2.4+q*.1,3.6+q*.1); c.stroke(); }
+  c.globalAlpha = 1; c.fillStyle = 'rgba(255,255,255,.4)'; c.beginPath(); c.ellipse(-4,-12,3.2,1.2,-.4,0,7); c.fill();
+  c.restore();
+}
+function stepAmp(dt){
+  const L = S.amp || [];
+  while(amps.length < L.length) amps.push({x:20 + Math.random()*(W-40), y:floorY()-12, a:-Math.PI/2, tx:null, ty:null, t:0, e:0, w:Math.random()*6});
+  amps.length = L.length; if(!L.length) return;
+  ampSpotT -= dt; if(ampSpotT <= 0){ ampSpotT = 3; try{ ampSpots = glassSpots(); }catch(e){ ampSpots = []; } }
+  L.forEach((m, i) => {
+    const q = amps[i], k = ampAge(m), v = 2.5 + k*4.5;   // bem devagar: 2,5 → 7 px/s
+    q.t -= dt;
+    if(q.tx === null || q.t <= 0 || Math.hypot(q.tx-q.x, q.ty-q.y) < 5){
+      const sp = ampSpots.length && Math.random() < .75 ? ampSpots[Math.floor(Math.random()*ampSpots.length)] : null;
+      q.tx = sp ? sp.x + (Math.random()-.5)*50 : 14 + Math.random()*(W-28); q.ty = sp ? sp.y + (Math.random()-.5)*50 : 20 + Math.random()*(floorY()-30);
+      q.tx = Math.max(12, Math.min(W-12, q.tx)); q.ty = Math.max(16, Math.min(floorY()-8, q.ty)); q.t = 25 + Math.random()*25;
+    }
+    const ta = Math.atan2(q.ty - q.y, q.tx - q.x); let da = ta - q.a; while(da > Math.PI) da -= 6.283; while(da < -Math.PI) da += 6.283;
+    q.a += Math.max(-1, Math.min(1, da))*dt*.8; q.x += Math.cos(q.a)*v*dt; q.y += Math.sin(q.a)*v*dt; q.w += dt*v*.3;
+    q.x = Math.max(8, Math.min(W-8, q.x)); q.y = Math.max(12, Math.min(floorY()-4, q.y));
+    q.e -= dt; if(q.e <= 0){ q.e = .35; const r = 5 + k*8;   // raspa as algas por onde passa
+      gctx.save(); gctx.globalCompositeOperation = 'destination-out'; const g = gctx.createRadialGradient(q.x, q.y, 0, q.x, q.y, r);
+      g.addColorStop(0, `rgba(0,0,0,${.18 + k*.17})`); g.addColorStop(1, 'rgba(0,0,0,0)'); gctx.fillStyle = g; gctx.fillRect(q.x-r, q.y-r, r*2, r*2); gctx.restore(); }
+  });
+}
+function drawAmp(){
+  (S.amp||[]).forEach((m, i) => { const q = amps[i]; if(!q) return; const k = ampAge(m), sc = .45 + .6*k;
+    ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.a); ctx.scale(sc, sc); drawAmpShape(ctx, ampById(m.c), q.w, k); ctx.restore(); });
+}
+function ampTip(){
+  if(S.ampTip) return; S.ampTip = 1; save();
+  const m = document.createElement('div'); m.id = 'devpw';
+  m.innerHTML = `<div class="box"><b>🐌 Sua primeira ampulária!</b><span style="font-size:12.5px;line-height:1.45;opacity:.9;margin:8px 0 4px">Ela vive grudada no vidro e vai raspando as <b style="display:inline;font-size:inherit">algas</b>, bem devagar, como uma ampulária de verdade.<br><br>Nasce pequenininha e cresce em uns 20 minutos (até com o jogo fechado). Quanto maior, mais rápido ela anda e limpa.</span><div class="row"><button data-k="1" class="ok">Entendi!</button></div></div>`;
+  document.body.appendChild(m); m.addEventListener('click', e => { if(e.target.dataset.k || e.target === m) m.remove(); });
+}
+
+// ===== fusão automática com animação =====
+function fusBest(){
+  let best = null;
+  for(const [k, g] of Object.entries(fusGroups())){ if(g.length < 3) continue; const [id, tr] = k.split(':'), v = spById(id).base*TIERM[+tr]; if(!best || v > best.v) best = {kind:'f', key:k, sp:spById(id), tier:+tr, v}; }
+  if(best) return best;
+  const sg = {}; S.shrimp.forEach(x => { if(!x.shiny && (x.tier||1) === 1) sg[x.c] = (sg[x.c]||0) + 1; });
+  for(const c in sg) if(sg[c] >= 3) return {kind:'s', key:c, sp:shrById(c), tier:1, v:0};
+  return null;
+}
+const $fa = document.createElement('div'); $fa.id = 'fusa'; $fa.innerHTML = '<canvas></canvas><b></b>'; document.body.appendChild($fa);
+const $faC = $fa.querySelector('canvas'), fac = $faC.getContext('2d');
+let fusA = null;
+function fusAnimate(b){
+  if(fusA) return;
+  const dpr = Math.min(2, devicePixelRatio||1); $faC.width = innerWidth*dpr; $faC.height = innerHeight*dpr; fac.setTransform(dpr,0,0,dpr,0,0);
+  $fa.querySelector('b').textContent = 'Fundindo...'; $fa.classList.add('show');
+  fusA = {b, t0:performance.now(), bub:[], ph:0, sfx:0}; sfx('charge', 2); sfx('splash');
+  requestAnimationFrame(fusLoop);
+}
+function fusLoop(now){
+  const A = fusA; if(!A) return;
+  const t = (now - A.t0)/1000, c = fac, w = innerWidth, h = innerHeight, cx = w/2, cy = h*.45, b = A.b;
+  const col = b.kind === 'f' ? RAR[b.sp.r].cor : b.sp.cor;
+  c.clearRect(0,0,w,h);
+  // água escura com raios suaves
+  const bg = c.createRadialGradient(cx, cy, 10, cx, cy, Math.max(w,h)*.7); bg.addColorStop(0, '#0f4c75'); bg.addColorStop(1, '#03131f'); c.fillStyle = bg; c.fillRect(0,0,w,h);
+  // redemoinho de bolhas
+  const sp = Math.min(1, t/2.1);
+  if(Math.random() < .9) for(let i=0;i<2;i++) A.bub.push({a:Math.random()*6.283, r:150 + Math.random()*60, s:2 + Math.random()*4, life:0});
+  for(const q of A.bub){ q.life += 1/60; q.a += (1.2 + sp*6)/60; q.r -= (30 + sp*90)/60; }
+  A.bub = A.bub.filter(q => q.r > 4);
+  for(const q of A.bub){ const x = cx + Math.cos(q.a)*q.r, y = cy + Math.sin(q.a)*q.r*.75; c.globalAlpha = Math.min(1, q.life*3)*.7; c.strokeStyle = '#cfefff'; c.lineWidth = 1.2; c.beginPath(); c.arc(x, y, q.s, 0, 7); c.stroke(); }
+  c.globalAlpha = 1;
+  // anel de essência da cor da raridade
+  if(t > .4 && t < 2.4){ const k = Math.min(1, (t-.4)/1.2), g = c.createRadialGradient(cx, cy, 2, cx, cy, 60 + k*30); g.addColorStop(0, col + 'aa'); g.addColorStop(1, col + '00');
+    c.globalAlpha = k*.7; c.fillStyle = g; c.beginPath(); c.arc(cx, cy, 90, 0, 7); c.fill(); c.globalAlpha = 1; }
+  // 3 peixes girando e se aproximando
+  if(t < 2.15){
+    const R = 110*(1 - Math.pow(sp, 1.6)) + 6, rot = t*(1.5 + sp*7), fade = Math.min(1, t*3);
+    for(let i=0;i<3;i++){ const a = rot + i*2.094, x = cx + Math.cos(a)*R, y = cy + Math.sin(a)*R*.75;
+      c.save(); c.globalAlpha = fade*(t > 1.9 ? 1 - (t-1.9)/.25 : 1); c.translate(x, y); c.rotate(a + Math.PI/2); c.scale(1.7*(1 - sp*.35), 1.7*(1 - sp*.35));
+      if(b.kind === 'f') drawFishShape(c, b.sp, {s:b.sp.tam, dir:1, ph:t*16 + i, vy:0, final:b.tier>=2, big:b.tier===3, t, noAura:true});
+      else { c.scale(1.4,1.4); drawShrimpShape(c, b.sp, t*10, 1, false, false, 0); }
+      c.restore(); }
+    if(t > 1.95 && !A.ph){ A.ph = 1; sfx('shell'); }
+  }
+  // brilho suave da fusão (sem clarão)
+  if(t > 2.0){ const k = Math.min(1, (t-2)/.4), g = c.createRadialGradient(cx, cy, 2, cx, cy, 40 + k*120); g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(.4, col + '66'); g.addColorStop(1, col + '00');
+    c.globalAlpha = 1 - Math.max(0, (t-2.4)/.4); c.fillStyle = g; c.beginPath(); c.arc(cx, cy, 170, 0, 7); c.fill(); c.globalAlpha = 1;
+    for(let i=0;i<10;i++){ const a = i*.628 + t, r = k*110; star(c, cx + Math.cos(a)*r, cy + Math.sin(a)*r*.75, 4, '#fff4c0', 1 - k); } }
+  if(t > 2.6){ fusA = null; $fa.classList.remove('show');
+    if(b.kind === 'f') fundir(b.key);
+    else { let n = 0; S.shrimp = S.shrimp.filter(x => { if(n<3 && x.c===b.key && !x.shiny && (x.tier||1)===1){ n++; return false; } return true; }); if(n===3){ S.shrimp.push({c:b.key, shiny:false, tier:2}); sfx('birth'); toast('🦐 Camarão nível 2!'); save(); } }
+    render(); return; }
+  requestAnimationFrame(fusLoop);
+}
+
 function ornTip(){   // primeira vez que coloca um enfeite
   if(S.ornTip) return; S.ornTip = 1; save();
   const m = document.createElement('div'); m.id = 'devpw';
@@ -2229,8 +2360,14 @@ function shrimpTip(){
 }
 function abrirBauCamarao(){
   const p = schestPrice(); if(S.coins < p) return;
-  if(S.shrimp.length >= shrCap()){ toast('Aquário sem espaço para mais camarões! Compre um aquário maior.'); return; }
+  S.amp = S.amp || [];
+  const shrOk = S.shrimp.length < shrCap(), ampOk = S.amp.length < AMP_CAP;
+  if(!shrOk && !ampOk){ toast('Sem espaço para mais faxineiros! Compre um aquário maior.'); return; }
   S.coins -= p; S.schests++;
+  if(ampOk && (!shrOk || Math.random() < .3)){   // 30% ampulária
+    const a = AMP[Math.floor(Math.random()*AMP.length)];
+    S.amp.push({c:a.id, born:Date.now()}); qc('chest'); save(); mostrarCamarao(a, false, true); return;
+  }
   let r = Math.random(), c = SHR[0];
   for(const x of SHR){ c = x; if(r < x.p) break; r -= x.p; }
   const shiny = Math.random() < SHR_SHINY;
@@ -2391,10 +2528,10 @@ function hobClearTube(tx,top,len,wd){
   ctx.fillStyle='rgba(225,240,248,.75)'; ctx.beginPath(); ctx.roundRect(tx-2.5,top+len-18,wd+5,18,3); ctx.fill(); ctx.strokeStyle='rgba(245,252,255,.9)'; ctx.stroke();
   ctx.fillStyle='rgba(30,50,62,.55)'; for(let i=0;i<5;i++) ctx.fillRect(tx-.5,top+len-15+i*3,wd+1,1.3);
 }
-const hsc = () => .78 + fltModel()*.045;   // escala do filtro pendurado: cresce a cada modelo
+const hsc = () => .8 + (fltModel() >= 4 ? .07 : 0) + fltModel()*.005;   // tamanho quase fixo: só cresce no nível 4
 function drawHOB(g){ const hs = hsc(); ctx.save(); ctx.translate(W,0); ctx.scale(hs,hs); ctx.translate(-W,0); drawHOB0(g); ctx.restore(); }
 function drawHOB0(g){
-  const {t,x} = g, big = t>=2, bw = big ? 56 : 42, bh = big ? 62 : 50, bx = W-bw-14, R = rnd(11+t), wt = waterTop()/hsc();
+  const Lf = Math.max(1, fltModel()), t = Lf >= 4 ? 2 : 1, x = g.x, big = t>=2, bw = big ? 56 : 42, bh = big ? 62 : 50, bx = W-bw-14, R = rnd(11+t), wt = waterTop()/hsc();
   const CC = FCOL[fltColI()], blk = fltColI()===0;
   // tubo de sucção (transparente, com garra de apoio em Y)
   const tx = bx+bw-16, tl = FTUBE[t-1];
@@ -2402,6 +2539,10 @@ function drawHOB0(g){
   ctx.save(); ctx.strokeStyle = blk ? '#3a4650' : 'rgba(238,250,255,.9)'; ctx.lineWidth=2.2; ctx.lineCap='round'; ctx.lineJoin='round';
   { const cy=bh+28; ctx.beginPath(); ctx.moveTo(tx+3.5,cy); ctx.lineTo(tx-10,cy); ctx.moveTo(tx-10,cy-9); ctx.lineTo(tx-10,cy+8); ctx.moveTo(tx-10,cy-9); ctx.lineTo(tx-5,cy-9); ctx.moveTo(tx-10,cy+8); ctx.lineTo(tx-5,cy+8); ctx.stroke(); }
   ctx.restore();
+  { const ey = bh-6+tl, cx = tx+3.5;
+    if(Lf >= 6){ ctx.fillStyle = '#1a1f22'; ctx.beginPath(); ctx.roundRect(cx-7, ey-6, 14, 20, 4); ctx.fill(); ctx.fillStyle = 'rgba(90,110,120,.5)'; for(let q=0;q<26;q++){ ctx.fillRect(cx-6+((q*37)%12), ey-5+((q*53)%18), 1.4, 1.2); } ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 1; ctx.stroke(); }   // esponja pré-filtro
+    if(Lf >= 7){ const wy = Math.max(wt, bh + 22); ctx.fillStyle = blk ? '#2b3740' : 'rgba(230,245,255,.75)'; ctx.strokeStyle = 'rgba(10,16,20,.5)'; ctx.beginPath(); ctx.roundRect(cx-8, wy-7, 16, 14, 3); ctx.fill(); ctx.stroke();   // regulador de entrada
+      ctx.fillStyle = '#0b1216'; for(let q=0;q<3;q++) ctx.fillRect(cx-5+q*4, wy-4, 2, 8); } }
   // gancho sobre a borda do vidro
   ctx.fillStyle = blk ? '#1f2a31' : 'rgba(235,248,255,.8)'; ctx.strokeStyle='rgba(20,30,36,.45)'; ctx.lineWidth=1; ctx.beginPath(); ctx.roundRect(bx+bw-10,-2,16,12,3); ctx.fill(); ctx.stroke();
   // carcaça
@@ -2428,16 +2569,25 @@ function drawHOB0(g){
   else { ctx.fillStyle='rgba(240,250,255,.55)'; ctx.beginPath(); ctx.moveTo(bx-1,11); ctx.lineTo(bx+bw*.14,0); ctx.lineTo(bx+bw+1,0); ctx.lineTo(bx+bw+1,11); ctx.closePath(); ctx.fill(); ctx.strokeStyle='rgba(255,255,255,.95)'; ctx.lineWidth=1.3; ctx.stroke(); ctx.fillStyle='rgba(255,255,255,.7)'; ctx.fillRect(bx+bw*.2,2,bw*.55,1.6); ctx.fillStyle='#161c20'; ctx.fillRect(bx+bw*.45,-2.5,bw*.22,3.5); }
   // botão de vazão (preto serrilhado) + LED
   ctx.fillStyle='#10161a'; ctx.beginPath(); ctx.arc(bx+bw-9,bh-3,4.4,0,7); ctx.fill(); ctx.strokeStyle='rgba(255,255,255,.35)'; ctx.lineWidth=.9; for(let q=0;q<6;q++){ const an=q*Math.PI/3; ctx.beginPath(); ctx.moveTo(bx+bw-9+Math.cos(an)*2.4,bh-3+Math.sin(an)*2.4); ctx.lineTo(bx+bw-9+Math.cos(an)*4.4,bh-3+Math.sin(an)*4.4); ctx.stroke(); }
-  ctx.fillStyle = Math.floor(time*1.5)%2 ? '#7CFF8a' : '#2f9e4a'; ctx.beginPath(); ctx.arc(bx+bw-(big?20:15),bh+.5, 1.7,0,7); ctx.fill();
+  if(Lf >= 3){ ctx.fillStyle = Math.floor(time*1.5)%2 ? '#7CFF8a' : '#2f9e4a'; ctx.beginPath(); ctx.arc(bx+bw-(big?20:15),bh+.5, 2,0,7); ctx.fill(); }
   // bica (lábio da cascata)
   const lw = big ? 20 : 14, ly = 12;
   ctx.fillStyle = blk ? '#3d4e58' : 'rgba(240,250,255,.7)'; ctx.strokeStyle='rgba(20,30,36,.45)'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(bx+2,ly-3); ctx.lineTo(bx-lw,ly+1); ctx.lineTo(bx-lw,ly+5); ctx.lineTo(bx+2,ly+5); ctx.fill(); ctx.stroke();
   ctx.fillStyle='rgba(255,255,255,.25)'; ctx.fillRect(bx-lw,ly+1,lw+2,1);
-  const d = g.sup||1; if(g.off){ ctx.fillStyle='rgba(0,0,0,.28)'; ctx.beginPath(); ctx.roundRect(bx,4,bw,bh,6); ctx.fill(); return; }
+  let sx0 = bx-lw, sy0 = ly+4;
+  if(Lf >= 2){   // caninho de saída com cotovelo
+    const pg = ctx.createLinearGradient(0,ly,0,ly+6); pg.addColorStop(0,'#e3e8eb'); pg.addColorStop(1,'#7f8b93');
+    ctx.fillStyle = pg; ctx.strokeStyle = 'rgba(20,30,36,.55)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.roundRect(bx-lw-10, ly, 14, 5.5, 2.5); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(bx-lw-10, ly, 5.5, 14, 2.5); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#06090c'; ctx.beginPath(); ctx.ellipse(bx-lw-7.2, ly+14, 2.3, 1, 0, 0, 7); ctx.fill();
+    sx0 = bx-lw-7; sy0 = ly+15; }
+  if(Lf >= 10){ ctx.strokeStyle = '#e8eef2'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.roundRect(bx-1,3,bw+2,bh+2,7); ctx.stroke(); ctx.strokeStyle = '#9aa7b0'; ctx.lineWidth = .8; ctx.stroke(); star(ctx, bx+10, bh-4, 4.5, '#ffd54f', 1); }
+  const d = Lf >= 9 ? 5 : Lf >= 8 ? 4 : Lf >= 5 ? 3 : 1; if(g.off){ ctx.fillStyle='rgba(0,0,0,.28)'; ctx.beginPath(); ctx.roundRect(bx,4,bw,bh,6); ctx.fill(); return; }
   if(d>=3){ ctx.strokeStyle='rgba(225,240,250,.7)'; ctx.lineWidth=1; ctx.beginPath(); ctx.roundRect(bx+1,5,bw-2,bh-2,5); ctx.stroke(); const pu=.6+.4*Math.sin(time*3); ctx.fillStyle=`rgba(90,210,255,${.6+.4*pu})`; ctx.fillRect(bx+6,bh-1,bw-12,1.6); }
   if(d>=4){ const pu=.6+.4*Math.sin(time*2.4), gl=ctx.createRadialGradient(bx+bw/2,bh/2,4,bx+bw/2,bh/2,bw*1.1); gl.addColorStop(0,`rgba(120,210,255,${.2*pu})`); gl.addColorStop(1,'rgba(120,210,255,0)'); ctx.fillStyle=gl; ctx.fillRect(bx-bw,-20,bw*3,bh+60); }
   if(d>=5){ ctx.fillStyle='#0a1a14'; ctx.fillRect(bx+6,bh-12,18,8); for(let k=0;k<4;k++){ const q=2+((Math.sin(time*2+k*1.4)+1)*1.5); ctx.fillStyle='#7CFF8a'; ctx.fillRect(bx+8+k*4,bh-5-q,2.4,q); } }
-  waterSheet(bx-lw, ly+4, bx-lw-4, wt, lw*(.8+.08*(d-1)), .8+.1*t);
+  waterSheet(sx0, sy0, sx0-4, wt, (Lf >= 2 ? 8 : lw)*(.8+.06*(Lf-1)), .8+.1*t);
 }
 function drawHangOn(g){ const c0 = g.hang.x + g.hang.bw/2; ctx.save(); ctx.translate(c0,0); ctx.scale(FS,FS); ctx.translate(-c0,0); drawHangOn0(g); ctx.restore(); }
 function drawHangOn0(g){
@@ -2703,7 +2853,7 @@ function drawPump(){
   ctx.fillStyle = Math.floor(time*3)%2 ? '#4fe3ff' : '#1b8aa3'; ctx.beginPath(); ctx.arc(px+pw-6+vib,ph/2,2.2,0,7); ctx.fill();
   ctx.fillStyle = '#37474f'; ctx.fillRect(px+2,ph,5,3); ctx.fillRect(px+pw-7,ph,5,3);
 }
-function drawFeeder(){ const L = S.up.auto, t = tier(L,AT); if(!t) return; for(const fx0 of feederXs()) drawFeeder1(fx0, t); }
+function drawFeeder(){ const L = S.up.auto; if(!L) return; feederXs().forEach((fx0, k) => drawFeeder1(fx0, Math.max(1, feederTier(L, k)))); }
 function drawFeeder1(x0, t){
   const w = [34,38,42,46][t-1], h = [26,30,32,34][t-1], sh = feederT>0 ? Math.sin(time*60)*1 : 0, x = x0 + sh, cx = x + w/2;
   const left = Math.max(0, autoInt(S.up.auto) - autoT);
@@ -2795,7 +2945,7 @@ function draw(){
   drawHandNet(); drawFishCard();
   for(const q of shells) drawShell(q);
   for(const c of coins) drawCoin(c);
-  drawGlass(); drawGlassFront(); drawGuide();
+  drawGlass(); drawAmp(); drawGlassFront(); drawGuide();
   if(tpa.lv < .08 && S.fish.some(f => !f.dead)){   // alerta vermelho pulsando: sem água
     const a = .45 + .25*Math.sin(time*7), g = ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75);
     g.addColorStop(0,'rgba(255,40,40,0)'); g.addColorStop(1,`rgba(255,40,40,${a})`); ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
@@ -2957,14 +3107,14 @@ function fxRays(c, col, a, rot, n, wd){ c.save(); c.translate(130,100); c.rotate
 function fxFlash(c, a){ if(a <= 0) return; c.save(); c.setTransform(1,0,0,1,0,0); c.fillStyle = `rgba(255,255,255,${a})`; c.fillRect(0,0,$ovfx.width,$ovfx.height); c.restore(); }
 function fxClear(){ fctx2.setTransform(1,0,0,1,0,0); fctx2.clearRect(0,0,$ovfx.width,$ovfx.height); }
 let shrA = null;
-function mostrarCamarao(sp, shiny){
+function mostrarCamarao(sp, shiny, isAmp){
   ovShow = null; chestA = null; ovConf = [];
   $chest.style.display = 'none'; $ovc.style.display = 'block';
   $ovname.textContent = ''; $ovrar.textContent = ''; $ovok.style.visibility = 'hidden';
   $ovtitle.textContent = 'Abrindo caixinha...';
   $ovbox.style.setProperty('--glow', '#7fd8ff'); $ovbox.classList.add('plain');
   $ov.classList.add('show');
-  shrA = {sp, shiny, t0:performance.now(), opened:false, done:false};
+  shrA = {sp, shiny, amp:!!isAmp, t0:performance.now(), opened:false, done:false}; window._lastAmp = !!isAmp;
   sfx('swish');
   shrLoop();
 }
@@ -2994,13 +3144,13 @@ function shrLoop(){
   // camarão saltando
   if(A.opened){
     const k = clamp((t-.75)/.6, 0, 1), y = 125 - Math.sin(k*Math.PI*.5)*60 + Math.sin(t*3)*3*(k>=1);
-    c.save(); c.translate(130, y); c.scale(4,4); drawShrimpShape(c, A.sp, t*8, 1, A.shiny, false, 0); c.restore();
+    c.save(); c.translate(130, y); c.scale(4,4); if(A.amp){ c.scale(.9,.9); drawAmpShape(c, A.sp, t*3, .35); } else drawShrimpShape(c, A.sp, t*8, 1, A.shiny, false, 0); c.restore();
   }
   drawBox(c, 130, 150, lid, shake);
   stepConf(fc, 1/60);
   if(t > 1.4 && !A.done){ A.done = true; sfx('fan', A.shiny ? 5 : 0);
-    $ovtitle.textContent = A.shiny ? '✨ Camarão PLATINA! ✨' : 'Novo camarão!';
-    $ovname.textContent = (A.shiny ? '✦ ' : '') + A.sp.nome; $ovrar.textContent = A.shiny ? 'Platina' : 'Camarão'; $ovrar.style.color = col;
+    $ovtitle.textContent = A.amp ? 'Nova ampulária!' : A.shiny ? '✨ Camarão PLATINA! ✨' : 'Novo camarão!';
+    $ovname.textContent = (A.shiny ? '✦ ' : '') + A.sp.nome; $ovrar.textContent = A.amp ? 'Ampulária · limpa o vidro' : A.shiny ? 'Platina' : 'Camarão'; $ovrar.style.color = col;
     $ovok.style.visibility = 'visible'; $ovbox.style.setProperty('--glow', col); }
   requestAnimationFrame(shrLoop);
 }
@@ -3127,7 +3277,7 @@ function ovLoop(){
   stepConf(fc, 1/60);
   requestAnimationFrame(ovLoop);
 }
-$ovok.addEventListener('click', () => { const wasShr = $ovbox.classList.contains('plain'); fxClear(); $ovbox.classList.remove('plain'); $ov.classList.remove('show'); if(wasShr) setTimeout(shrimpTip, 250); $ovbox.classList.remove('quake'); ovShow = null; chestA = null; shrA = null; render(); });
+$ovok.addEventListener('click', () => { const wasShr = $ovbox.classList.contains('plain'); fxClear(); $ovbox.classList.remove('plain'); $ov.classList.remove('show'); if(wasShr) setTimeout(window._lastAmp ? ampTip : shrimpTip, 250); $ovbox.classList.remove('quake'); ovShow = null; chestA = null; shrA = null; render(); });
 
 
 // ============ ÁUDIO (gerado pelo jogo) ============
@@ -3346,6 +3496,7 @@ $list.addEventListener('click', e => {
     for(let k=0;k<bk.n;k++){ const c = upCost(u); if(S.coins < c || S.up[id] >= u.max) break; S.coins -= c; S.up[id]++; qc('up'); }
     upFx(id, l0);
   } else if(a==='fuse'){ fundir(id); }
+  else if(a==='fuseauto'){ const b = fusBest(); if(b) fusAnimate(b); }
   else if(a==='fuseS'){
     let n = 0; S.shrimp = S.shrimp.filter(x => { if(n<3 && x.c===id && !x.shiny && (x.tier||1)===1){ n++; return false; } return true; });
     if(n===3){ S.shrimp.push({c:id, shiny:false, tier:2}); toast('Camarão nível 2!'); }
@@ -3366,18 +3517,13 @@ function render(){
   let h = '';
   if(tab==='bau'){
     const p = chestPrice(), pp = pchestPrice();
-    const odds = (arr, extra) => '<div class="odds"><span class="pv">Pode vir:</span>' + arr.map((v,i)=>v>0?`<span><span class="rar" style="color:${RAR[i].cor}">${RAR[i].nome}</span></span>`:'').join('') + (extra||'') + '</div>';
-    h += `<div class="item chi"><img class="chico" src="${chestIcon(0)}" alt=""><div class="t"><b>Baú comum</b><span>Comprado com moedas. Já abriu ${S.chests}.</span></div>
-      <button data-a="chest" data-cost="${p}">${fmt(p)}</button></div>` + odds(ODDS.comum);
-    h += `<div class="item chi prem"><img class="chico" src="${chestIcon(1)}" alt=""><div class="t"><b>Baú de pérolas</b><span>Lendários e Platinas só aqui. Já abriu ${S.pchests}.</span></div>
-      <button data-a="chest2" data-pcost="${pp}"><i class="pearl"></i> ${pp}</button></div>` +
-      odds(ODDS.premium, `<span><span class="rar" style="color:#e8f0ff">✦ Platina</span></span>`);
-    const sp3 = schestPrice(), cnt = {};
-    S.shrimp.forEach(x => { const k = x.c + (x.shiny?'*':''); cnt[k] = (cnt[k]||0)+1; });
-    h += `<div class="item chi"><img class="chico" src="${chestIcon(2)}" alt=""><div class="t"><b>Baú de camarões</b><span>4 espécies. Cada um dá +1% de moedas (Platina +3%). ${S.shrimp.length}/${shrCap()}</span></div>
-      <button data-a="chest3" data-cost="${sp3}">${fmt(sp3)}</button></div>` +
-      '<div class="odds"><span class="pv">Pode vir:</span>' + SHR.map(x=>`<span><span class="rar" style="color:${x.cor}">●</span> ${x.nome}${cnt[x.id]?' ×'+cnt[x.id]:''}</span>`).join('') +
-      `<span><span class="rar" style="color:#ffe9a0">✦ Platina</span>${Object.keys(cnt).some(k=>k.endsWith('*'))?' ×'+S.shrimp.filter(x=>x.shiny).length:''}</span></div>`;
+    h += `<div class="item chi"><img class="chico" src="${chestIcon(0)}" alt=""><div class="t"><b>Baú comum</b><span>Peixes Comuns, Raros ou Épicos. Já abriu ${S.chests}.</span></div>
+      <button data-a="chest" data-cost="${p}">${fmt(p)}</button></div>`;
+    h += `<div class="item chi prem"><img class="chico" src="${chestIcon(1)}" alt=""><div class="t"><b>Baú de pérolas</b><span>Peixes Raros, Épicos ou Lendários, com chance de Platina. Já abriu ${S.pchests}.</span></div>
+      <button data-a="chest2" data-pcost="${pp}"><i class="pearl"></i> ${pp}</button></div>`;
+    const sp3 = schestPrice();
+    h += `<div class="item chi"><img class="chico" src="${chestIcon(2)}" alt=""><div class="t"><b>Baú dos Faxineiros</b><span>Surpresa!</span></div>
+      <button data-a="chest3" data-cost="${sp3}">${fmt(sp3)}</button></div>`;
     h += `<div class="small" style="margin:0 4px 6px">Conchas aparecem de vez em quando: toque nelas para ganhar pérolas.</div>`;
     h += `<div class="small" style="margin:0 4px">Repetidos servem para a fusão: 3 iguais no nível máximo viram a versão final.</div>`;
   } else if(tab==='qst'){
@@ -3392,7 +3538,6 @@ function render(){
       h += `<div class="item upi"><img class="upico" src="${upIcon(u.id)}" alt=""><div class="t"><b>${u.nome} <span>Nv ${l}</span></b><span>${mx?'Nível máximo':u.desc(l)}${nx}</span></div>
       ${mx?'<button class="max">MAX</button>':(bk => `<button data-a="up" data-id="${u.id}" data-cost="${bk.cost}">${fmt(bk.cost)}${bk.n>1?`<small class="bx">×${bk.n}</small>`:''}</button>`)(upBulk(u))}</div>`;
     }
-    h += presCard();
   } else if(tab==='plant'){
     const bn = plantBonus();
     h += `<button class="editb ${editMode?'on':''}" data-a="edit">✏️ ${editMode ? 'Edição LIGADA: toque aqui para terminar' : 'Editar: mover, redimensionar ou remover'}</button>`;
@@ -3419,22 +3564,18 @@ function render(){
       <button class="dragbtn" data-drag="orn" data-id="${o.id}" data-cost="${ornPrice(o.id)}">${fmt(ornPrice(o.id))}</button></div>`;
     }
   } else if(tab==='fus'){
-    const g = fusGroups(), keys = Object.keys(g);
-    h += `<div class="small" style="margin:0 4px 8px">Junte 3 peixes iguais do mesmo nível para criar a versão do nível seguinte (1 → 2 → 3). Quanto maior o nível, mais a moeda vale. Platina não funde.</div>`;
-    const sg = {}; S.shrimp.forEach(x => { if(!x.shiny && (x.tier||1)===1) sg[x.c] = (sg[x.c]||0)+1; });
-    const sk = Object.keys(sg);
-    if(!keys.length && !sk.length) h += `<div class="small" style="margin:14px 4px;text-align:center">Nada disponível para fusão ainda.</div>`;
-    for(const k of keys){
-      const [spid, tr] = k.split(':'), tier = +tr, sp = spById(spid), n = g[k].length;
-      h += `<div class="item"><img class="icon" src="${iconURL(sp,false,tier>1?tier:false,true)}"><div class="t"><b>${tierName(sp,tier)} <span>→ nível ${tier+1}</span></b><span>${Math.min(n,3)}/3 iguais${n>3?` (${n} disponíveis)`:''}</span></div>
-      <button data-a="fuse" data-id="${k}" class="${n>=3?'':'no'}">Fundir</button></div>`;
-    }
-    if(sk.length){
-      h += `<div class="small" style="margin:10px 4px 6px">Camarões: 3 da mesma cor viram 1 de nível 2 (mais moedinhas e mais frequentes).</div>`;
-      for(const c of sk){ const sp = shrById(c), n = sg[c];
-        h += `<div class="item"><div class="icon" style="display:flex;align-items:center;justify-content:center"><i style="width:30px;height:14px;border-radius:8px;background:${sp.cor}"></i></div><div class="t"><b>Camarão ${sp.nome} <span>→ nível 2</span></b><span>${Math.min(n,3)}/3 iguais${n>3?` (${n} disponíveis)`:''}</span></div>
-        <button data-a="fuseS" data-id="${c}" class="${n>=3?'':'no'}">Fundir</button></div>`; }
-    }
+    const b = fusBest();
+    h += `<div class="small" style="margin:0 4px 8px">Junte 3 peixes iguais do mesmo nível e eles viram 1 do nível seguinte (1 → 2 → 3). Quanto maior o nível, mais a moeda vale. Platina não funde.</div>`;
+    if(b){
+      const nm = b.kind === 'f' ? tierName(b.sp, b.tier) : b.sp.nome, nx = b.kind === 'f' ? tierName(b.sp, b.tier+1) : b.sp.nome + ' nível 2';
+      const ic = b.kind === 'f' ? `<img src="${iconURL(b.sp,false,b.tier>1?b.tier:false,true)}">` : '🦐';
+      h += `<div class="fusbig"><div class="fr">${ic}${ic}${ic}<i>➜</i>${b.kind === 'f' ? `<img class="big" src="${iconURL(b.sp,false,b.tier+1,true)}">` : '🦐'}</div><div class="fn">3× ${nm} → <b>${nx}</b></div>
+        <button data-a="fuseauto">✨ Fusão disponível!</button></div>`;
+    } else h += `<div class="small" style="margin:14px 4px;text-align:center">Nenhuma fusão disponível ainda.<br>Junte 3 peixes iguais do mesmo nível.</div>`;
+    const near = Object.entries(fusGroups()).filter(([k,g]) => g.length > 0 && g.length < 3).slice(0, 6);
+    if(near.length){ h += `<div class="lbx">Quase lá</div>`;
+      for(const [k, g] of near){ const [id, tr] = k.split(':'), sp = spById(id);
+        h += `<div class="item"><img class="icon" src="${iconURL(sp,false,+tr>1?+tr:false,true)}"><div class="t"><b>${tierName(sp,+tr)}</b><span>${g.length}/3 iguais</span></div></div>`; } }
   } else {
     let tot = 0;
     for(const sp of SP){
@@ -3570,7 +3711,7 @@ const FDESC = [
 function fltPanel(){
   const F = DBG.flt; F.sel = 1; const m = fltModel();
   let h = `<div class="small" style="margin:2px 0 8px;opacity:.75">Filtro único pendurado no canto. "Auto" segue o upgrade (modelo ${Math.min(5,S.up.filter)}).</div>`;
-  h += `<div class="row"><b>Modelo</b><span id="flv_v">${F.m>=0 ? F.m : 'Auto ('+Math.min(5,S.up.filter)+')'} · ${m ? FMOD[m] : 'sem filtro'}</span><input type="range" data-flv="1" min="-1" max="5" step="1" value="${F.m}"></div>`;
+  h += `<div class="row"><b>Modelo</b><span id="flv_v">${F.m>=0 ? F.m : 'Auto ('+Math.min(10,S.up.filter)+')'} · ${m ? FMOD[m] : 'sem filtro'}</span><input type="range" data-flv="1" min="-1" max="10" step="1" value="${F.m}"></div>`;
   h += `<button class="rst" data-fauto="1">Seguir o upgrade (Auto)</button>`;
   h += `<h4>Cor</h4><div class="dtabs"><button data-fcol="-1" class="${F.ca!==0?'on':''}">Auto (por modelo)</button>` + FCOL.map((c,ci) => `<button data-fcol="${ci}" class="${F.ca===0&&F.col[1]===ci?'on':''}"><span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${c.s[1]};border:1px solid #fff8;vertical-align:-1px"></span> ${c.n}</button>`).join('') + `</div>`;
   h += `<div class="info"><span>Efeito</span><span>água suja ${filtT(S.up.filter).toFixed(1)}× mais devagar</span></div>`;
@@ -3673,7 +3814,7 @@ document.getElementById('dbgbtn').addEventListener('click', async () => {
 });
 $dbg.addEventListener('input', e => {
   if(e.target.dataset.ev){ const [a,b] = e.target.dataset.ev.split('.'), v = +e.target.value; if(b === undefined){ DBG.ev[a] = v; document.getElementById('ev_'+a).textContent = v === 0 ? 'desligado' : '×'+v.toFixed(1); } else { DBG.ev[a][b] = v; const el = document.getElementById('ev_'+a+'_'+b); if(el) el.textContent = EVINFO[a].ctl.find(c => c[0] === b)[5](v); } dbgSave(); return; }
-  if(e.target.dataset.flv !== undefined){ const F = DBG.flt; F.m = +e.target.value; dbgSave(); { const m = fltModel(); document.getElementById('flv_v').textContent = (F.m>=0 ? F.m : 'Auto ('+Math.min(5,S.up.filter)+')') + ' · ' + (m ? FMOD[m] : 'sem filtro'); } return; }
+  if(e.target.dataset.flv !== undefined){ const F = DBG.flt; F.m = +e.target.value; dbgSave(); { const m = fltModel(); document.getElementById('flv_v').textContent = (F.m>=0 ? F.m : 'Auto ('+Math.min(10,S.up.filter)+')') + ' · ' + (m ? FMOD[m] : 'sem filtro'); } return; }
   if(e.target.dataset.spd){ const id = e.target.dataset.spd, v = +e.target.value; DBG.spd = DBG.spd || {}; DBG.spd[id] = v; applySpd(id); document.getElementById('sv_'+id).textContent = `${v} · ${spdName(v)}`; { const n = S.fish.filter(f => f.sp === id && !f.dead); document.getElementById('sn_'+id).textContent = 'No aquário: ' + (n.length ? n.map(f => Math.round(V(f).spd)).join(', ') : '—'); } dbgSave(); return; }
   const k = e.target.dataset.k; if(!k) return;
   DBG[k] = +e.target.value; const c = DBG_CTRL.find(x => x.k===k);
@@ -4216,7 +4357,9 @@ fabSync();
 
 // ============ INÍCIO ============
 window._fresh = !(S = load()); if(window._fresh) S = novo();
-for(const k of ['tank','filter','ration','auto','collect','sponge']) S.up[k] = S.up[k]||0;
+for(const k of ['tank','filter','ration','auto','collect','sponge','hose','bucket']) S.up[k] = S.up[k]||0;
+S.amp = S.amp || [];
+if(!S.upV3){ S.upV3 = 1; S.up.filter = Math.min(10, S.up.filter*2); S.up.auto = Math.min(20, S.up.auto); S.up.sponge = Math.min(5, S.up.sponge); }
 S.subOwn = S.subOwn || {}; S.subOwn.sand = 1; if(S.sub) S.subOwn[S.sub] = 1;
 if(!S.spV){ S.spV = 2; for(const f of S.fish) if(SP_MIG[f.sp]) f.sp = SP_MIG[f.sp];
   const ns = {}; for(const k in S.seen){ const m = k.match(/^([a-z]+)(.*)$/); if(!m) continue; ns[(SP_MIG[m[1]]||m[1]) + m[2]] = S.seen[k]; } S.seen = ns;
@@ -4258,7 +4401,7 @@ function upBulk(u){
   const mode = S.bulk ?? 1, lvl = S.up[u.id], room = u.max - lvl;
   if(room <= 0) return {n:0, cost:0};
   let n = 0, cost = 0, c = S.coins, L = lvl;
-  const costAt = l => Math.ceil(u.base * Math.pow(u.k, l) * (u.id === 'ration' ? 1 : costMul()));
+  const costAt = l => u.costs ? Math.ceil(u.costs[Math.min(u.costs.length-1, l)]*costMul()) : Math.ceil(u.base * Math.pow(u.k, l) * (u.id === 'ration' ? 1 : costMul()));
   if(u.id === 'ration' && lvl === 0 && mode === 1) return {n:1, cost:8};
   if(mode === 1) return {n:1, cost:costAt(lvl)};
   const lim = mode === 0 ? room : Math.min(mode, room);
@@ -4390,6 +4533,21 @@ function upIcon(id){
     c.fillStyle = '#e8fbff'; c.beginPath(); c.moveTo(18,84); c.bezierCurveTo(26,44,64,30,84,44); c.bezierCurveTo(70,42,58,52,64,62); c.bezierCurveTo(74,58,84,66,80,76); c.quadraticCurveTo(96,80,102,84); c.lineTo(102,96); c.lineTo(18,96); c.fill();
     c.fillStyle = '#29b6f6'; c.beginPath(); c.moveTo(18,96); c.quadraticCurveTo(40,84,60,94); c.quadraticCurveTo(80,104,102,92); c.lineTo(102,104); c.lineTo(18,104); c.fill();
     star(c, 34, 32, 8, '#ffe27a', .95); star(c, 92, 26, 6, '#ffe27a', .9);
+  } else if(id === 'hose'){   // mangueira de sifão com água subindo
+    disc('#80deea','#00695c');
+    c.strokeStyle = '#0b3d36'; c.lineWidth = 16; c.beginPath(); c.moveTo(34,100); c.lineTo(34,46); c.quadraticCurveTo(34,24,58,24); c.quadraticCurveTo(86,24,86,46); c.lineTo(86,70); c.stroke();
+    c.strokeStyle = '#c8f3ef'; c.lineWidth = 11; c.stroke();
+    c.strokeStyle = '#4fb3a8'; c.lineWidth = 11; c.setLineDash([6,6]); c.stroke(); c.setLineDash([]);
+    c.fillStyle = '#5d4037'; for(const [x,y] of [[30,96],[38,90],[34,82]]){ c.beginPath(); c.ellipse(x,y,4,2.6,0,0,7); c.fill(); }
+    c.fillStyle = '#e8f6ff'; c.beginPath(); c.moveTo(80,70); c.lineTo(92,70); c.lineTo(88,84); c.lineTo(84,84); c.fill();
+    c.fillStyle = 'rgba(120,200,255,.9)'; for(const y of [92,100]){ c.beginPath(); c.arc(86,y,3,0,7); c.fill(); }
+  } else if(id === 'bucket'){   // balde jorrando água
+    disc('#90caf9','#1565c0');
+    c.fillStyle = '#e0e0e0'; c.beginPath(); c.moveTo(30,44); c.lineTo(76,44); c.lineTo(70,96); c.lineTo(36,96); c.closePath(); c.fill();
+    c.fillStyle = '#bdbdbd'; c.fillRect(30,44,46,7); c.fillStyle = '#9e9e9e'; c.fillRect(34,62,40,4); c.fillRect(35,80,38,4);
+    c.strokeStyle = '#757575'; c.lineWidth = 3.5; c.beginPath(); c.arc(53,46,22,Math.PI,0); c.stroke();
+    c.fillStyle = 'rgba(160,220,255,.95)'; c.beginPath(); c.moveTo(74,46); c.quadraticCurveTo(98,46,100,72); c.lineTo(92,98); c.lineTo(84,98); c.quadraticCurveTo(90,66,74,54); c.fill();
+    for(const [x,y,r] of [[96,104,3.5],[84,106,2.6]]){ c.strokeStyle = '#e8f6ff'; c.lineWidth = 2; c.beginPath(); c.arc(x,y,r,0,7); c.stroke(); }
   } else if(id === 'sponge'){   // esponja com espuma e brilho
     disc('#fff176','#f9a825');
     c.save(); c.translate(60,64); c.rotate(-.25);
@@ -4409,7 +4567,8 @@ function chestIcon(k){
   if(k === 2){   // camarões: caixinha azul com um camarão em cima
     c.save(); c.translate(90, 108); c.scale(1.25,1.25); c.fillStyle = '#2f7fb8'; c.beginPath(); c.roundRect(-46,-26,92,52,8); c.fill(); c.fillStyle = '#4fa3d8'; c.beginPath(); c.roundRect(-50,-36,100,16,6); c.fill();
     c.fillStyle = '#ffe27a'; c.fillRect(-6,-30,12,16); c.restore();
-    c.save(); c.translate(84, 56); c.scale(3.8,3.8); drawShrimpShape(c, SHR[0], 1, 1, false, false, 0); c.restore();
+    c.save(); c.translate(66, 58); c.scale(3.2,3.2); drawShrimpShape(c, SHR[0], 1, 1, false, false, 0); c.restore();
+    c.save(); c.translate(132, 66); c.scale(2.6,2.6); drawAmpShape(c, AMP[0], 1, 1); c.restore();
   } else {
     if(k){ const g = c.createRadialGradient(90,82,6,90,82,72); g.addColorStop(0,'rgba(255,200,80,.55)'); g.addColorStop(1,'rgba(255,200,80,0)'); c.fillStyle = g; c.fillRect(0,0,180,150); }
     c.save(); c.translate(90, 118); c.scale(1.3, 1.3); drawChestC(c, 0, 0, 0, '#ffb020', 0, !!k, 0, 0); c.restore();
@@ -4662,7 +4821,7 @@ const MG = [
   {id:'pesca',   ic:'🎣', n:'Pescaria',             d:'Uma chance: fisgue na hora e recolha sem estourar a linha'},
   {id:'bolhas',  ic:'🫧', n:'Estoura-bolhas',       d:'Estoure as douradas, evite as roxas (20 s)'},
 ];
-const MG_EVERY = 300, MG_WAIT = 60;
+const MG_EVERY = 150, MG_WAIT = 60;
 let mg = null, mgInv = null, mgRaf = 0;
 // ---- prêmios proporcionais ao progresso ----
 // base = maior entre (renda real × segundos) e (melhoria mais barata × segundos/300 → ~5 min de jogo valem 1 melhoria)
