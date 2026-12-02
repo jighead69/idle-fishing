@@ -477,17 +477,17 @@ const SP = [
  {id:'disco',nome:'Acará-disco',r:2,base:45,tam:21,body:[.85,.88],a:'#c8442a',b:'#e8784a',c:'#2ad4d0',d:'#5a1a10', fin:{nome:'Disco Turquesa',a:'#1fb3c4',b:'#68e8e8',c:'#0f6f9a',d:'#0a3d5a'}},
  {id:'cascudo',nome:'Cascudo-zebra',r:2,base:50,tam:19,body:[1,.46],a:'#f0f0ea',b:'#ffffff',c:'#f4f4ee',d:'#15151a', fin:{nome:'Zebra Imperial',a:'#ffd84a',b:'#fff4c0',c:'#ffe27a',d:'#121212'}},
  {id:'ramirezi',nome:'Ramirezi',r:2,base:40,tam:16,body:[.85,.6],a:'#f0b23a',b:'#ffb0a0',c:'#ffd23f',d:'#3fb8ff', fin:{nome:'Ramirezi Elétrico',a:'#2a7fff',b:'#9ad0ff',c:'#ffd84a',d:'#b0f0ff'}},
- {id:'aruana',nome:'Aruanã-dragão',r:3,base:260,tam:26,body:[1.6,.38],a:'#d8d8cc',b:'#f4f2ea',c:'#e8c060',d:'#5a4a20', fin:{nome:'Aruanã Dragão Vermelho',a:'#e8452a',b:'#ffd6b0',c:'#c41e1e',d:'#5a0a0a'}},
- {id:'arraia',nome:'Arraia-motoro',r:3,base:320,tam:24,body:[1.3,.32],a:'#6b4a2f',b:'#8a6a48',c:'#ff9a2a',d:'#2a1a10', fin:{nome:'Arraia Leopoldi',a:'#1d1a1f',b:'#2c2830',c:'#ffffff',d:'#000000'}},
+ {id:'tucunare',nome:'Tucunaré',r:3,base:260,tam:24,body:[1.3,.46],a:'#b9b23a',b:'#f2ea8a',c:'#e8a020',d:'#1d1a10', fin:{nome:'Tucunaré Azul',a:'#2f6fb8',b:'#bfe2ff',c:'#ffb21e',d:'#0b1a30'}},
+ {id:'flowerhorn',nome:'Flowerhorn',r:3,base:320,tam:21,body:[1.02,.64],a:'#d8264a',b:'#ff9db0',c:'#ff3d63',d:'#1a0a10', fin:{nome:'Flowerhorn Kamfa Dourado',a:'#f0a818',b:'#fff2c0',c:'#ff6a1a',d:'#2a1400'}},
 ];
 // comportamento: zone (bottom/floor/top/mid/low), school, glass, calm, hyper, terr, puff, root, spk = velocidade
 const SPB = {guppy:{school:1}, neon:{school:1, spk:1.1}, platy:{}, cory:{zone:'bottom', root:1, spk:.75},
   betta:{zone:'top', terr:1, spk:.8}, kinguio:{puff:1, spk:.75}, barbo:{school:1, hyper:1, spk:1.4}, molly:{spk:.85},
   bandeira:{zone:'mid', calm:1, spk:.7}, disco:{zone:'mid', calm:1, spk:.6}, cascudo:{zone:'bottom', glass:1, spk:.55}, ramirezi:{zone:'low', spk:.9},
-  aruana:{zone:'top', calm:1, spk:.75}, arraia:{zone:'floor', calm:1, spk:.55}};
+  tucunare:{zone:'mid', spk:.95}, flowerhorn:{zone:'mid', spk:.8}};
 const spb = id => SPB[id] || {};
 // saves antigos (água salgada) -> espécies novas
-const SP_MIG = {palhaco:'barbo', cirurgiao:'betta', anjo:'bandeira', baiacu:'kinguio', leao:'disco', lua:'ramirezi', koi:'aruana', cristal:'arraia'};
+const SP_MIG = {palhaco:'barbo', cirurgiao:'betta', anjo:'bandeira', baiacu:'kinguio', leao:'disco', lua:'ramirezi', koi:'tucunare', cristal:'flowerhorn', arraia:'flowerhorn', aruana:'tucunare'};
 const FMUL = [1, 1.5, 2, 2.5, 3, 3.6, 4.2, 5, 6, 7, 8];   // filtro único: 10 níveis, cada um atrasa mais a água suja
 const filtT = l => FMUL[Math.min(10, l)];
 const SPR = [23, 29, 35, 45, 57, 72];        // raio da esponja por nível (0-5)
@@ -750,6 +750,15 @@ function drawFishShape(c, sp, o){
       c.bezierCurveTo(-tl*.5, k*ry*1.4, -tl*1.1, k*ry*1.5 + sw*s*.2, -tl*1.25, k*ry*.5); c.quadraticCurveTo(-tl*.8, k*ry*.25, s*.1, 0); c.fill(); } });
   } else if(id === 'molly'){     // lira
     tailAt(() => { c.fillStyle = P.c; c.beginPath(); c.moveTo(s*.1,0); c.quadraticCurveTo(-tl*.4,-ry*1.1,-tl*1.05,-ry*1.25); c.quadraticCurveTo(-tl*.6,0,-tl*1.05,ry*1.25); c.quadraticCurveTo(-tl*.4,ry*1.1,s*.1,0); c.fill(); });
+  } else if(id === 'flowerhorn'){   // cauda em leque arredondada, cheia de pérolas
+    tailAt(() => { const g = c.createLinearGradient(0, 0, -tl*1.1, 0); g.addColorStop(0, P.a); g.addColorStop(1, P.c);
+      c.fillStyle = g; c.globalAlpha = .95; c.beginPath(); c.moveTo(s*.1, -ry*.45); c.bezierCurveTo(-tl*.5, -ry*1.3, -tl*1.15, -ry*1.05 + sw*s*.1, -tl*1.12, 0); c.bezierCurveTo(-tl*1.15, ry*1.05 - sw*s*.1, -tl*.5, ry*1.3, s*.1, ry*.45); c.fill();
+      c.save(); c.clip(); c.globalAlpha = 1; for(let i=0;i<16;i++){ c.fillStyle = i%2 ? 'rgba(255,255,255,.8)' : 'rgba(155,231,255,.85)'; c.beginPath(); c.arc(-tl*(.2 + ((i*37)%10)/11), -ry*.95 + ((i*53)%17)/17*ry*1.9, s*.045, 0, 7); c.fill(); }
+      c.strokeStyle = 'rgba(0,0,0,.18)'; c.lineWidth = .6; for(let i=-4;i<=4;i++){ c.beginPath(); c.moveTo(0, 0); c.lineTo(-tl*1.1, i*ry*.26); c.stroke(); } c.restore(); });
+  } else if(id === 'tucunare'){   // cauda truncada com o "olho" (ocelo) na base
+    tailAt(() => { c.fillStyle = P.c; c.globalAlpha = .95; c.beginPath(); c.moveTo(s*.1, -ry*.4); c.quadraticCurveTo(-tl*.45, -ry*1.05, -tl*.82, -ry*.95 + sw*s*.05); c.quadraticCurveTo(-tl*.72, 0, -tl*.82, ry*.95 - sw*s*.05); c.quadraticCurveTo(-tl*.45, ry*1.05, s*.1, ry*.4); c.fill();
+      c.globalAlpha = 1; c.fillStyle = '#ffb21e'; c.beginPath(); c.arc(-tl*.18, 0, s*.2, 0, 7); c.fill(); c.fillStyle = '#121212'; c.beginPath(); c.arc(-tl*.18, 0, s*.13, 0, 7); c.fill();
+      c.fillStyle = 'rgba(255,255,255,.6)'; c.beginPath(); c.arc(-tl*.18 + s*.04, -s*.04, s*.03, 0, 7); c.fill(); });
   } else if(id === 'aruana'){    // cauda arredondada pequena
     tailAt(() => { c.fillStyle = P.c; c.beginPath(); c.moveTo(s*.1,-ry*.35); c.quadraticCurveTo(-tl*.7,-ry*1.05,-tl*.75,0); c.quadraticCurveTo(-tl*.7,ry*1.05,s*.1,ry*.35); c.fill(); });
   } else if(id === 'disco' || id === 'ramirezi' || id === 'platy' || id === 'cory'){
@@ -793,6 +802,15 @@ function drawFishShape(c, sp, o){
     case 'ramirezi': fin(c, -rx*.55,-ry*.8, rx*.25,-ry*.9, -rx*.75,-ry*(1.85+sw2*.1)*F, P.c, .85, 4); c.fillStyle = '#111'; c.globalAlpha=.9;
       for(let i=0;i<3;i++){ c.beginPath(); c.moveTo(rx*(.25-i*.12),-ry*.9); c.lineTo(rx*(.1-i*.12),-ry*(1.75-i*.1)); c.lineTo(rx*(.05-i*.12),-ry*.9); c.fill(); } c.globalAlpha=1;
       fin(c, -rx*.6,ry*.7, -rx*.05,ry*.85, -rx*.75,ry*1.6, P.c, .85, 3); break;
+    case 'flowerhorn': { const k = F;
+      fin(c, rx*.4,-ry*.88, -rx*.85,-ry*.55, -rx*1.3,-ry*(1.4+sw2*.12)*k, P.c, .92, 7, -s*.12);
+      fin(c, rx*.05,ry*.82, -rx*.85,ry*.55, -rx*1.25,ry*(1.35-sw2*.12)*k, P.c, .9, 5, s*.12);
+      c.fillStyle = 'rgba(200,245,255,.85)'; for(let i=0;i<9;i++){ c.beginPath(); c.arc(rx*(.25 - i*.15), -ry*(.98 + (i%2)*.14 + i*.03), s*.035, 0, 7); c.fill(); } } break;
+    case 'tucunare': { const k = F;
+      fin(c, rx*.45,-ry*.86, -rx*.15,-ry*.95, rx*.1,-ry*(1.55)*k, P.c, .9, 6, -s*.05);
+      fin(c, -rx*.1,-ry*.92, -rx*.8,-ry*.6, -rx*.75,-ry*(1.75+sw2*.1)*k, P.c, .9, 5, -s*.08);
+      fin(c, -rx*.35,ry*.8, -rx*.8,ry*.55, -rx*.85,ry*(1.5-sw2*.1)*k, P.c, .88, 4, s*.08);
+      fin(c, rx*.3,ry*.85, rx*.45,ry*.82, rx*.15,ry*1.4, P.c, .85, 0); } break;
     case 'aruana': fin(c, -rx*.95,-ry*.6, -rx*.55,-ry*.85, -rx*1.15,-ry*1.3, P.c, .9, 3); fin(c, -rx*.95,ry*.6, -rx*.3,ry*.85, -rx*1.15,ry*1.35, P.c, .9, 4); break;
   }
   c.restore();
@@ -807,7 +825,7 @@ function drawFishShape(c, sp, o){
   }
   // ---------- corpo ----------
   const BP = {guppy:[1,.9,.38,.05], neon:[1,1,.32,0], platy:[1.05,1,.42,.05], cory:[1.3,.7,.42,.15], betta:[1,.95,.45,0], kinguio:[1.1,1.12,.35,0],
-    barbo:[1.1,1.05,.32,0], molly:[1,1.4,.38,.0], bandeira:[1.05,1.05,.3,0], disco:[1.05,1.05,.45,0], cascudo:[.95,.62,.36,.25], ramirezi:[1.1,1.05,.42,0], aruana:[.95,.85,.55,-.25]}[id] || [1,1,.38,0];
+    barbo:[1.1,1.05,.32,0], molly:[1,1.4,.38,.0], bandeira:[1.05,1.05,.3,0], disco:[1.05,1.05,.45,0], cascudo:[.95,.62,.36,.25], ramirezi:[1.1,1.05,.42,0], aruana:[.95,.85,.55,-.25], tucunare:[1.08,1.05,.45,-.05], flowerhorn:[1.12,1.12,.42,0]}[id] || [1,1,.38,0];
   fbody(c, rx, ry, BP[0], BP[1], BP[2], BP[3]);
   c.fillStyle = bodyFill(c, P, ry, P.b); c.fill();
   c.save(); c.clip();
@@ -836,6 +854,14 @@ function drawFishShape(c, sp, o){
     case 'ramirezi': { const g = c.createLinearGradient(rx,0,-rx,0); g.addColorStop(0, P.c); g.addColorStop(.35, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(-rx,-ry*1.2,rx*2,ry*2.4);
       c.fillStyle = '#121218'; c.fillRect(rx*.45,-ry*1.2,rx*.13,ry*1.6); c.globalAlpha = .9; c.beginPath(); c.arc(-rx*.05,-ry*.15,s*.13,0,7); c.fill();
       c.fillStyle = DK; for(let i=0;i<22;i++){ c.globalAlpha = .55 + .45*Math.sin(tm*2 + i); c.beginPath(); c.arc(-rx*.75+((i*29)%19)/19*rx*1.3, -ry*.7+((i*41)%11)/11*ry*1.3, s*.04, 0, 7); c.fill(); } } break;
+    case 'flowerhorn': { const g = c.createLinearGradient(0, -ry, 0, ry); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, hexA(P.c, .55)); c.fillStyle = g; c.fillRect(-rx, -ry*1.2, rx*2, ry*2.4);
+      c.fillStyle = DK; c.globalAlpha = .85; for(let i=0;i<6;i++){ c.beginPath(); c.ellipse(rx*(.42 - i*.25), ry*(.04 + Math.sin(i*1.7)*.09), s*(.12 - i*.008), s*.095, 0, 0, 7); c.fill(); }   // "flower line"
+      for(let i=0;i<38;i++){ const x = -rx*.95 + ((i*41)%29)/29*rx*1.7, y = -ry*.95 + ((i*67)%23)/23*ry*1.9; c.globalAlpha = .55 + .45*Math.sin(tm*3 + i*1.3);
+        c.fillStyle = i%3 ? 'rgba(225,250,255,.9)' : 'rgba(140,215,255,.95)'; c.beginPath(); c.arc(x, y, s*(.028 + (i%3)*.012), 0, 7); c.fill(); } } break;   // pérolas
+    case 'tucunare': { const g = c.createLinearGradient(0, -ry, 0, ry); g.addColorStop(0, shade(P.a, -.25)); g.addColorStop(.55, 'rgba(0,0,0,0)'); g.addColorStop(1, hexA(P.b, .6)); c.fillStyle = g; c.fillRect(-rx, -ry*1.2, rx*2, ry*2.4);
+      c.fillStyle = DK; c.globalAlpha = .8; for(const x of [.38, -.05, -.48]){ c.beginPath(); c.moveTo(rx*x - rx*.07, -ry*1.2); c.quadraticCurveTo(rx*x + rx*.03, 0, rx*x - rx*.06, ry*.75); c.lineTo(rx*x + rx*.06, ry*.75); c.quadraticCurveTo(rx*x + rx*.15, 0, rx*x + rx*.07, -ry*1.2); c.fill(); }
+      c.globalAlpha = .7; c.fillStyle = shade(P.b, .2); for(let i=0;i<24;i++){ c.beginPath(); c.arc(-rx*.85 + ((i*37)%23)/23*rx*1.6, -ry*.6 + ((i*53)%17)/17*ry*1.2, s*.03, 0, 7); c.fill(); }
+      if(o.final){ c.globalAlpha = .55; c.fillStyle = '#ffb21e'; c.beginPath(); c.ellipse(rx*.2, ry*.55, rx*.55, ry*.25, 0, 0, 7); c.fill(); } } break;
     case 'aruana': c.strokeStyle = shade(P.a,-.35); c.lineWidth = .8; for(let i=0;i<7;i++) for(let j=-1;j<=2;j++){ c.fillStyle = (i+j)%2 ? P.c : P.a; c.globalAlpha = .35; c.beginPath(); c.arc(-rx*.8+i*rx*.24+(j%2)*rx*.12, j*ry*.42-ry*.1, s*.2, -1.2, 1.2); c.fill(); c.globalAlpha=.6; c.stroke(); } break;
   }
   c.globalAlpha = 1;
@@ -855,6 +881,10 @@ function drawFishShape(c, sp, o){
   c.restore();
   // contorno leve
   c.strokeStyle = 'rgba(0,0,0,.18)'; c.lineWidth = .8; fbody(c, rx, ry, BP[0], BP[1], BP[2], BP[3]); c.stroke();
+  if(id === 'flowerhorn'){   // galo na testa (cresce com o nível)
+    const hk = 1 + (TR-1)*.25, hx = rx*.56, hy = -ry*.8, g = c.createRadialGradient(hx - s*.06, hy - s*.1, s*.03, hx, hy, s*.36*hk);
+    g.addColorStop(0, shade(P.b, .2)); g.addColorStop(1, P.a); c.fillStyle = g; c.beginPath(); c.ellipse(hx, hy, s*.3*hk, s*.25*hk, -.35, 0, 7); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.4)'; c.beginPath(); c.ellipse(hx - s*.07, hy - s*.1*hk, s*.12*hk, s*.045, -.4, 0, 7); c.fill(); }
   // cabeça do oranda
   if(id === 'kinguio' && o.final){ c.fillStyle = P.c; for(let i=0;i<6;i++){ c.beginPath(); c.arc(rx*(.5+(i%3)*.15), -ry*(.75+(i/3|0)*.18) + (i%2)*ry*.08, s*.16, 0, 7); c.fill(); } }
   // nadadeira peitoral
@@ -872,8 +902,8 @@ function drawFishShape(c, sp, o){
   if(id === 'cascudo'){ c.fillStyle = shade(P.a,-.15); c.beginPath(); c.ellipse(rx*.82, ry*.45, s*.16, s*.11, .4, 0, 7); c.fill(); }
   if(TR === 3 && id !== 'arraia'){ for(let i=0;i<3;i++) star(c, rx*(.35 + i*.13), -ry*(.98 - Math.abs(i-1)*.1) - s*.06, s*(i === 1 ? .17 : .12), '#ffe27a', .75 + .25*Math.sin(tm*3 + i)); }   // coroinha
   // olho e boca
-  const EY = {cory:[.5,-.35,.17], cascudo:[.55,-.55,.14], aruana:[.65,-.3,.17], disco:[.6,-.15,.15], bandeira:[.62,-.18,.16], molly:[.62,-.25,.17], kinguio:[.62,-.28,.19], ramirezi:[.6,-.22,.18], betta:[.62,-.2,.18], barbo:[.62,-.22,.17], platy:[.62,-.2,.19]}[id] || [.6,-.18,.2];
-  eye(c, rx*EY[0], ry*EY[1], s*EY[2], id==='ramirezi' ? '#e0303a' : id==='aruana' ? '#ffd27a' : id==='disco' ? '#ff6a3d' : null);
+  const EY = {cory:[.5,-.35,.17], cascudo:[.55,-.55,.14], aruana:[.65,-.3,.17], tucunare:[.66,-.22,.17], disco:[.6,-.15,.15], bandeira:[.62,-.18,.16], molly:[.62,-.25,.17], kinguio:[.62,-.28,.19], ramirezi:[.6,-.22,.18], flowerhorn:[.66,-.14,.17], betta:[.62,-.2,.18], barbo:[.62,-.22,.17], platy:[.62,-.2,.19]}[id] || [.6,-.18,.2];
+  eye(c, rx*EY[0], ry*EY[1], s*EY[2], id==='ramirezi' || id==='flowerhorn' || id==='tucunare' ? '#e0303a' : id==='aruana' ? '#ffd27a' : id==='disco' ? '#ff6a3d' : null);
   if(id !== 'cascudo') mouth(c, rx*(id==='aruana'?.98:.95), ry*(id==='aruana'?-.2:id==='cory'?.35:.08), s, o.eat||0, tm, id==='aruana');
   c.restore();
   auraP(c, o, s, tm);
@@ -2512,7 +2542,7 @@ function ornTip(){   // primeira vez que coloca um enfeite
 }
 function fishForms(){   // dev: todas as espécies em cada nível
   const pic = (sp, t, sh) => { const cn = document.createElement('canvas'); cn.width = 150; cn.height = 96; const c = cn.getContext('2d');
-    const k = Math.min(1.6, 46/(sp.tam*(sp.body[0]+.8))); c.translate(75 + (sp.id==='aruana'||sp.id==='arraia' ? 8 : 0), 50); c.scale(k*1.3, k*1.3);
+    const k = Math.min(1.6, 46/(sp.tam*(sp.body[0]+.8))); c.translate(75 + (sp.id==='tucunare' ? 4 : 0), 50); c.scale(k*1.3, k*1.3);
     drawFishShape(c, sp, {s:sp.tam, dir:1, ph:.6, vy:0, final:t>=2, big:t===3, shiny:sh, t:1.2, noAura:false}); return cn.toDataURL(); };
   let h = '<div class="box ff"><b>🐟 Formas dos peixes</b><div class="ffl">';
   for(const ri of [0,1,2,3]) for(const sp of SP.filter(x => x.r === ri)){
@@ -4019,7 +4049,7 @@ function bestBuild(){
   $best.innerHTML = h;
   $best.querySelectorAll('canvas').forEach(cv2 => {
     const sp = spById(cv2.dataset.sp), c = cv2.getContext('2d');
-    const k = Math.min(2, 40/(sp.tam*.95*(sp.body[0]+.8))); c.save(); c.translate(56 + (sp.id==='aruana'||sp.id==='arraia' ? 6 : 0),38); c.scale(k,k);
+    const k = Math.min(2, 40/(sp.tam*.95*(sp.body[0]+.8))); c.save(); c.translate(56 + (sp.id==='tucunare' ? 3 : 0),38); c.scale(k,k);
     drawFishShape(c, sp, {s:sp.tam*.95, dir:1, ph:0, vy:0, final:false, big:false, shiny:false, t:0, eat:0, noAura:true});
     c.restore();
   });
@@ -4536,6 +4566,8 @@ S.subOwn = S.subOwn || {}; S.subOwn.sand = 1; if(S.sub) S.subOwn[S.sub] = 1;
 if(!S.spV){ S.spV = 2; for(const f of S.fish) if(SP_MIG[f.sp]) f.sp = SP_MIG[f.sp];
   const ns = {}; for(const k in S.seen){ const m = k.match(/^([a-z]+)(.*)$/); if(!m) continue; ns[(SP_MIG[m[1]]||m[1]) + m[2]] = S.seen[k]; } S.seen = ns;
   if(S.off){ const no = {}; for(const k in S.off) no[SP_MIG[k]||k] = S.off[k]; S.off = no; } }
+if(!S.fhV){ S.fhV = 1; for(const f of S.fish) if(f.sp === 'arraia') f.sp = 'flowerhorn'; const ns = {}; for(const k in S.seen) ns[k.replace(/^arraia/, 'flowerhorn')] = S.seen[k]; S.seen = ns; if(S.off && S.off.arraia){ S.off.flowerhorn = S.off.arraia; delete S.off.arraia; } }
+if(!S.tucV){ S.tucV = 1; for(const f of S.fish) if(f.sp === 'aruana') f.sp = 'tucunare'; const ns = {}; for(const k in S.seen) ns[k.replace(/^aruana/, 'tucunare')] = S.seen[k]; S.seen = ns; if(S.off && S.off.aruana){ S.off.tucunare = S.off.aruana; delete S.off.aruana; } }
 S.fish = S.fish.filter(f => spById(f.sp));
 if(!S.fltV){ S.fltV = 2; if(S.up.filter > 5) S.up.filter = Math.min(5, Math.ceil(S.up.filter/10)); }
 S.plants = S.plants || []; S.plantSeen = S.plantSeen || {}; S.orns = S.orns || []; S.orns.forEach(o => { if(o.t === 'rockS'){ o.t = 'rock'; o.sc = o.sc || .6; } else if(o.t === 'rockM'){ o.t = 'rock'; } else if(o.t === 'rockL'){ o.t = 'rock'; o.sc = o.sc || 1.55; } if(o.t === 'abacaxi') o.t = 'diver'; else if(o.t === 'casa') o.t = 'navio'; });
