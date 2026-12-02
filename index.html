@@ -366,6 +366,21 @@ body.tutlock #toast{top:auto!important;bottom:14px!important}
 #guide,#tut{font-size:11.5px!important}#guide b,#tut b{font-size:13.5px!important}#guide .tn,#tut .tn{font-size:9.5px!important}#guide button,#tut button{font-size:10.5px!important}
 #pop:not(.sm) .pt{font-size:15.5px!important}#pop:not(.sm) .pd{font-size:12.5px!important}#pop.sm .pt{font-size:14.5px!important}#pop.sm .pd{font-size:12px!important}
 #evchip div{font-size:10.5px!important}
+#mginv{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:8;display:none;align-items:center;gap:8px;width:min(92%,350px);background:linear-gradient(135deg,#6a2fbf,#1e6fd0);border:2px solid #ffe27a;border-radius:16px;padding:8px 10px;box-shadow:0 6px 20px #000a;animation:tpop .4s ease-out}
+#mginv.show{display:flex}#mginv .ic{font-size:30px;animation:chb 1.4s ease-in-out infinite}#mginv .tx{flex:1;min-width:0}
+#mginv small{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.6px;color:#ffe27a;font-weight:800}#mginv b{display:block;font-size:14.5px}#mginv span{display:block;font-size:11.5px;opacity:.9}
+#mginv .go{border:0;border-radius:12px;padding:10px 14px;font-weight:900;font-size:14px;background:linear-gradient(180deg,#ffd54f,#f0a500);color:#3a2600;animation:thi 1.2s ease-in-out infinite}
+#mginv .x{border:0;background:#ffffff22;color:#fff;border-radius:50%;width:26px;height:26px;font-size:12px;flex:0 0 26px}
+#mg{position:absolute;inset:0;z-index:12;display:none;flex-direction:column;background:#062a45}
+#mg.show{display:flex}#mg canvas{width:100%;display:block;touch-action:none}
+#mg .mgh{height:64px;box-sizing:border-box;padding:8px 12px;background:linear-gradient(90deg,#6a2fbf,#1e6fd0);position:relative}
+#mg .mgh b{display:block;font-size:16px;padding-right:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#mg .mgh i:empty{display:none}#mg .mgh span{display:block;font-size:12px;opacity:.9}#mg .mgh i{position:absolute;right:10px;top:7px;font-size:12.5px!important;font-style:normal;font-weight:900;font-size:14px;color:#ffe27a;background:#0006;border-radius:10px;padding:4px 9px}
+#mg .mgb{position:absolute;left:0;right:0;bottom:16px;display:flex;justify-content:center;pointer-events:none}#mg .mgb button{pointer-events:auto}
+#mg .big{border:0;border-radius:16px;padding:14px 34px;font-weight:900;font-size:18px;background:linear-gradient(180deg,#ffd54f,#f0a500);color:#3a2600;box-shadow:0 6px 16px #0008}
+#mg .big:active{transform:scale(.95)}
+#mg .mgr{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:none;background:#0b3d63;border:2px solid #ffe27a;border-radius:18px;padding:16px 20px;text-align:center;box-shadow:0 10px 30px #000c;min-width:230px;animation:tpop .4s ease-out}
+#mg .mgr.show{display:block}#mg .mgr b{display:block;font-size:19px;margin-bottom:8px}#mg .mgr .pz span{display:block;font-size:16px;font-weight:800;color:#ffe27a;margin:3px 0}
+#mg .mgr button{margin-top:12px;border:0;border-radius:12px;padding:10px 26px;font-weight:900;font-size:15px;background:linear-gradient(180deg,#ffd54f,#f0a500);color:#3a2600}
 </style>
 </head>
 <body>
@@ -3474,7 +3489,7 @@ function loop(now){
   for(let i=0;i<speed;i++) step(dt);
   if(speed>1) S.plants.forEach(p => { p.born -= dt*(speed-1)*1000; });
   draw();
-  stepExtras(dt); loopsStep(dt); juiceStep(dt); stepGuide(dt);
+  stepExtras(dt); loopsStep(dt); juiceStep(dt); stepGuide(dt); mgStep(dt);
   uiT += dt; saveT += dt;
   if(uiT > .15){
     uiT = 0;
@@ -3568,18 +3583,10 @@ const EVINFO = {
   conchas:{ic:'🐚', n:'Chuva de conchas', o:'Conchas caem no fundo; cada uma dá 1 pérola ao ser tocada.', ctl:[['n','Quantidade de conchas',1,12,1,v=>v]]},
 };
 function evPanel(){
-  const E = DBG.ev;
-  let h = `<div class="small" style="margin:2px 0 8px;opacity:.75">Eventos aleatórios: surgem sozinhos de tempos em tempos (sorteando entre os ligados). Aqui você controla quando, quanto e o que cada um faz.</div>`;
-  h += `<div class="row"><b>Frequência geral</b><span id="ev_freq">${E.freq === 0 ? 'desligado' : '×'+E.freq.toFixed(1)}</span><input type="range" data-ev="freq" min="0" max="10" step=".1" value="${E.freq}"></div>`;
-  h += `<div class="small" style="margin:-2px 0 6px;opacity:.7">Intervalo médio ≈ ${E.freq > 0 ? Math.round(660/E.freq/60*10)/10 + ' min' : '—'} · próximo em ${S.evT === undefined ? '—' : Math.max(0,Math.round(S.evT/Math.max(E.freq,.01)))+'s'}</div>`;
-  for(const id of ['mare','cardume','chuva','conchas']){
-    const I = EVINFO[id], C = E[id];
-    h += `<h4>${I.ic} ${I.n}</h4><div class="small" style="margin-bottom:4px"><b>O que é:</b> ${I.o}<br><b>Agora faz:</b> ${evDesc(id)}</div>`;
-    h += `<button class="rst" data-evon="${id}" style="background:${C.on?'#2e9b57':'#7a2f2f'}">${C.on?'🟢 LIGADO':'⚫ DESLIGADO'} (toque para alternar)</button>`;
-    for(const [k,nm,mn,mx,st,f] of I.ctl) h += `<div class="row"><b>${nm}</b><span id="ev_${id}_${k}">${f(C[k])}</span><input type="range" data-ev="${id}.${k}" min="${mn}" max="${mx}" step="${st}" value="${C[k]}"></div>`;
-    h += `<button class="rst" data-evgo="${id}">▶ Disparar agora</button>`;
-  }
-  h += `<button class="rst" data-evr="1">Restaurar padrão dos eventos</button>`;
+  let h = `<div class="small" style="margin:2px 0 8px;opacity:.75">Minijogos: um convite aparece a cada 5 min (fica 60 s esperando). Prêmios pequenos: alguns segundos a 2 min de renda e às vezes 1 pérola.</div>`;
+  h += `<div class="info"><span>Próximo convite</span><span>${S.evT === undefined ? '—' : Math.max(0,Math.round(S.evT))+'s'}</span></div>`;
+  h += `<button class="rst" data-mginv="1">📨 Mandar convite agora (aleatório)</button>`;
+  for(const g of MG) h += `<h4>${g.ic} ${g.n}</h4><div class="small" style="opacity:.75;margin-bottom:4px">${g.d}</div><button class="rst" data-mg="${g.id}">▶ Jogar agora</button>`;
   return h;
 }
 function devPanel(){
@@ -3676,6 +3683,8 @@ $dbg.addEventListener('click', e => {
   const b = e.target.closest('button'); if(!b) return;
   if(b.dataset.evon){ DBG.ev[b.dataset.evon].on = DBG.ev[b.dataset.evon].on ? 0 : 1; dbgSave(); dbgBuild(); }
   else if(b.dataset.evgo){ evStart(b.dataset.evgo); }
+  else if(b.dataset.mg){ $dbg.classList.remove('show'); mgStart(b.dataset.mg); }
+  else if(b.dataset.mginv){ $dbg.classList.remove('show'); mgInvite(); }
   else if(b.dataset.evr){ DBG.ev = JSON.parse(JSON.stringify(EVD)); dbgSave(); dbgBuild(); }
 });
 $dbg.addEventListener('change', e => { if(e.target.dataset.flv !== undefined) dbgBuild(); });
@@ -4021,8 +4030,8 @@ function evChipUpdate(){
   if(EV.mare > 0) h += `<div class="act">🌊 ${Math.ceil(EV.mare)}s</div>`;
   if(EV.rain) h += `<div class="act">🪙 ${Math.ceil(EV.rain.dur - EV.rain.t)}s</div>`;
   if(EV.school) h += `<div class="act">🐠 ${Math.max(0,Math.ceil(DBG.ev.cardume.dur - EV.school.t))}s</div>`;
-  const any = ['mare','cardume','conchas','chuva'].some(k => DBG.ev[k].on);
-  if(S.fish.length && any && DBG.ev.freq > 0 && S.evT !== undefined) h += `<div title="Próximo evento">✨ Próximo evento ${fmtMS(S.evT/DBG.ev.freq)}</div>`;
+  if(mgInv) h += `<div class="act">🎮 Minijogo esperando!</div>`;
+  else if(S.fish.length && S.tut >= 99 && S.evT !== undefined && !mg) h += `<div title="Próximo evento">🎮 Próximo minijogo ${fmtMS(Math.max(0,S.evT))}</div>`;
   if(h !== $evchip.dataset.h){ $evchip.dataset.h = h; $evchip.innerHTML = h; $evchip.classList.toggle('show', !!h); }
 }
 
@@ -4067,7 +4076,7 @@ function drawSchool(){
   ctx.restore();
 }
 function stepExtras(dt){
-  if(S.fish.length){
+  if(false){   // eventos antigos substituídos pelos minijogos
     const fq = DBG.ev.freq;
     S.evT = (S.evT === undefined ? 180 + Math.random()*180 : S.evT) - (fq > 0 ? dt*fq : 0);
     if(S.evT <= 0){ S.evT = 420 + Math.random()*480; evStart(); }
@@ -4643,6 +4652,189 @@ function drawGuide(){
   if(st.mk === 'glass'){ if(!gdSpots.length) gdSpots = glassSpots(); for(const p of gdSpots) ring(p.x, p.y); }
   ctx.restore();
 }
+
+
+// ============ MINIJOGOS (eventos a cada 5 min, com convite) ============
+const MG = [
+  {id:'roleta', ic:'🎡', n:'Roleta do peixe',      d:'Toque em PARAR e veja o prêmio!'},
+  {id:'dourado', ic:'🐟', n:'Pega o peixe dourado', d:'Toque 5 vezes no peixe dourado em 15 s'},
+  {id:'conchas', ic:'🐚', n:'Jogo das conchas',     d:'Siga a concha com a pérola!'},
+  {id:'pesca',   ic:'🎣', n:'Pesca no tempo certo', d:'Puxe quando o peixe passar na zona verde'},
+  {id:'bolhas',  ic:'🫧', n:'Estoura-bolhas',       d:'Estoure as douradas, evite as roxas (20 s)'},
+];
+const MG_EVERY = 300, MG_WAIT = 60;
+let mg = null, mgInv = null, mgRaf = 0;
+const mgCoins = secs => Math.max(20, Math.round(Math.max(1, income())*secs));   // prêmios = alguns segundos de renda
+const $mgInv = document.createElement('div'); $mgInv.id = 'mginv'; document.getElementById('stage').appendChild($mgInv);
+const $mg = document.createElement('div'); $mg.id = 'mg';
+$mg.innerHTML = '<div class="mgh"><b></b><span></span><i></i></div><canvas></canvas><div class="mgb"></div><div class="mgr"></div>';
+document.getElementById('stage').appendChild($mg);
+const $mgC = $mg.querySelector('canvas'), mx = $mgC.getContext('2d');
+['pointerdown','pointerup','pointermove','click'].forEach(ev => { $mg.addEventListener(ev, e => e.stopPropagation()); $mgInv.addEventListener(ev, e => e.stopPropagation()); });
+
+function mgInvite(id){
+  if(mg || S.tut < 99) return;
+  const g = MG.find(x => x.id === id) || MG[Math.floor(Math.random()*MG.length)];
+  mgInv = {g, t:MG_WAIT};
+  $mgInv.innerHTML = `<div class="ic">${g.ic}</div><div class="tx"><small>Minijogo · <em>60</em>s</small><b>${g.n}</b><span>${g.d}</span></div><button class="go">Jogar</button><button class="x" aria-label="Agora não">✕</button>`;
+  $mgInv.classList.add('show'); sfx('fan', 1);
+  $mgInv.querySelector('.go').onclick = () => { const gg = mgInv.g; mgInvClose(); mgStart(gg.id); };
+  $mgInv.querySelector('.x').onclick = () => mgInvClose();
+}
+function mgInvClose(){ mgInv = null; $mgInv.classList.remove('show'); }
+function mgStep(dt){   // chamado no loop principal
+  if(S.fish.length && !mg && !mgInv && S.tut >= 99){
+    S.evT = (S.evT === undefined || S.evT > MG_EVERY ? MG_EVERY : S.evT) - dt;
+    if(S.evT <= 0){ S.evT = MG_EVERY; mgInvite(); }
+  }
+  if(mgInv){ mgInv.t -= dt; const e = $mgInv.querySelector('em'); if(e) e.textContent = Math.max(0, Math.ceil(mgInv.t)); if(mgInv.t <= 0) mgInvClose(); }
+}
+
+function mgStart(id){
+  const g = MG.find(x => x.id === id); if(!g) return;
+  const r = document.getElementById('stage').getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio||1);
+  $mgC.width = r.width*dpr; $mgC.height = (r.height-64)*dpr; $mgC.style.height = (r.height-64)+'px';
+  mx.setTransform(dpr,0,0,dpr,0,0);
+  mg = {id, g, W:r.width, H:r.height-64, t:0, done:false, last:performance.now()};
+  $mg.querySelector('.mgh b').textContent = g.ic + ' ' + g.n; $mg.querySelector('.mgh span').textContent = g.d; $mg.querySelector('.mgh i').textContent = '';
+  $mg.querySelector('.mgb').innerHTML = ''; $mg.querySelector('.mgr').classList.remove('show');
+  $mg.classList.add('show');
+  MGI[id].init(mg);
+  cancelAnimationFrame(mgRaf); mgRaf = requestAnimationFrame(mgLoop);
+  $mgC.onpointerdown = e => { if(!mg || mg.done) return; const b = $mgC.getBoundingClientRect(); MGI[mg.id].tap && MGI[mg.id].tap(mg, e.clientX-b.left, e.clientY-b.top); };
+}
+function mgLoop(now){
+  if(!mg) return;
+  const dt = Math.min(.05, (now - mg.last)/1000); mg.last = now; mg.t += dt;
+  mx.clearRect(0,0,mg.W,mg.H);
+  const bg = mx.createLinearGradient(0,0,0,mg.H); bg.addColorStop(0,'#0e5d8f'); bg.addColorStop(1,'#073a5c'); mx.fillStyle = bg; mx.fillRect(0,0,mg.W,mg.H);
+  MGI[mg.id].step(mg, dt); MGI[mg.id].draw(mg);
+  mgRaf = requestAnimationFrame(mgLoop);
+}
+function mgInfo(t){ $mg.querySelector('.mgh i').textContent = t; }
+function mgEnd(title, coinsWon, pearls, extra){
+  if(!mg || mg.done) return; mg.done = true;
+  const r = $mg.querySelector('.mgr');
+  const pr = [coinsWon > 0 ? `<span>🪙 +${fmt(coinsWon)}</span>` : '', pearls > 0 ? `<span>⚪ +${pearls} pérola${pearls>1?'s':''}</span>` : '', extra ? `<span>${extra}</span>` : ''].join('');
+  r.innerHTML = `<b>${title}</b><div class="pz">${pr || '<span>Não foi dessa vez!</span>'}</div><button>Coletar</button>`;
+  r.classList.add('show'); sfx(coinsWon || pearls ? 'fan' : 'coin', coinsWon || pearls ? 2 : 0);
+  r.querySelector('button').onclick = () => {
+    S.coins += coinsWon; S.life = (S.life||0) + coinsWon; S.pearls += pearls; S.st = S.st||{}; S.st.mg = (S.st.mg||0) + 1;
+    if(coinsWon) bumpCoin(); save(); render();
+    cancelAnimationFrame(mgRaf); mg = null; $mg.classList.remove('show');
+  };
+}
+const MGI = {
+  // ---------- ROLETA ----------
+  roleta:{
+    init(g){ g.seg = [['🪙','30 s de moedas',30,0,'#3f8fc9'],['🪙','1 min de moedas',60,0,'#2fbf71'],['😅','Nada',0,0,'#6b7a86'],['⚪','1 pérola',0,1,'#b06bff'],['🪙','2 min de moedas',120,0,'#ffb020'],['⚡','Moedas ×2 por 30 s',0,0,'#e8445a']];
+      g.a = Math.random()*6.28; g.v = 9; g.stop = false;
+      const b = $mg.querySelector('.mgb'); b.innerHTML = '<button class="big">PARAR!</button>';
+      b.querySelector('button').onclick = () => { if(!g.stop){ g.stop = true; g.v = 6 + Math.random()*3; sfx('coin'); b.innerHTML = ''; } }; },
+    step(g, dt){ g.a += g.v*dt; if(g.stop){ g.v = Math.max(0, g.v - 3.2*dt); if(g.v === 0 && !g.done){
+        const n = g.seg.length, k = ((-Math.PI/2 - g.a) % 6.283 + 6.283*4) % 6.283, i = Math.floor(k/(6.283/n)) % n, s = g.seg[i];
+        if(s[1].startsWith('Moedas ×2')){ EV.mare = 30; mgEnd('⚡ Moedas em dobro!', 0, 0, '⚡ ×2 por 30 s'); }
+        else mgEnd(s[2] || s[3] ? 'Parabéns!' : 'Quase!', s[2] ? mgCoins(s[2]) : 0, s[3]); } }
+      else if(Math.floor(g.t*8) !== g.tk){ g.tk = Math.floor(g.t*8); } },
+    draw(g){ const cx = g.W/2, cy = g.H*.48, R = Math.min(g.W, g.H)*.38, n = g.seg.length;
+      mx.save(); mx.translate(cx, cy); mx.rotate(g.a);
+      g.seg.forEach((s,i) => { const a0 = i*6.283/n, a1 = a0 + 6.283/n; mx.fillStyle = s[4]; mx.beginPath(); mx.moveTo(0,0); mx.arc(0,0,R,a0,a1); mx.closePath(); mx.fill();
+        mx.strokeStyle = '#fff8'; mx.lineWidth = 2; mx.stroke();
+        mx.save(); mx.rotate((a0+a1)/2); mx.textAlign = 'center'; mx.textBaseline = 'middle'; mx.font = `${Math.round(R*.2)}px system-ui`; mx.fillText(s[0], R*.68, 0);
+        mx.font = `800 ${Math.round(R*.075)}px system-ui`; mx.fillStyle = '#fff'; mx.fillText(s[1].replace(' de moedas',''), R*.38, 0); mx.restore(); });
+      mx.restore();
+      mx.fillStyle = '#fff'; mx.beginPath(); mx.arc(cx, cy, R*.12, 0, 7); mx.fill(); mx.fillStyle = '#ffb020'; mx.beginPath(); mx.arc(cx, cy, R*.07, 0, 7); mx.fill();
+      mx.strokeStyle = '#ffe27a'; mx.lineWidth = 6; mx.beginPath(); mx.arc(cx, cy, R+3, 0, 7); mx.stroke();
+      for(let i=0;i<16;i++){ const a = i*6.283/16; mx.fillStyle = (Math.floor(g.t*6)+i)%2 ? '#fff' : '#ffb020'; mx.beginPath(); mx.arc(cx+Math.cos(a)*(R+3), cy+Math.sin(a)*(R+3), 3.5, 0, 7); mx.fill(); }
+      mx.fillStyle = '#ff3b4f'; mx.beginPath(); mx.moveTo(cx-13, cy-R-20); mx.lineTo(cx+13, cy-R-20); mx.lineTo(cx, cy-R+8); mx.closePath(); mx.fill(); mx.strokeStyle = '#fff'; mx.lineWidth = 2; mx.stroke(); }
+  },
+  // ---------- PEIXE DOURADO ----------
+  dourado:{
+    init(g){ g.x = g.W/2; g.y = g.H/2; g.tx = g.x; g.ty = g.y; g.hits = 0; g.time = 15; g.sp = 190; g.dir = 1; g.fx = []; mgInfo('Acertos: 0/5'); },
+    step(g, dt){ g.time -= dt; if(Math.hypot(g.tx-g.x, g.ty-g.y) < 14 || Math.random() < dt*.8){ g.tx = 30 + Math.random()*(g.W-60); g.ty = 40 + Math.random()*(g.H-80); }
+      const dx = g.tx-g.x, dy = g.ty-g.y, d = Math.hypot(dx,dy)||1; g.x += dx/d*g.sp*dt; g.y += dy/d*g.sp*dt; g.dir = dx > 0 ? 1 : -1;
+      g.fx = g.fx.filter(f => (f.t += dt) < .6);
+      if(g.hits >= 5) mgEnd('🏆 Pegou o peixe dourado!', mgCoins(150), Math.random() < .3 ? 1 : 0);
+      else if(g.time <= 0) mgEnd(g.hits ? `Acertou ${g.hits} de 5` : 'Ele fugiu!', g.hits ? mgCoins(g.hits*20) : 0, 0);
+      else mgInfo(`Acertos: ${g.hits}/5 · ${Math.ceil(g.time)}s`); },
+    tap(g, x, y){ if(Math.hypot(x-g.x, y-g.y) < 34){ g.hits++; g.sp += 40; g.fx.push({x:g.x, y:g.y, t:0}); sfx('coin'); g.tx = g.x + (g.x < g.W/2 ? 1 : -1)*g.W*.5; g.ty = 40 + Math.random()*(g.H-80); }
+      else g.fx.push({x, y, t:0, miss:1}); },
+    draw(g){ const sp = spById('kinguio');
+      const gl = mx.createRadialGradient(g.x, g.y, 4, g.x, g.y, 46); gl.addColorStop(0,'#ffe27a88'); gl.addColorStop(1,'#ffe27a00'); mx.fillStyle = gl; mx.beginPath(); mx.arc(g.x, g.y, 46, 0, 7); mx.fill();
+      mx.save(); mx.filter = 'saturate(1.6) brightness(1.25) hue-rotate(18deg)'; mx.translate(g.x, g.y); mx.scale(1.6,1.6); drawFishShape(mx, sp, {s:16, dir:g.dir, ph:g.t*14, vy:0, final:true, big:true, shiny:false, t:g.t}); mx.filter = 'none'; mx.restore();
+      for(const f of g.fx){ mx.globalAlpha = 1 - f.t/.6; if(f.miss){ mx.strokeStyle = '#fff'; mx.lineWidth = 2; mx.beginPath(); mx.arc(f.x, f.y, 8 + f.t*30, 0, 7); mx.stroke(); }
+        else { mx.font = '900 20px system-ui'; mx.textAlign = 'center'; mx.fillStyle = '#ffe27a'; mx.fillText('+1!', f.x, f.y - 20 - f.t*40); for(let i=0;i<6;i++) star(mx, f.x + Math.cos(i)*f.t*80, f.y + Math.sin(i)*f.t*80, 5, '#ffe27a', 1); } }
+      mx.globalAlpha = 1; }
+  },
+  // ---------- CONCHAS ----------
+  conchas:{
+    init(g){ g.pos = [0,1,2]; g.pearl = Math.floor(Math.random()*3); g.ph = 'show'; g.pt = 0; g.swaps = 0; g.sw = null; g.pick = -1; g.slot = [0,1,2]; mgInfo('Olhe a pérola 👀'); },
+    sx(g, i){ return g.W*(.22 + .28*i); },
+    step(g, dt){ g.pt += dt;
+      if(g.ph === 'show' && g.pt > 1.6){ g.ph = 'mix'; g.pt = 0; mgInfo('Embaralhando...'); }
+      if(g.ph === 'mix'){
+        const dur = Math.max(.22, .5 - g.swaps*.03);
+        if(!g.sw){ const a = Math.floor(Math.random()*3); let b = (a + 1 + Math.floor(Math.random()*2)) % 3; g.sw = {a, b, t:0, dur}; }
+        g.sw.t += dt;
+        if(g.sw.t >= g.sw.dur){ const s = g.slot; const ia = s.indexOf(g.sw.a), ib = s.indexOf(g.sw.b); s[ia] = g.sw.b; s[ib] = g.sw.a; g.sw = null; g.swaps++; if(g.swaps >= 9){ g.ph = 'pick'; mgInfo('Escolha uma!'); } }
+      }
+      if(g.ph === 'reveal' && g.pt > 1.4){ const ok = g.pick === g.pearl; mgEnd(ok ? '🎉 Acertou!' : 'Errou!', ok ? mgCoins(60) : mgCoins(10), ok ? 1 : 0); g.ph = 'end'; } },
+    shellX(g, sh){   // posição x da concha "sh" (pode estar no meio de uma troca)
+      const s = g.slot, i = s.indexOf(sh);
+      if(g.sw && (sh === g.sw.a || sh === g.sw.b)){ const o = sh === g.sw.a ? g.sw.b : g.sw.a, k = Math.min(1, g.sw.t/g.sw.dur), e = k<.5 ? 2*k*k : 1-Math.pow(-2*k+2,2)/2;
+        const x0 = this.sx(g, i), x1 = this.sx(g, s.indexOf(o)); return [x0 + (x1-x0)*e, Math.sin(e*Math.PI)*(sh === g.sw.a ? -30 : 30)]; }
+      return [this.sx(g, i), 0]; },
+    tap(g, x, y){ if(g.ph !== 'pick') return; for(let sh=0; sh<3; sh++){ const [sx] = this.shellX(g, sh); if(Math.abs(x - sx) < g.W*.13){ g.pick = sh; g.ph = 'reveal'; g.pt = 0; sfx('coin'); break; } } },
+    draw(g){ const by = g.H*.62;
+      mx.fillStyle = '#e8c88a'; mx.fillRect(0, by+22, g.W, g.H-by);
+      for(let sh=0; sh<3; sh++){ const [x, oy] = this.shellX(g, sh), lift = (g.ph === 'show' || (g.ph === 'reveal' && (sh === g.pick || sh === g.pearl)) || g.ph === 'end') ? 34 : 0;
+        if(sh === g.pearl && lift){ const pg = mx.createRadialGradient(x-3, by+8, 2, x, by+12, 13); pg.addColorStop(0,'#fff'); pg.addColorStop(1,'#cfd8e6'); mx.fillStyle = pg; mx.beginPath(); mx.arc(x, by+12, 12, 0, 7); mx.fill(); }
+        mx.save(); mx.translate(x, by - lift + oy*.3); mx.fillStyle = g.ph === 'reveal' && sh === g.pick ? '#ffd6e6' : '#f6a3c8';
+        mx.beginPath(); mx.moveTo(-44, 20); mx.quadraticCurveTo(-46, -36, 0, -40); mx.quadraticCurveTo(46, -36, 44, 20); mx.closePath(); mx.fill();
+        mx.strokeStyle = '#c96b95'; mx.lineWidth = 2.5; for(let k=-3;k<=3;k++){ mx.beginPath(); mx.moveTo(k*4, 18); mx.lineTo(k*12, -32); mx.stroke(); }
+        mx.fillStyle = '#e88ab5'; mx.beginPath(); mx.roundRect(-12, 14, 24, 10, 4); mx.fill(); mx.restore(); } }
+  },
+  // ---------- PESCA ----------
+  pesca:{
+    init(g){ g.tries = 3; g.caught = 0; g.fish = null; g.wait = .6; g.fx = null; mgInfo('🐟 0 · 🎣 3');
+      const b = $mg.querySelector('.mgb'); b.innerHTML = '<button class="big">🎣 PUXAR!</button>'; b.querySelector('button').onclick = () => this.pull(g); },
+    zone(g){ return {x:g.W/2, w:34, y:g.H*.6}; },
+    newFish(g){ const d = Math.random() < .5 ? 1 : -1; g.fish = {x: d > 0 ? -40 : g.W+40, d, v: 140 + Math.random()*120 + g.caught*30, sp: ['guppy','neon','betta','platy','barbo'][Math.floor(Math.random()*5)]}; },
+    pull(g){ if(!g.fish || g.fx || g.done) return; const z = this.zone(g), mouthX = g.fish.x + g.fish.d*14, ok = Math.abs(mouthX - z.x) < z.w;
+      g.tries--; if(ok){ g.caught++; sfx('coin'); } g.fx = {ok, t:0, fish:g.fish}; g.fish = null; },
+    step(g, dt){
+      if(g.fx){ g.fx.t += dt; if(g.fx.t > .9){ g.fx = null; g.wait = .5; if(g.tries <= 0) mgEnd(g.caught ? `🎣 Pescou ${g.caught}!` : 'Nenhum peixe...', mgCoins(g.caught*40), g.caught === 3 ? 1 : 0); } }
+      else if(!g.fish && !g.done){ g.wait -= dt; if(g.wait <= 0 && g.tries > 0) this.newFish(g); }
+      if(g.fish){ g.fish.x += g.fish.d*g.fish.v*dt; if(g.fish.x < -60 || g.fish.x > g.W+60){ g.tries--; g.fish = null; g.wait = .5; if(g.tries <= 0) mgEnd(g.caught ? `🎣 Pescou ${g.caught}!` : 'Nenhum peixe...', mgCoins(g.caught*40), g.caught === 3 ? 1 : 0); } }
+      mgInfo(`🐟 ${g.caught} · 🎣 ${Math.max(0,g.tries)}`); },
+    draw(g){ const z = this.zone(g);
+      mx.fillStyle = 'rgba(47,191,113,.28)'; mx.fillRect(z.x - z.w, 0, z.w*2, g.H); mx.strokeStyle = '#2fbf71'; mx.lineWidth = 2; mx.strokeRect(z.x - z.w, 0, z.w*2, g.H);
+      const hy = g.fx ? z.y - Math.min(1, g.fx.t*2)*z.y : z.y;
+      mx.strokeStyle = '#e8f6ff'; mx.lineWidth = 1.5; mx.beginPath(); mx.moveTo(z.x, 0); mx.lineTo(z.x, hy); mx.stroke();
+      mx.strokeStyle = '#cfd8dc'; mx.lineWidth = 3; mx.beginPath(); mx.arc(z.x - 6, hy, 6, 0, Math.PI); mx.stroke();
+      const f = g.fish || (g.fx && g.fx.ok ? g.fx.fish : null);
+      if(f){ const fy = g.fx ? hy + 10 : z.y + Math.sin(g.t*6)*4; mx.save(); mx.translate(g.fx ? z.x : f.x, fy); if(g.fx) mx.rotate(-1.2); mx.scale(1.5,1.5); drawFishShape(mx, spById(f.sp), {s:14, dir:f.d, ph:g.t*12, vy:0, t:g.t}); mx.restore(); }
+      if(g.fx){ mx.font = '900 26px system-ui'; mx.textAlign = 'center'; mx.fillStyle = g.fx.ok ? '#7fe6a0' : '#ff8a80'; mx.fillText(g.fx.ok ? 'PEGOU!' : 'ESCAPOU!', g.W/2, g.H*.25); } }
+  },
+  // ---------- BOLHAS ----------
+  bolhas:{
+    init(g){ g.b = []; g.acc = 0; g.time = 20; g.pts = 0; g.pops = []; mgInfo('Pontos: 0 · 20s'); },
+    step(g, dt){ g.time -= dt; g.acc += dt*(2.2 + (20-g.time)*.12);
+      while(g.acc >= 1){ g.acc--; const bad = Math.random() < .28; g.b.push({x: 25 + Math.random()*(g.W-50), y: g.H + 20, r: bad ? 20 : 16 + Math.random()*8, v: 70 + Math.random()*80 + (20-g.time)*4, bad, w:Math.random()*6}); }
+      for(const b of g.b) b.y -= b.v*dt; g.b = g.b.filter(b => b.y > -30 && !b.gone);
+      g.pops = g.pops.filter(p => (p.t += dt) < .5);
+      if(g.time <= 0) mgEnd(`🫧 ${g.pts} bolhas!`, mgCoins(Math.min(40, g.pts)*5), g.pts >= 30 ? 1 : 0);
+      else mgInfo(`Pontos: ${g.pts} · ${Math.ceil(g.time)}s`); },
+    tap(g, x, y){ for(const b of g.b){ const bx = b.x + Math.sin(g.t*3 + b.w)*10; if(!b.gone && Math.hypot(x-bx, y-b.y) < b.r + 8){ b.gone = true; g.pops.push({x:bx, y:b.y, t:0, bad:b.bad});
+        if(b.bad){ g.time = Math.max(0, g.time - 3); sfx('glug'); } else { g.pts++; sfx('coin'); } return; } } },
+    draw(g){ for(const b of g.b){ const x = b.x + Math.sin(g.t*3 + b.w)*10, gr = mx.createRadialGradient(x - b.r*.35, b.y - b.r*.35, 2, x, b.y, b.r);
+        if(b.bad){ gr.addColorStop(0,'#f2c6ff'); gr.addColorStop(1,'#7b2fbf'); } else { gr.addColorStop(0,'#fff6c4'); gr.addColorStop(1,'#f0a500'); }
+        mx.fillStyle = gr; mx.globalAlpha = .9; mx.beginPath(); mx.arc(x, b.y, b.r, 0, 7); mx.fill(); mx.globalAlpha = 1;
+        mx.strokeStyle = '#ffffffaa'; mx.lineWidth = 1.5; mx.stroke(); mx.font = `${Math.round(b.r*.9)}px system-ui`; mx.textAlign = 'center'; mx.textBaseline = 'middle'; mx.fillText(b.bad ? '💀' : '🪙', x, b.y + 1); }
+      for(const p of g.pops){ mx.globalAlpha = 1 - p.t/.5; mx.strokeStyle = p.bad ? '#c77dff' : '#ffe27a'; mx.lineWidth = 3; mx.beginPath(); mx.arc(p.x, p.y, 10 + p.t*60, 0, 7); mx.stroke();
+        mx.font = '900 16px system-ui'; mx.fillStyle = p.bad ? '#e0aaff' : '#ffe27a'; mx.fillText(p.bad ? '-3s' : '+1', p.x, p.y - p.t*50); mx.globalAlpha = 1; } }
+  },
+};
 
 // ============ SAVE NA NUVEM (sobrevive a limpeza do armazenamento local) ============
 (function(){
