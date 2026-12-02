@@ -495,7 +495,7 @@ const HOSEM = [1, 1.25, 1.55, 1.9, 2.4, 3];  // velocidade da mangueira
 const BUCKM = [1, 1.25, 1.55, 1.9, 2.4, 3];  // vazão do balde
 const UP = [
   {id:'ration', ic:'🍽️', nome:'Ração nutritiva',    desc:l=>`Valor da moeda ×${(1+l*.15).toFixed(2)} → ×${(1+(l+1)*.15).toFixed(2)}`, base:90, k:1.42, max:30},
-  {id:'tank',   ic:'🏠', nome:'Aquário maior',      desc:l=>`Cabem ${3+l} peixes → ${4+l}`,                base:170, k:1.55, max:20},
+  {id:'tank',   ic:'🏠', nome:'Aquário maior',      desc:l=>`Cabem ${3+l} peixes → ${4+l}` + (l+1 >= 17 ? ' (máximo: 20)' : ''),                base:170, k:1.55, max:17},
   {id:'filter', ic:'⚙️', nome:'Filtragem',     desc:l=>`Nível ${l}/10 · água suja ${filtT(l).toFixed(1)}× → ${filtT(Math.min(10,l+1)).toFixed(1)}× mais devagar`, base:250, k:2.7, max:10},
   {id:'auto',   ic:'⏱️', nome:'Alimentador automático', desc:l=>l==0?'Solta 3 bolinhas espalhadas a cada 25s':`A cada ${Math.round(autoInt(l))}s → ${Math.round(autoInt(l+1))}s · ${pelletN(l)} → ${pelletN(l+1)} bolinhas espalhadas · ${feederN(l)} alimentador(es)` + (l === 10 ? ' · 2º alimentador no próximo!' : ''), base:140, k:1.38, max:20},
   {id:'sponge', ic:'🧽', nome:'Esponja',            desc:l=>`Alcance da limpeza ${SPR[l]}px → ${SPR[l+1]}px`, costs:[400, 1200, 6000, 25000, 90000], max:5},
@@ -593,7 +593,7 @@ const schestPrice = () => Math.ceil(30 * Math.pow(1.15, S.schests));
 const shrById = id => SHR.find(x=>x.id===id);
 const waterPen = () => 1 - .7*Math.min(1, S.wd);   // água 100% = moedas cheias; água verde = 30%
 const mult = () => (1 + plantBonus().coin + shrimpBonus()) * glassPen() * waterPen() * presMult() * evMult();
-const cap = () => 3 + S.up.tank;
+const cap = () => Math.min(20, 3 + S.up.tank);   // limite de 20 peixes
 const nFish = () => S.fish.filter(f => !f.fry).length;
 const costMul = () => 1 + S.up.ration*.08;   // upgrades acompanham (devagar) o valor da moeda
 const upCost = u => u.costs ? Math.ceil(u.costs[Math.min(u.costs.length-1, S.up[u.id])]*costMul()) : u.id === 'ration' && S.up.ration === 0 ? 8 : Math.ceil(u.base * Math.pow(u.k, S.up[u.id]) * (u.id === 'ration' ? 1 : costMul()));   // proporcional ao valor da moeda que cai
@@ -4572,6 +4572,7 @@ fabSync();
 window._fresh = !(S = load()); if(window._fresh) S = novo();
 for(const k of ['tank','filter','ration','auto','collect','sponge','hose','bucket']) S.up[k] = S.up[k]||0;
 S.amp = S.amp || [];
+if(S.up.tank > 17) S.up.tank = 17;
 if(!S.upV3){ S.upV3 = 1; S.up.filter = Math.min(10, S.up.filter*2); S.up.auto = Math.min(20, S.up.auto); S.up.sponge = Math.min(5, S.up.sponge); }
 S.subOwn = S.subOwn || {}; S.subOwn.sand = 1; if(S.sub) S.subOwn[S.sub] = 1;
 if(!S.spV){ S.spV = 2; for(const f of S.fish) if(SP_MIG[f.sp]) f.sp = SP_MIG[f.sp];
@@ -4643,7 +4644,7 @@ const ACH = [
   {id:'fuse',  ic:'✨', n:'Fusões',               v:()=>S.st.fuse||0,   t:[[1,1],[10,3],[40,6]]},
   {id:'birth', ic:'🐣', n:'Filhotes nascidos',    v:()=>S.st.birth||0,  t:[[1,2],[10,4],[30,8]]},
   {id:'tpa',   ic:'🪣', n:'Trocas de água',       v:()=>S.st.tpa||0,    t:[[3,1],[15,3],[50,6]]},
-  {id:'tank',  ic:'🏠', n:'Aquário maior',        v:()=>S.st.tankMax||0,t:[[5,1],[10,3],[20,6]]},
+  {id:'tank',  ic:'🏠', n:'Aquário maior',        v:()=>S.st.tankMax||0,t:[[5,1],[10,3],[17,6]]},
   {id:'flt',   ic:'⚙️', n:'Filtragem',            v:()=>Math.min(5, S.st.fltMax||0), t:[[2,2],[4,4],[5,8]]},
   {id:'shiny', ic:'🌟', n:'Platinas diferentes',   v:()=>SP.filter(sp => S.seen[sp.id+'*']).length, t:[[1,3],[5,8]]},
   {id:'lend',  ic:'👑', n:'Lendários diferentes', v:()=>SP.filter(sp => sp.r===3 && Object.keys(S.seen).some(k => k.startsWith(sp.id) && S.seen[k])).length, t:[[1,2],[2,5]]},
