@@ -387,6 +387,7 @@ body.tutlock #toast{top:auto!important;bottom:14px!important}
 .fusbig .fr{display:flex;align-items:center;justify-content:center;gap:4px;font-size:26px}.fusbig .fr img{width:46px;height:46px;object-fit:contain}.fusbig .fr img.fbig{width:70px;height:70px}
 .fusbig .fr i{font-style:normal;color:#ffd54f;font-size:22px;margin:0 6px}.fusbig .fn{font-size:12.5px;margin:6px 0 10px;opacity:.9}
 .fusbig button{border:0;border-radius:12px;padding:12px 22px;font-weight:900;font-size:16px;background:linear-gradient(180deg,#ffd54f,#f0a500);color:#3a2600;animation:thi 1.2s ease-in-out infinite}
+.pgrid div.hi{color:#ffb3cc}.pgrid div.hi small{font-size:9px;color:#ff8fb3}
 </style>
 </head>
 <body>
@@ -403,6 +404,7 @@ body.tutlock #toast{top:auto!important;bottom:14px!important}
         <button id="sipbtn" data-l="Mangueira" aria-label="Mangueira"><svg viewBox="0 0 32 32"><path d="M4 7h7v4.5a3 3 0 0 0 3 3h0a3 3 0 0 1 3 3V22" fill="none" stroke="#0b3d63" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 7h7v4.5a3 3 0 0 0 3 3h0a3 3 0 0 1 3 3V22" fill="none" stroke="#7fe0b5" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 6.4h5.4" stroke="#fff" stroke-opacity=".7" stroke-width="1.2" stroke-linecap="round"/><rect x="12.6" y="21" width="9" height="5" rx="1.6" fill="#e8f6ff" stroke="#0b3d63" stroke-width="1.5"/><path d="M14 26h6l-1 3h-4z" fill="#4fc3f7" stroke="#0b3d63" stroke-width="1.4" stroke-linejoin="round"/><path d="M25.5 9.5c1.4 2 2.4 3.4 2.4 4.9a2.4 2.4 0 0 1-4.8 0c0-1.5 1-2.9 2.4-4.9z" fill="#4fc3f7" stroke="#0b3d63" stroke-width="1.2"/></svg></button>
         <button id="spbtn" data-l="Esponja" aria-label="Limpar vidro"><svg viewBox="0 0 32 32"><rect x="4" y="9" width="24" height="16" rx="4.5" fill="#ffd84d" stroke="#0b3d63" stroke-width="1.6"/><rect x="4" y="9" width="24" height="5.5" rx="3" fill="#ffe98a" opacity=".8"/><path d="M4.6 22.4a4 4 0 0 0 4 2.6h14.8a4 4 0 0 0 4-2.6z" fill="#3fae6a" stroke="#0b3d63" stroke-width="1.4"/><circle cx="10" cy="17" r="1.5" fill="#c99a1a"/><circle cx="17" cy="19.5" r="1.9" fill="#c99a1a"/><circle cx="22.5" cy="15.5" r="1.3" fill="#c99a1a"/></svg></button>
         <button id="netbtn" data-l="Rede" aria-label="Rede"><svg viewBox="0 0 32 32"><g stroke-linecap="round" stroke-linejoin="round"><path d="M22 3L14.5 13" stroke="#6b3f0e" stroke-width="4"/><path d="M22 3L14.5 13" stroke="#f2c14e" stroke-width="2.2"/><path d="M4.5 13.5Q4 27 12 29q8-1 9.5-14.5z" fill="#ffd3e3" fill-opacity=".35" stroke="#ff9bbd" stroke-width="1.4"/><path d="M8 15l3 13M12 14.5l1 14M16 14l-1.5 14.5M19.5 14.5L16 27" stroke="#fff" stroke-width=".9" fill="none"/><path d="M5.5 19q8 2.5 15.5-.5M6.5 24q6.5 2 12.5-.5" stroke="#fff" stroke-width=".9" fill="none"/><ellipse cx="13" cy="14" rx="8.6" ry="2.6" fill="none" stroke="#ff5d8f" stroke-width="2.2"/></g></svg></button>
+        <button id="pinbtn" data-l="Pinça" aria-label="Pinça"><svg viewBox="0 0 32 32"><g stroke="#0b3d63" stroke-width="1.1" stroke-linejoin="round"><path d="M14.6 2.5l-3.6 14 1.6 11.5 1.6-.2-.5-11.4 2.2-13.9z" fill="#e6edf1"/><path d="M17.4 2.5l3.6 14-1.6 11.5-1.6-.2.5-11.4-2.2-13.9z" fill="#b9c6cd"/><rect x="13.6" y="1" width="4.8" height="4" rx="1.4" fill="#ffc93c"/></g><path d="M8 27c1.5-5 3-7 4.5-8.5M24 27c-1.2-4.6-3-7.4-4.6-8.6M16 29c0-4 .4-7 0-10" stroke="#2fae48" stroke-width="2.2" fill="none" stroke-linecap="round"/><ellipse cx="9" cy="22" rx="2.6" ry="1.3" fill="#6be37c" transform="rotate(-40 9 22)"/><ellipse cx="22.8" cy="21.6" rx="2.6" ry="1.3" fill="#6be37c" transform="rotate(40 22.8 21.6)"/></svg></button>
         <button id="photobtn" data-l="Foto" aria-label="Modo foto">📷</button>
       </div>
         <button id="fab" aria-label="Ferramentas" aria-expanded="false"></button>
@@ -509,9 +511,17 @@ const PLANTS = [
  {id:'musgo',nome:'Musgo-de-java',preco:200,coin:.02,shell:.20,dica:'Tufo baixo e macio'},
  {id:'anubia',nome:'Anúbia',preco:350,coin:.08,shell:0,dica:'Folhas largas e escuras'},
  {id:'espada',nome:'Espada-amazônica',preco:600,coin:.10,shell:.05,dica:'Folhas grandes em roseta'},
+ {id:'rotala',nome:'Rotala macrandra',hi:1,coin:.18,shell:.05,dica:'Hastes rosa que ficam vermelhas nas pontas'},
+ {id:'ludwigia',nome:'Ludwigia Super Red',hi:1,coin:.20,shell:0,dica:'Folhas grandes vermelho-vinho'},
+ {id:'hc',nome:'HC Cuba',hi:1,coin:.15,shell:.10,dica:'Tapete verde-limão que solta bolhinhas'},
+ {id:'alternanthera',nome:'Alternanthera Mini',hi:1,coin:.25,shell:0,dica:'Arbusto compacto roxo-vinho'},
 ];
+const PL_LOW_W = {elodea:30, cabomba:25, vallis:18, musgo:12, anubia:9, espada:6};   // sorteio do baú low tech (as mais simples saem mais)
+const pendN = hi => (S.pendPlants||[]).filter(id => !!plantById(id).hi === hi).length;
+const plantChestPrice = () => Math.ceil(40 * Math.pow(1.28, S.plants.filter(p => !plantById(p.sp).hi).length + pendN(false)));
+const plantChestPrice2 = () => Math.ceil(8 * Math.pow(1.25, S.plants.filter(p => plantById(p.sp).hi).length + pendN(true)));
 const plantById = id => PLANTS.find(p => p.id === id);
-const plantPrice = id => Math.ceil(plantById(id).preco * Math.pow(1.28, (S.plants||[]).length));   // cada planta no aquário encarece a próxima
+const plantPrice = id => Math.ceil((plantById(id).preco||600) * Math.pow(1.28, (S.plants||[]).length));   // cada planta no aquário encarece a próxima
 // níveis em que o visual de cada acessório evolui
 const TT=[1,3,6,10], FT=[1,5,10,15,20,25,30,40,50], AT=[1,10,20,30], NT=[1,3,5,6], RT=[4,8,12,16];
 const FQ = [1, 1.15, 1.35, 1.6, 1.9, 2.2, 2.6, 3.1, 3.7];   // qualidade de filtragem por etapa
@@ -551,7 +561,7 @@ function load(){
 function save(){ if(window._noSave) return; S.t = Date.now(); try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
 
 // ============ CÁLCULOS ============
-const PLANT_GROW = {musgo:2, elodea:3, cabomba:4, vallis:6, espada:12, anubia:24};   // horas até ficar adulta
+const PLANT_GROW = {musgo:2, elodea:3, cabomba:4, vallis:6, espada:12, anubia:24, rotala:8, ludwigia:10, hc:12, alternanthera:16};   // horas até ficar adulta
 const DBG_DEF = {water:1, poop:1, algae:.5, coin:1, shell:1, shrimp:1, grow:1.5, eatCd:1, sick:1, death:300};
 const DBG = Object.assign({}, DBG_DEF);
 try{ Object.assign(DBG, JSON.parse(localStorage.getItem('idleFishing.dbg')||'{}')); }catch(e){}
@@ -1141,6 +1151,7 @@ function releaseTPA(){ tpa.held = false; tpa.pour = false; }
 function setTool(t){
   const wasD = discard; discard = (t==='discard' && !discard); if(wasD && !discard) releaseNet();
   netMode = (t==='rede' && !netMode); document.getElementById('netbtn').classList.toggle('on', netMode);
+  pinMode = (t==='pinca' && !pinMode); document.getElementById('pinbtn').classList.toggle('on', pinMode);
   sponge = (t==='sponge' && !sponge); wiping = false; lastW = null; cleaning = false; tool2 = null;
   const was = tpa.ph;
   tpa.ph = (t==='hose' || t==='bucket') && was !== t ? t : 'idle';
@@ -1177,7 +1188,7 @@ function drawTinted(f, v, sp, s, col, alpha, flip){
   fctx.globalAlpha = 1; fctx.globalCompositeOperation = 'source-over';
   ctx.drawImage(fcan, v.x-120, v.y-85);
 }
-let discard = false, netMode = false;
+let discard = false, netMode = false, pinMode = false;
 const hn = {gx:0,gy:0,held:false,ang:0,angv:0,vx:0,vy:0,cx:0,cy:0,tx:0,ty:0,px:0,py:0,pvx:0,pvy:0,ax:0,ay:1,bx:0,by:0,fish:[],init:false,told:false};
 const NR = 27, NL = 46, BL = 74;
 function netGeom(){
@@ -1310,10 +1321,11 @@ function tapFeed(x,y){
 cv.addEventListener('pointerdown', e => {
   e.preventDefault();
   if(document.body.classList.contains('photo')) return;
-  if(drag && drag.carry){ const q = toCanvas(e); colocar(drag.type, drag.id, q.x, q.y); drag = null; down = null; placeUI(); return; }
+  if(drag && drag.carry){ const q = toCanvas(e); colocar(drag.type, drag.id, q.x, q.y, drag.paid); drag = null; down = null; placeUI(); return; }
   const p = toCanvas(e), x = p.x, y = p.y;
   ptr = {x,y}; ptrType = e.pointerType || 'mouse';
-  if(netA) return;
+  if(netA || pinA) return;
+  if(pinMode){ const it = hitObj(x,y); if(it && it.k === 'p') pinConfirm(it.o); else toast('Toque numa planta para arrancar com a pinça'); return; }
   if(netMode){ const cr = critterUnder(x,y), f = cr ? null : fishUnder(x,y); if(cr) netConfirm(cr); else if(f) netConfirm({kind:'f', m:f}); else toast('Toque num peixe, camarão ou ampulária'); return; }
   if(discard){ netGeom(); if(hn.fish.length && !hn.held && (Math.hypot(x-hn.bx,y-hn.by) < NR+18 || Math.hypot(x-hn.cx,y-hn.cy) < NR+14)){ releaseNet(); return; } hn.held = true; hn.gx = x; hn.gy = y; hn.vx = 0; hn.vy = 0; return; }
   if(tpa.ph==='hose'){ tpa.held = true; tpa.nx = x; tpa.ny = Math.max(waterTop()+10, Math.min(floorY()-6, y)); return; }
@@ -1343,10 +1355,11 @@ window.addEventListener('pointermove', e => {
   if(drag){ const p = toCanvas(e); drag.x = p.x; drag.y = p.y; drag.inside = p.inside; }
 });
 function endDrag(e){
+  if(drag && drag.carry) return;   // modo tocar-para-colocar: só o toque no aquário coloca
   if(drag){
     const p = toCanvas(e);
     if(drag.kind==='new'){
-      if(p.inside) colocar(drag.type, drag.id, p.x, p.y);
+      if(p.inside) colocar(drag.type, drag.id, p.x, p.y, drag.paid);
       else { drag.carry = true; drag.inside = false; placeUI(); return; }   // tocou no botão: agora toca no aquário
     } else if(p.inside){
       drag.ref.nx = clamp(p.x,10,W-10)/W; drag.ref.ny = plantY(p.y)/H; save();
@@ -1358,13 +1371,13 @@ function endDrag(e){
 }
 window.addEventListener('pointerup', e => { hn.held = false; cleaning = false; releaseTPA(); if(wiping){ wiping = false; lastW = null; glassSave(); } endDrag(e); });
 window.addEventListener('pointercancel', () => { hn.held = false; drag = null; down = null; wiping = false; lastW = null; cleaning = false; releaseTPA(); });
-function colocar(type, id, x, y){
-  if(S.plants.length + S.orns.length >= MAX_OBJ){ toast('Aquário cheio de itens!'); return; }
+function colocar(type, id, x, y, paid){
+  if(S.plants.length + S.orns.length >= MAX_OBJ){ toast('Aquário cheio de itens!'); if(paid) pendAdd(id); return; }
   x = clamp(x,10,W-10); y = plantY(y);
   const seed = 1 + Math.floor(Math.random()*900);
   if(type==='plant'){
-    const pl = plantById(id), pp = plantPrice(id); if(S.coins < pp){ toast('Moedas insuficientes.'); return; }
-    S.coins -= pp;
+    const pl = plantById(id);
+    if(!paid){ const pp = plantPrice(id); if(S.coins < pp){ toast('Moedas insuficientes.'); return; } S.coins -= pp; }
     S.plants.push({sp:id, nx:x/W, ny:y/H, born:Date.now(), seed});
     if(!S.plantSeen[id]){ S.plantSeen[id] = 1; toast(`Nova espécie na biodiversidade: ${pl.nome}!`); }
   } else {
@@ -1374,6 +1387,19 @@ function colocar(type, id, x, y){
   }
   fx.push({k:'burst', x, y:y-10, t:0}); qc('place');
   save(); render();
+}
+function pendAdd(id){ (S.pendPlants = S.pendPlants || []).push(id); save(); render(); toast('🌱 Planta guardada em "Para plantar".'); }
+function dropCarry(){ if(drag && drag.paid) pendAdd(drag.id); drag = null; }
+function startPlantCarry(id){ setTool(null); tab = 'plant'; document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.t === 'plant')); drag = {kind:'new', type:'plant', id, paid:true, carry:true, x:W/2, y:H/2, sx:0, sy:0, inside:false}; placeUI(); render(); }
+function abrirBauPlanta(hi){
+  if(S.plants.length + S.orns.length >= MAX_OBJ){ toast('Aquário cheio de itens!'); return; }
+  if(hi){ const p = plantChestPrice2(); if(S.pearls < p) return; S.pearls -= p; }
+  else { const p = plantChestPrice(); if(S.coins < p) return; S.coins -= p; }
+  let pl;
+  if(hi){ const l = PLANTS.filter(x => x.hi); pl = l[Math.floor(Math.random()*l.length)]; }
+  else { const tot = Object.values(PL_LOW_W).reduce((a,b) => a+b, 0); let r = Math.random()*tot; for(const k in PL_LOW_W){ pl = plantById(k); if((r -= PL_LOW_W[k]) < 0) break; } }
+  S.pstat = S.pstat || {}; S.pstat[hi ? 'hi' : 'lo'] = (S.pstat[hi ? 'hi' : 'lo']||0) + 1;
+  qc('chest'); save(); render(); mostrarCamarao(pl, false, false, pl.id);
 }
 function remover(type, ref){
   if(type==='plant') S.plants = S.plants.filter(p => p !== ref); else S.orns = S.orns.filter(o => o !== ref);
@@ -1419,7 +1445,7 @@ function step(dt){
   if(pinT > 0){ pinT -= dt; if(pinT <= 0) pinFish = null; }
   ambientAudio(dt/speed);
   feederT = Math.max(0, feederT-dt);
-  stepBubbles(dt); stepShrimp(dt); stepAmp(dt); stepNetA(dt); stepGlass(dt); stepWater(dt); stepHealth(dt); stepBreeding(dt);
+  stepBubbles(dt); stepShrimp(dt); stepAmp(dt); stepNetA(dt); stepPinA(dt); stepGlass(dt); stepWater(dt); stepHealth(dt); stepBreeding(dt);
   if(S.up.auto > 0){
     autoT += dt;
     if(autoT >= autoInt(S.up.auto)){
@@ -1688,7 +1714,7 @@ function placeUI(){   // faixa "toque no aquário onde quer colocar"
   $place.classList.toggle('show', on);
   if(on){ const nm = drag.type === 'plant' ? plantById(drag.id).nome : ornById(drag.id).nome;
     $place.innerHTML = `<b>${drag.type === 'plant' ? '🌱' : '🪨'} Toque no aquário onde quer ${drag.type === 'plant' ? 'plantar' : 'colocar'}</b><span>${nm} · na areia brilhando</span><button>Cancelar</button>`;
-    $place.querySelector('button').onclick = ev => { ev.stopPropagation(); drag = null; placeUI(); }; }
+    $place.querySelector('button').onclick = ev => { ev.stopPropagation(); dropCarry(); placeUI(); }; }
 }
 // barra de tamanho do enfeite selecionado (modo edição)
 const $sizer = document.createElement('div'); $sizer.id = 'sizer';
@@ -1707,6 +1733,7 @@ const MAX_OBJ = 60;
 const PLANT_GEO = {
   elodea:{hf:.43, ref:112, icon:100}, cabomba:{hf:.41, ref:90, icon:100}, vallis:{hf:.385, ref:90, icon:100},
   musgo:{hf:.06, ref:22, icon:40}, anubia:{hf:.18, ref:40, icon:70}, espada:{hf:.31, ref:70, icon:90},
+  rotala:{hf:.4, ref:100, icon:100}, ludwigia:{hf:.36, ref:90, icon:95}, hc:{hf:.04, ref:14, icon:30}, alternanthera:{hf:.13, ref:34, icon:60},
 };
 const ORNS = [
   {id:'rock', nome:'Pedra',        preco:40, w:70, h:44},
@@ -2088,6 +2115,42 @@ function drawPlant(c, id, g, t, seed, h, roots){
       for(let k=1;k<=3;k++){ const yy=-len*k*.22; c.beginPath(); c.moveTo(0,yy); c.lineTo(-wd*.4*(1-k*.18),yy-len*.07); c.moveTo(0,yy); c.lineTo(wd*.4*(1-k*.18),yy-len*.07); c.stroke(); }
       c.restore();
     }
+  } else if(id==='rotala'){   // Rotala macrandra: hastes com folhas opostas, rosa → vermelho nas pontas
+    const N=11, st=8.6, n=Math.max(2,Math.round(N*g));
+    for(const [ox, hk, ph] of [[-6,.85,0],[3,1,1.3],[10,.72,2.1]]){
+      const nn = Math.max(2, Math.round(n*hk)), pts=[];
+      c.strokeStyle='#b8506a'; c.lineWidth=2; c.beginPath(); c.moveTo(ox,0);
+      for(let q=1;q<=nn;q++){ const x=ox+sw(q*.4+ph)*10*(q/N), y=-q*st; pts.push([x,y]); c.lineTo(x,y); } c.stroke();
+      pts.forEach(([x,y],q)=>{ const f = q/nn, L=(8 - f*2.5)*lf, col = f < .5 ? '#d96a7e' : f < .8 ? '#ec4f6a' : '#ff3d5c';
+        for(const d of [-1,1]){ c.save(); c.translate(x,y); c.rotate(d*(1.1 - f*.4)); const gr = c.createLinearGradient(0,0,0,-L); gr.addColorStop(0, shade(col,-.2)); gr.addColorStop(1, col);
+          c.fillStyle = gr; c.beginPath(); c.moveTo(0,0); c.quadraticCurveTo(-L*.38,-L*.55,0,-L); c.quadraticCurveTo(L*.38,-L*.55,0,0); c.fill(); c.restore(); } });
+      const [tx,ty] = pts[pts.length-1]; c.fillStyle = '#ff6b85'; c.beginPath(); c.arc(tx, ty-3, 3.4*lf, 0, 7); c.fill();
+    }
+  } else if(id==='ludwigia'){   // Ludwigia 'Super Red': folhas ovais grandes vinho/vermelho com nervura
+    const N=8, st=11, n=Math.max(2,Math.round(N*g));
+    for(const [ox, hk, ph] of [[-5,.9,.4],[6,1,1.7]]){
+      const nn = Math.max(2, Math.round(n*hk)), pts=[];
+      c.strokeStyle='#7a1f2a'; c.lineWidth=2.4; c.beginPath(); c.moveTo(ox,0);
+      for(let q=1;q<=nn;q++){ const x=ox+sw(q*.35+ph)*8*(q/N), y=-q*st; pts.push([x,y]); c.lineTo(x,y); } c.stroke();
+      pts.forEach(([x,y],q)=>{ const f = q/nn, L=(11 - f*2)*lf;
+        for(const d of [-1,1]){ c.save(); c.translate(x,y); c.rotate(d*1.05 + sw(q)*.05); const gr = c.createLinearGradient(0,0,0,-L); gr.addColorStop(0,'#5e0f1c'); gr.addColorStop(.6,'#b3182d'); gr.addColorStop(1,'#e8364a');
+          c.fillStyle = gr; c.beginPath(); c.moveTo(0,0); c.bezierCurveTo(-L*.55,-L*.25,-L*.5,-L*.85,0,-L); c.bezierCurveTo(L*.5,-L*.85,L*.55,-L*.25,0,0); c.fill();
+          c.strokeStyle='rgba(255,170,180,.45)'; c.lineWidth=.7; c.beginPath(); c.moveTo(0,-1); c.lineTo(0,-L*.9); c.stroke(); c.restore(); } });
+    }
+  } else if(id==='hc'){   // HC Cuba: tapete baixinho de folhinhas redondas verde-limão
+    const w = 14 + 30*g, n = Math.ceil(26 + 60*g);
+    for(let i=0;i<n;i++){ const r1 = ((i*73)%97)/97, r2 = ((i*41)%89)/89, x = (r1 - .5)*2*w, y = -1 - r2*(5 + 4*g)*(1 - Math.abs(r1-.5)*1.2);
+      const gr = c.createRadialGradient(x-.6, y-.8, .2, x, y, 2.6); gr.addColorStop(0, i%3 ? '#c8ff7a' : '#e2ff9e'); gr.addColorStop(1, i%3 ? '#3fae3a' : '#59c443');
+      c.fillStyle = gr; c.beginPath(); c.arc(x + sw(i)*.4, y, 2.1 + (i%3)*.35, 0, 7); c.fill(); }
+    c.fillStyle='rgba(255,255,255,.55)'; for(let i=0;i<6;i++){ const x = (((i*53)%37)/37 - .5)*1.6*w; c.beginPath(); c.arc(x, -6 - (i%2)*2, .9, 0, 7); c.fill(); }   // bolhinhas de oxigênio (pearling)
+  } else if(id==='alternanthera'){   // Alternanthera reineckii 'Mini': arbusto compacto vinho/roxo
+    const n = Math.max(3, Math.ceil(14*g)), m = .55 + .45*g;
+    c.save(); c.scale(m, m);
+    for(let i=0;i<n;i++){ const a = -1.35 + (i/(n-1||1))*2.7, len = 16 + ((i*29)%7)*2.5, x = Math.sin(a)*len*.55 + sw(i)*1.2, y = -Math.cos(a)*len*.7 - 6;
+      c.strokeStyle='#6b1d3a'; c.lineWidth=1.6; c.beginPath(); c.moveTo(0,0); c.quadraticCurveTo(x*.4, y*.5, x, y); c.stroke();
+      for(const d of [-1,1]){ c.save(); c.translate(x, y); c.rotate(a + d*.55); const L = 9, gr = c.createLinearGradient(0,0,0,-L); gr.addColorStop(0,'#5a1438'); gr.addColorStop(.5,'#9c2a5e'); gr.addColorStop(1,'#d9487e');
+        c.fillStyle = gr; c.beginPath(); c.moveTo(0,0); c.quadraticCurveTo(-3.6,-L*.5,0,-L); c.quadraticCurveTo(3.6,-L*.5,0,0); c.fill(); c.restore(); } }
+    c.restore();
   }
   c.restore();
 }
@@ -2117,7 +2180,7 @@ function drawWorld(){
     { const sw = it.k==='o' ? ornById(o.t).w*ORN_SCALE*(o.sc||1)*.52 : 16; const sg = ctx.createRadialGradient(0,1,1,0,1,sw); sg.addColorStop(0,'rgba(0,0,0,.34)'); sg.addColorStop(1,'rgba(0,0,0,0)'); ctx.save(); ctx.scale(1,.22); ctx.fillStyle=sg; ctx.beginPath(); ctx.arc(0,4,sw,0,7); ctx.fill(); ctx.restore(); }
     if(it.k==='o'){ drawOrn(ctx, o.t, o.seed||1, o.sc||1);
       if(editMode && selOrn === o){ const d = ornById(o.t), k = ORN_SCALE*(o.sc||1); ctx.save(); ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 3; ctx.strokeRect(-d.w*k/2-4, -d.h*k-4, d.w*k+8, d.h*k+8); ctx.restore(); } }
-    else drawPlant(ctx, o.sp, plantGrowth(o), time, (o.seed||1)*1.3, PLANT_GEO[o.sp].hf*H);
+    else { const pa = pinA && pinA.p === o; if(pa){ ctx.translate(0, -pinA.lift); ctx.rotate(pinA.wob||0); } drawPlant(ctx, o.sp, plantGrowth(o), time, (o.seed||1)*1.3, PLANT_GEO[o.sp].hf*H, pa && pinA.ph === 'pull'); }
     ctx.restore();
   }
   if(editMode){
@@ -2546,6 +2609,71 @@ function drawNetA(){
     ctx.beginPath(); ctx.moveTo(bx - 4, by + 8); ctx.lineTo(bx + 4, by + 8); ctx.lineTo(bx + 2, by + 14); ctx.fill();
     ctx.fillStyle = '#163a5a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, bx, by - 2);
   }
+}
+
+// ===== pinça: arrancar uma planta para sempre =====
+let pinA = null, pinParts = [];
+function pinToggle(){
+  if(pinA) return;
+  if(!S.pinTip){
+    const m = document.createElement('div'); m.id = 'devpw';
+    m.innerHTML = `<div class="box tipb"><b>Pinça</b><span>Com a pinça você <em>arranca uma planta do aquário para sempre</em>: ela sai com raiz e tudo e não volta (não devolve moedas nem pérolas).</span>
+      <ul><li>Toque na planta que quer tirar</li><li>Confirme</li><li>A pinça desce, segura a planta e puxa ela do solo</li></ul><span>Para só mudar de lugar, use o ✏️ Editar.</span><div class="row"><button data-k="1" class="ok">Entendi</button></div></div>`;
+    document.body.appendChild(m);
+    m.addEventListener('click', e => { if(e.target.dataset.k || e.target === m){ m.remove(); if(e.target.dataset.k){ S.pinTip = 1; save(); setTool('pinca'); } } });
+    return;
+  }
+  setTool('pinca');
+}
+function pinConfirm(p){
+  const pl = plantById(p.sp), m = document.createElement('div'); m.id = 'devpw';
+  m.innerHTML = `<div class="box"><b>Arrancar ${pl.nome}?</b><img src="${plantIconURL(p.sp, true)}" style="width:80px;height:80px;margin:6px auto 2px;display:block">
+    <span style="font-size:12.5px;opacity:.9;text-align:center;margin:2px 0 8px">Ela sai do aquário <b style="display:inline;font-size:inherit">para sempre</b>.</span>
+    <div class="row"><button data-k="0">Cancelar</button><button data-k="1" class="ok" style="background:linear-gradient(180deg,#ff8a80,#e53935);color:#fff">Arrancar</button></div></div>`;
+  document.body.appendChild(m); const t0 = performance.now();
+  m.addEventListener('click', e => { const k = e.target.dataset.k; if(k === undefined && (e.target !== m || performance.now() - t0 < 500)) return; m.remove(); if(k === '1') pinStart(p); });
+}
+function pinStart(p){
+  if(!S.plants.includes(p)) return;
+  setTool(null); toolsOpen(false);
+  pinA = {p, nm:plantById(p.sp).nome, ph:'down', t:0, lift:0, open:1, out:false}; sfx('swish');
+}
+function stepPinA(dt){
+  for(const q of pinParts){ q.vy += 140*dt; q.x += q.vx*dt; q.y += q.vy*dt; q.t += dt; }
+  pinParts = pinParts.filter(q => q.t < 1.4 && q.y < floorY() + 6);
+  const A = pinA; if(!A) return;
+  if(!S.plants.includes(A.p)){ pinA = null; return; }
+  A.t += dt; const bx = A.p.nx*W, by = A.p.ny*H;
+  if(A.ph === 'down'){ if(A.t > 1.5){ A.ph = 'grip'; A.t = 0; mgS('tick'); } }
+  else if(A.ph === 'grip'){ A.open = Math.max(0, 1 - A.t/.35); if(A.t > .45){ A.ph = 'pull'; A.t = 0; mgS('lift');
+      for(let i=0;i<22;i++) pinParts.push({x:bx + (Math.random()-.5)*26, y:by - 2, vx:(Math.random()-.5)*70, vy:-30 - Math.random()*60, t:0, sand:1}); } }
+  else if(A.ph === 'pull'){
+    const k = Math.min(1, A.t/3); A.lift = (k < .2 ? k*k*25*12 : 12 + (k - .2)/.8*(by + 120))*1;   // primeiro desgruda da areia, depois sobe devagar
+    A.wob = Math.sin(A.t*9)*(1 - k)*.08;
+    if(Math.random() < dt*6 && A.lift < 60) pinParts.push({x:bx + (Math.random()-.5)*14, y:by - A.lift + 4, vx:(Math.random()-.5)*20, vy:10, t:0, sand:1});
+    if(!A.out && by - A.lift < waterTop()){ A.out = true; sfx('splash'); for(let i=0;i<10;i++) pinParts.push({x:bx + (Math.random()-.5)*16, y:waterTop(), vx:(Math.random()-.5)*30, vy:-20 - Math.random()*30, t:0}); }
+    if(A.t > 3.1){ S.plants = S.plants.filter(q => q !== A.p); pinA = null; dirty = true; save(); render(); toast(`🌱 ${A.nm} foi arrancada.`); }
+  }
+}
+function drawPinA(){
+  for(const q of pinParts){ ctx.globalAlpha = Math.max(0, 1 - q.t/1.4); ctx.fillStyle = q.sand ? '#d9c08a' : '#cfefff'; ctx.beginPath(); ctx.arc(q.x, q.y, q.sand ? 1.6 : 1.4, 0, 7); ctx.fill(); }
+  ctx.globalAlpha = 1;
+  const A = pinA; if(!A) return;
+  const bx = A.p.nx*W, by = A.p.ny*H;
+  let gy = by - 10 - A.lift;
+  if(A.ph === 'down'){ const k = Math.min(1, A.t/1.5), e = 1 - Math.pow(1 - k, 3); gy = -60 + (by - 10 + 60)*e; }
+  const sp = 4 + A.open*10, top = gy - 150, ang = A.wob || 0;
+  ctx.save(); ctx.translate(bx, gy); ctx.rotate(ang); ctx.translate(-bx, -gy);
+  for(const d of [-1, 1]){   // duas hastes de aço que se fecham na ponta
+    const g = ctx.createLinearGradient(bx + d*sp - 3, 0, bx + d*sp + 3, 0); g.addColorStop(0, '#8a979e'); g.addColorStop(.5, '#f2f6f8'); g.addColorStop(1, '#6f7c84');
+    ctx.fillStyle = g; ctx.strokeStyle = 'rgba(20,30,36,.6)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(bx + d*4, top); ctx.lineTo(bx + d*11, top + 40); ctx.lineTo(bx + d*(sp + 2.6), gy - 6); ctx.lineTo(bx + d*(sp - .2), gy + 3); ctx.lineTo(bx + d*(sp - 3), gy - 6); ctx.lineTo(bx + d*5, top + 40); ctx.lineTo(bx + d*.5, top); ctx.closePath(); ctx.fill(); ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; for(let k=0;k<4;k++) ctx.fillRect(bx + d*5.4 - 1, top + 50 + k*5, 2, 2);   // serrilhado de pegada
+  }
+  ctx.fillStyle = '#ffc93c'; ctx.beginPath(); ctx.roundRect(bx - 6, top - 8, 12, 12, 3); ctx.fill(); ctx.strokeStyle = 'rgba(20,30,36,.6)'; ctx.stroke();
+  ctx.restore();
+  if(A.ph === 'pull' && A.t < 2.4){ ctx.font = '800 11px system-ui'; const txt = 'Arrancando...', w = ctx.measureText(txt).width + 14, y = Math.max(40, gy - 40);
+    ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.beginPath(); ctx.roundRect(bx + 14, y - 12, w, 20, 9); ctx.fill(); ctx.fillStyle = '#163a5a'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(txt, bx + 21, y - 2); }
 }
 
 function ornTip(){   // primeira vez que coloca um enfeite
@@ -3159,7 +3287,7 @@ function draw(){
 
   const order = [...S.fish].sort((a,b)=>V(a).y-V(b).y);
   for(const f of order){ if(netA && netA.T.m === f && netA.ph !== 'down') continue; drawFish(f); }
-  drawNetA();
+  drawNetA(); drawPinA();
   drawNight();
   drawHandNet(); drawFishCard();
   for(const q of shells) drawShell(q);
@@ -3327,25 +3455,25 @@ function fxRays(c, col, a, rot, n, wd){ c.save(); c.translate(130,100); c.rotate
 function fxFlash(c, a){ if(a <= 0) return; c.save(); c.setTransform(1,0,0,1,0,0); c.fillStyle = `rgba(255,255,255,${a})`; c.fillRect(0,0,$ovfx.width,$ovfx.height); c.restore(); }
 function fxClear(){ fctx2.setTransform(1,0,0,1,0,0); fctx2.clearRect(0,0,$ovfx.width,$ovfx.height); }
 let shrA = null;
-function mostrarCamarao(sp, shiny, isAmp){
+function mostrarCamarao(sp, shiny, isAmp, plantId){
   ovShow = null; chestA = null; ovConf = [];
   $chest.style.display = 'none'; $ovc.style.display = 'block';
   $ovname.textContent = ''; $ovrar.textContent = ''; $ovok.style.visibility = 'hidden';
   $ovtitle.textContent = 'Abrindo caixinha...';
   $ovbox.style.setProperty('--glow', '#7fd8ff'); $ovbox.classList.add('plain');
   $ov.classList.add('show');
-  shrA = {sp, shiny, amp:!!isAmp, t0:performance.now(), opened:false, done:false}; window._lastAmp = !!isAmp;
+  shrA = {sp, shiny, amp:!!isAmp, plant:plantId, t0:performance.now(), opened:false, done:false}; window._lastAmp = !!isAmp; window._lastPlant = plantId || null;
   sfx('swish');
   shrLoop();
 }
-function drawBox(c, x, y, lid, shake){
+function drawBox(c, x, y, lid, shake, emo){
   c.save(); c.translate(x + shake*(Math.random()-.5)*3, y);
   // corpo
   c.fillStyle = '#d9a66a'; c.beginPath(); c.roundRect(-34,-30,68,42,4); c.fill();
   c.fillStyle = '#c48f52'; c.fillRect(-34,-30,68,6);
   c.fillStyle = 'rgba(0,0,0,.1)'; c.fillRect(-2,-30,4,42);
   c.fillStyle = '#4fa3d8'; c.beginPath(); c.arc(0,-6,9,0,7); c.fill();          // selo
-  c.fillStyle = '#fff'; c.font = '700 10px system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('🦐', 0, -6);
+  c.fillStyle = '#fff'; c.font = '700 10px system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(emo || '🦐', 0, -6);
   // abas da tampa
   const a = lid*2.3;
   c.fillStyle = '#e8b97d';
@@ -3357,20 +3485,21 @@ function shrLoop(){
   const A = shrA; if(!A || !$ov.classList.contains('show')) return;
   const t = (performance.now()-A.t0)/1000, c = octx;
   c.setTransform(1,0,0,1,0,0); c.clearRect(0,0,520,400); c.setTransform(2,0,0,2,0,0);
-  const col = A.shiny ? '#e6ecf3' : A.sp.cor;
+  const col = A.plant ? (A.sp.hi ? '#ff5d8f' : '#6be37c') : A.shiny ? '#e6ecf3' : A.sp.cor;
   const fc = fxBegin();
   const shake = t < .7 ? 1 + t*2 : 0, lid = clamp((t-.7)/.25, 0, 1);
   if(!A.opened && t >= .7){ A.opened = true; sfx('pop'); sfx('kiss'); confetti(A.shiny ? 30 : 14, A.shiny ? ['#fff','#ffe27a','#9be7ff'] : [col,'#ffffff'], 130, 120, .6); }
   // camarão saltando
   if(A.opened){
     const k = clamp((t-.75)/.6, 0, 1), y = 125 - Math.sin(k*Math.PI*.5)*60 + Math.sin(t*3)*3*(k>=1);
-    c.save(); c.translate(130, y); c.scale(4,4); if(A.amp){ c.scale(.9,.9); drawAmpShape(c, A.sp, t*3, .35); } else drawShrimpShape(c, A.sp, t*8, 1, A.shiny, false, 0); c.restore();
+    if(A.plant){ const g = clamp((t-.75)/.9, .15, 1); c.save(); c.translate(130, 128); c.scale(1.25, 1.25); drawPlant(c, A.plant, g, t, 3, PLANT_GEO[A.plant].icon, false); c.restore(); }
+    else { c.save(); c.translate(130, y); c.scale(4,4); if(A.amp){ c.scale(.9,.9); drawAmpShape(c, A.sp, t*3, .35); } else drawShrimpShape(c, A.sp, t*8, 1, A.shiny, false, 0); c.restore(); }
   }
-  drawBox(c, 130, 150, lid, shake);
+  drawBox(c, 130, 150, lid, shake, A.plant ? '🌱' : A.amp ? '🐌' : '🦐');
   stepConf(fc, 1/60);
   if(t > 1.4 && !A.done){ A.done = true; sfx('fan', A.shiny ? 5 : 0);
-    $ovtitle.textContent = A.amp ? 'Nova ampulária!' : A.shiny ? '✨ Camarão PLATINA! ✨' : 'Novo camarão!';
-    $ovname.textContent = (A.shiny ? '✦ ' : '') + A.sp.nome; $ovrar.textContent = A.amp ? 'Ampulária · limpa o vidro' : A.shiny ? 'Platina' : 'Camarão'; $ovrar.style.color = col;
+    $ovtitle.textContent = A.plant ? (A.sp.hi ? '🌟 Planta High Tech!' : 'Nova planta!') : A.amp ? 'Nova ampulária!' : A.shiny ? '✨ Camarão PLATINA! ✨' : 'Novo camarão!';
+    $ovname.textContent = (A.shiny ? '✦ ' : '') + A.sp.nome; $ovrar.textContent = A.plant ? (A.sp.hi ? 'High Tech · +' + Math.round(A.sp.coin*100) + '% moedas' : 'Low Tech · +' + Math.round(A.sp.coin*100) + '% moedas') : A.amp ? 'Ampulária · limpa o vidro' : A.shiny ? 'Platina' : 'Camarão'; $ovrar.style.color = col;
     $ovok.style.visibility = 'visible'; $ovbox.style.setProperty('--glow', col); }
   requestAnimationFrame(shrLoop);
 }
@@ -3497,7 +3626,7 @@ function ovLoop(){
   stepConf(fc, 1/60);
   requestAnimationFrame(ovLoop);
 }
-$ovok.addEventListener('click', () => { const wasShr = $ovbox.classList.contains('plain'); fxClear(); $ovbox.classList.remove('plain'); $ov.classList.remove('show'); if(wasShr) setTimeout(window._lastAmp ? ampTip : shrimpTip, 250); $ovbox.classList.remove('quake'); ovShow = null; chestA = null; shrA = null; render(); });
+$ovok.addEventListener('click', () => { const wasShr = $ovbox.classList.contains('plain'); fxClear(); $ovbox.classList.remove('plain'); $ov.classList.remove('show'); if(wasShr){ if(window._lastPlant){ const id = window._lastPlant; window._lastPlant = null; setTimeout(() => startPlantCarry(id), 150); } else setTimeout(window._lastAmp ? ampTip : shrimpTip, 250); } $ovbox.classList.remove('quake'); ovShow = null; chestA = null; shrA = null; render(); });
 
 
 // ============ ÁUDIO (gerado pelo jogo) ============
@@ -3694,7 +3823,8 @@ $list.addEventListener('pointerdown', e => {
   e.preventDefault();
   const p = toCanvas(e);
   setTool(null);
-  drag = {kind:'new', type:b.dataset.drag, id:b.dataset.id, x:p.x, y:p.y, sx:p.x, sy:p.y, inside:p.inside};
+  const paid = !!b.dataset.pend; if(paid){ const i = S.pendPlants.indexOf(b.dataset.id); if(i < 0) return; S.pendPlants.splice(i, 1); }
+  drag = {kind:'new', type:b.dataset.drag, id:b.dataset.id, paid, x:p.x, y:p.y, sx:p.x, sy:p.y, inside:p.inside};
 });
 $list.addEventListener('click', e => {
   const b = e.target.closest('button[data-a]'); if(!b || b.classList.contains('no') || b.classList.contains('max')) return;
@@ -3702,6 +3832,8 @@ $list.addEventListener('click', e => {
   if(a==='chest'){ abrirBau('comum'); }
   else if(a==='chest2'){ abrirBau('premium'); }
   else if(a==='chest3'){ abrirBauCamarao(); }
+  else if(a==='pchest'){ abrirBauPlanta(false); }
+  else if(a==='pchest2'){ abrirBauPlanta(true); }
   else if(a==='qclaim'){ qClaim(+id); }
   else if(a==='qbonus'){ qBonus(); }
   else if(a==='ach'){ achClaim(id); }
@@ -3761,14 +3893,18 @@ function render(){
   } else if(tab==='plant'){
     const bn = plantBonus();
     h += `<button class="editb ${editMode?'on':''}" data-a="edit">✏️ ${editMode ? 'Edição LIGADA: toque aqui para terminar' : 'Editar: mover, redimensionar ou remover'}</button>`;
-    h += `<div class="small" style="margin:0 4px 8px">Toque no botão: a planta gruda no mouse; toque no aquário e ela fixa no solo (ou segure e arraste). Elas crescem devagar, até com o jogo fechado, e o bônus cresce junto. Depois de plantada ela fica fixa: ative o modo edição (lápis no canto do aquário) para mover ou remover. Bônus: <b>+${Math.round(bn.coin*100)}% moedas</b>, <b>+${Math.round(bn.shell*100)}% conchas</b>. Plantas: ${S.plants.length}.</div>`;
-    for(const pl of PLANTS){
-      h += `<div class="item"><img class="icon" src="${plantIconURL(pl.id,true)}" style="width:48px;height:48px"><div class="t"><b>${pl.nome}</b><span>${pl.dica} · +${Math.round(pl.coin*100)}% moedas${pl.shell?` · +${Math.round(pl.shell*100)}% conchas`:''}<br>Adulta em ~${+(PLANT_GROW[pl.id]/GROWF_get()).toFixed(1)} h</span></div>
-      <button class="dragbtn" data-drag="plant" data-id="${pl.id}" data-cost="${plantPrice(pl.id)}">${fmt(plantPrice(pl.id))}</button></div>`;
-    }
+    const p1 = plantChestPrice(), p2 = plantChestPrice2();
+    h += `<div class="item chi"><img class="chico" src="${plantChestIcon(0)}" alt=""><div class="t"><b>Baú de plantas · Low Tech</b><span>Plantas fáceis (+2% a +10% moedas). Abre e já planta: toque no aquário onde quer.</span></div>
+      <button data-a="pchest" data-cost="${p1}">${fmt(p1)}</button></div>`;
+    h += `<div class="item chi prem"><img class="chico" src="${plantChestIcon(1)}" alt=""><div class="t"><b>Baú High Tech</b><span>Plantas raras e coloridas (+15% a +25% moedas). Crescem mais devagar.</span></div>
+      <button data-a="pchest2" data-pcost="${p2}"><i class="pearl"></i> ${p2}</button></div>`;
+    const pend = S.pendPlants || [];
+    if(pend.length){ h += `<div class="lbx">Para plantar</div>`; const cnt = {}; pend.forEach(id => cnt[id] = (cnt[id]||0) + 1);
+      for(const id in cnt){ const pl = plantById(id); h += `<div class="item"><img class="icon" src="${plantIconURL(id,true)}" style="width:48px;height:48px"><div class="t"><b>${pl.nome}${cnt[id]>1?' ×'+cnt[id]:''}</b><span>${pl.hi?'High Tech':'Low Tech'} · +${Math.round(pl.coin*100)}% moedas</span></div><button class="dragbtn" data-drag="plant" data-id="${id}" data-pend="1">Plantar</button></div>`; } }
+    h += `<div class="small" style="margin:8px 4px 8px">Elas crescem devagar (até com o jogo fechado) e o bônus cresce junto. Bônus atual: <b>+${Math.round(bn.coin*100)}% moedas</b>, <b>+${Math.round(bn.shell*100)}% conchas</b> · ${S.plants.length} plantas.</div>`;
     const seen = PLANTS.filter(x => S.plantSeen[x.id]).length;
     h += `<div class="small" style="margin:10px 4px 4px"><b>Biodiversidade ${seen}/${PLANTS.length}</b> · ${seen===PLANTS.length ? '+10% moedas ativo!' : 'plante todas as espécies para ganhar +10% moedas'}</div><div class="pgrid">` +
-      PLANTS.map(pl => { const k = S.plantSeen[pl.id]; return `<div><img src="${plantIconURL(pl.id,!!k)}"><br>${k?pl.nome:'???'}</div>`; }).join('') + `</div>`;
+      PLANTS.map(pl => { const k = S.plantSeen[pl.id]; return `<div${pl.hi?' class="hi"':''}><img src="${plantIconURL(pl.id,!!k)}"><br>${k?pl.nome:'???'}${pl.hi?'<br><small>High Tech</small>':''}</div>`; }).join('') + `</div>`;
   } else if(tab==='orn'){
     h += `<button class="editb ${editMode?'on':''}" data-a="edit">✏️ ${editMode ? 'Edição LIGADA: toque aqui para terminar' : 'Editar: mover, redimensionar ou remover'}</button>`;
     h += `<div class="lbx">Substratos</div>`;
@@ -3820,6 +3956,15 @@ function ornIconURL(id){
   drawOrn(c, id, 5);
   return ornIcons[id] = cn.toDataURL();
 }
+function plantChestIcon(k){
+  const ca = window._pcIcons || (window._pcIcons = {}); if(ca[k]) return ca[k];
+  const cn = document.createElement('canvas'); cn.width = 180; cn.height = 150; const c = cn.getContext('2d');
+  if(k){ const g = c.createRadialGradient(90,70,6,90,70,72); g.addColorStop(0,'rgba(255,120,170,.5)'); g.addColorStop(1,'rgba(255,120,170,0)'); c.fillStyle = g; c.fillRect(0,0,180,150); }
+  c.save(); c.translate(90, 98); c.scale(1.5, 1.5); drawPlant(c, k ? 'rotala' : 'espada', 1, 0, 3, k ? 66 : 58, false); c.restore();
+  c.save(); c.translate(90, 120); c.scale(1.7, 1.7); drawBox(c, 0, 0, 0, 0, k ? '🌟' : '🌱'); c.restore();
+  if(k){ for(const [x,y,r] of [[30,36,8],[150,30,7],[148,96,6]]) star(c, x, y, r, '#fff4c0', .95); }
+  return ca[k] = cn.toDataURL();
+}
 function plantIconURL(id, known){
   const k = id+known; if(plantIcons[k]) return plantIcons[k];
   const cn = document.createElement('canvas'); cn.width = 120; cn.height = 120;
@@ -3855,7 +4000,7 @@ function loop(now){
   if(uiT > .15){
     uiT = 0;
     document.getElementById('pn').textContent = S.test ? '∞' : S.pearls;
-    setHint(netMode ? 'Toque no peixe, camarão ou ampulária que quer tirar' : discard ? (hn.fish.length ? 'Toque na rede para soltar o peixe de volta na água' : 'Segure e arraste a rede para pegar um peixe (até 3) · peixe morto é recolhido') : tpa.ph==='hose' ? 'Segure para aspirar a água suja · depois encha com o balde' : tpa.ph==='bucket' ? 'Segure em qualquer lugar da água para encher com água limpa' : sponge ? 'Passe o dedo no vidro para limpar as algas' : (editMode && !drag) ? 'Modo edição: arraste para mover · solte fora do aquário para remover' : drag && drag.carry ? 'Toque no aquário para fixar no solo · toque fora para cancelar' : drag ? (drag.kind==='move' && !drag.inside ? 'Solte aqui para remover' : 'Solte onde quiser: a raiz gruda no ponto') : S.fish.length ? 'Toque na água para soltar ração · toque nas moedas e conchas' : 'Abra seu primeiro baú na aba Baú!');
+    setHint(pinMode ? 'Toque na planta que quer arrancar' : netMode ? 'Toque no peixe, camarão ou ampulária que quer tirar' : discard ? (hn.fish.length ? 'Toque na rede para soltar o peixe de volta na água' : 'Segure e arraste a rede para pegar um peixe (até 3) · peixe morto é recolhido') : tpa.ph==='hose' ? 'Segure para aspirar a água suja · depois encha com o balde' : tpa.ph==='bucket' ? 'Segure em qualquer lugar da água para encher com água limpa' : sponge ? 'Passe o dedo no vidro para limpar as algas' : (editMode && !drag) ? 'Modo edição: arraste para mover · solte fora do aquário para remover' : drag && drag.carry ? 'Toque no aquário para fixar no solo · toque fora para cancelar' : drag ? (drag.kind==='move' && !drag.inside ? 'Solte aqui para remover' : 'Solte onde quiser: a raiz gruda no ponto') : S.fish.length ? 'Toque na água para soltar ração · toque nas moedas e conchas' : 'Abra seu primeiro baú na aba Baú!');
     $ips.textContent = '≈ ' + fmt(income()) + '/s';
     $cap.textContent = `${nFish()}/${cap()}`;
     { const h = Math.round(waterPen()*100), fl = document.getElementById('wfill');
@@ -3901,10 +4046,11 @@ window.addEventListener('pointerdown', e => {
   if(!t.closest('#tools') && typeof toolsOpen === 'function') toolsOpen(false);
   if(t.closest('#tools') || t.id === 'c' || t.closest('#ov')) return;
   if(sponge || tpa.ph !== 'idle' || discard || tool2) setTool(null);
-  if(drag && drag.carry && !t.closest('.dragbtn') && !t.closest('#place')){ drag = null; placeUI(); }
+  if(drag && drag.carry && !t.closest('.dragbtn') && !t.closest('#place')){ dropCarry(); placeUI(); }
 }, true);
 document.getElementById('spbtn').addEventListener('click', () => { setTool('sponge'); toast(sponge ? 'Esponja ligada' : 'Esponja desligada'); });
 document.getElementById('netbtn').addEventListener('click', () => netToggle());
+document.getElementById('pinbtn').addEventListener('click', () => pinToggle());
 document.getElementById('sipbtn').addEventListener('click', () => { setTool('hose'); if(tpa.ph==='hose' && !S.gd) toast('Mangueira: segure para aspirar. Até a linha = TPA de 50%; esvaziar tudo e encher = água 100% limpa.'); });
 document.getElementById('bucketbtn').addEventListener('click', () => { setTool('bucket'); if(tpa.ph==='bucket' && !S.gd) toast('Balde: segure em qualquer lugar da água para encher.'); });
 setInterval(glassSave, 30000);
@@ -4560,14 +4706,14 @@ function impSave(txt){
 const $tools = document.getElementById('tools'), $fab = document.getElementById('fab');
 const FAB_DEF_OLD = '<div class="bb"><i style="left:2px;bottom:3px;width:15px;height:15px"></i><i style="left:15px;bottom:13px;width:11px;height:11px"></i><i style="left:6px;bottom:19px;width:7px;height:7px"></i></div>';
 const FAB_DEF = '<svg viewBox="0 0 32 32"><g stroke="#0b3d63" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"><g transform="rotate(38 16 16)"><rect x="14.8" y="1.5" width="2.6" height="15" rx="1.3" fill="#d9a066"/><rect x="11" y="15" width="10.2" height="3.6" rx="1.2" fill="#607d8b"/><path d="M11 18.4h10.2L24 30H8.2z" fill="#f6c945"/><path d="M13 21l-1 8.6M16.1 21v8.6M19.2 21l1 8.6" fill="none" stroke="#b8860b" stroke-width="1"/></g><path d="M5 6l1 2.4L8.4 9.4 6 10.4 5 12.8 4 10.4 1.6 9.4 4 8.4z" fill="#fff" stroke="none"/><path d="M26.5 17l.7 1.7 1.7.7-1.7.7-.7 1.7-.7-1.7-1.7-.7 1.7-.7z" fill="#fff" stroke="none"/></g></svg>';
-[['bucketbtn',0],['sipbtn',1],['spbtn',2],['netbtn',3],['photobtn',4]].forEach(([id,i]) => {
+[['bucketbtn',0],['sipbtn',1],['spbtn',2],['netbtn',3],['pinbtn',4],['photobtn',5]].forEach(([id,i]) => {
   const b = document.getElementById(id);
   b.style.setProperty('--x', '0px');
   b.style.setProperty('--y', (54 + i*54) + 'px');
 });
 function toolsOpen(o){ $tools.classList.toggle('open', o); $fab.setAttribute('aria-expanded', o); }
 function fabSync(){
-  const id = netMode ? 'netbtn' : sponge ? 'spbtn' : tpa.ph === 'hose' ? 'sipbtn' : tpa.ph === 'bucket' ? 'bucketbtn' : null;
+  const id = pinMode ? 'pinbtn' : netMode ? 'netbtn' : sponge ? 'spbtn' : tpa.ph === 'hose' ? 'sipbtn' : tpa.ph === 'bucket' ? 'bucketbtn' : null;
   const k = id || 'def';
   if($fab.dataset.k !== k){ $fab.dataset.k = k; $fab.innerHTML = id ? document.getElementById(id).innerHTML : FAB_DEF; }
   $fab.classList.toggle('on', !!id);
@@ -4590,7 +4736,7 @@ if(!S.fhV){ S.fhV = 1; for(const f of S.fish) if(f.sp === 'arraia') f.sp = 'flow
 if(!S.tucV){ S.tucV = 1; for(const f of S.fish) if(f.sp === 'aruana') f.sp = 'tucunare'; const ns = {}; for(const k in S.seen) ns[k.replace(/^aruana/, 'tucunare')] = S.seen[k]; S.seen = ns; if(S.off && S.off.aruana){ S.off.tucunare = S.off.aruana; delete S.off.aruana; } }
 S.fish = S.fish.filter(f => spById(f.sp));
 if(!S.fltV){ S.fltV = 2; if(S.up.filter > 5) S.up.filter = Math.min(5, Math.ceil(S.up.filter/10)); }
-S.plants = S.plants || []; S.plantSeen = S.plantSeen || {}; S.orns = S.orns || []; S.orns.forEach(o => { if(o.t === 'rockS'){ o.t = 'rock'; o.sc = o.sc || .6; } else if(o.t === 'rockM'){ o.t = 'rock'; } else if(o.t === 'rockL'){ o.t = 'rock'; o.sc = o.sc || 1.55; } if(o.t === 'abacaxi') o.t = 'diver'; else if(o.t === 'casa') o.t = 'navio'; });
+S.plants = S.plants || []; S.plantSeen = S.plantSeen || {}; S.pendPlants = S.pendPlants || []; S.orns = S.orns || []; S.orns.forEach(o => { if(o.t === 'rockS'){ o.t = 'rock'; o.sc = o.sc || .6; } else if(o.t === 'rockM'){ o.t = 'rock'; } else if(o.t === 'rockL'){ o.t = 'rock'; o.sc = o.sc || 1.55; } if(o.t === 'abacaxi') o.t = 'diver'; else if(o.t === 'casa') o.t = 'navio'; });
 for(const p of S.plants){ if(p.nx === undefined){ p.nx = ((p.slot||0)+.5)/6; p.ny = .96; p.seed = p.seed || 3; } }
 S.sub = SUBS[S.sub] ? S.sub : 'sand'; for(const f of S.fish){
   if(f.tier === undefined){ f.tier = f.final ? 3 : 1; }
@@ -4656,7 +4802,7 @@ const ACH = [
   {id:'flt',   ic:'⚙️', n:'Filtragem',            v:()=>Math.min(5, S.st.fltMax||0), t:[[2,2],[4,4],[5,8]]},
   {id:'shiny', ic:'🌟', n:'Platinas diferentes',   v:()=>SP.filter(sp => S.seen[sp.id+'*']).length, t:[[1,3],[5,8]]},
   {id:'lend',  ic:'👑', n:'Lendários diferentes', v:()=>SP.filter(sp => sp.r===3 && Object.keys(S.seen).some(k => k.startsWith(sp.id) && S.seen[k])).length, t:[[1,2],[2,5]]},
-  {id:'bio',   ic:'🌿', n:'Espécies de plantas',  v:()=>PLANTS.filter(p => S.plantSeen[p.id]).length, t:[[3,1],[6,4]]},
+  {id:'bio',   ic:'🌿', n:'Espécies de plantas',  v:()=>PLANTS.filter(p => S.plantSeen[p.id]).length, t:[[3,1],[6,4],[10,8]]},
   {id:'pres',  ic:'🌊', n:'Marés (prestígio)',    v:()=>S.pres||0,      t:[[1,5],[5,10]]},
   {id:'streak',ic:'🔥', n:'Sequência de missões', v:()=>S.st.streakMax||0, t:[[3,2],[7,5]]},
 ];
@@ -4834,7 +4980,7 @@ function tutUI(){
   document.querySelectorAll('.tuthi').forEach(e => e.classList.remove('tuthi'));
   const on = S.tut < TUT.length && !document.body.classList.contains('photo');
   $tut.classList.toggle('show', on); document.body.classList.toggle('tutlock', on);
-  document.getElementById('hint').style.visibility = (on && tpa.ph==='idle' && !sponge && !discard && !netMode && !editMode && !drag) ? 'hidden' : '';
+  document.getElementById('hint').style.visibility = (on && tpa.ph==='idle' && !sponge && !discard && !netMode && !pinMode && !editMode && !drag) ? 'hidden' : '';
   if(!on) return;
   const st = TUT[S.tut];
   if(tutShown !== S.tut){ tutShown = S.tut;
