@@ -376,10 +376,10 @@ body.tutlock #toast{top:auto!important;bottom:14px!important}
 #mg .mgh{height:64px;box-sizing:border-box;padding:8px 12px;background:linear-gradient(90deg,#6a2fbf,#1e6fd0);position:relative}
 #mg .mgh b{display:block;font-size:16px;padding-right:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#mg .mgh i:empty{display:none}#mg .mgh span{display:block;font-size:12px;opacity:.9}#mg .mgh i{position:absolute;right:10px;top:7px;font-size:12.5px!important;font-style:normal;font-weight:900;font-size:14px;color:#ffe27a;background:#0006;border-radius:10px;padding:4px 9px}
 #mg .mgb{position:absolute;left:0;right:0;bottom:16px;display:flex;justify-content:center;pointer-events:none}#mg .mgb button{pointer-events:auto}
-#mg .big{border:0;border-radius:16px;padding:14px 34px;font-weight:900;font-size:18px;background:linear-gradient(180deg,#ffd54f,#f0a500);color:#3a2600;box-shadow:0 6px 16px #0008}
+#mg .big{user-select:none;-webkit-user-select:none;touch-action:none;border:0;border-radius:16px;padding:14px 34px;font-weight:900;font-size:18px;background:linear-gradient(180deg,#ffd54f,#f0a500);color:#3a2600;box-shadow:0 6px 16px #0008}
 #mg .big:active{transform:scale(.95)}
 #mg .mgr{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:none;background:#0b3d63;border:2px solid #ffe27a;border-radius:18px;padding:16px 20px;text-align:center;box-shadow:0 10px 30px #000c;min-width:230px;animation:tpop .4s ease-out}
-#mg .mgr.show{display:block}#mg .mgr b{display:block;font-size:19px;margin-bottom:8px}#mg .mgr .pz span{display:block;font-size:16px;font-weight:800;color:#ffe27a;margin:3px 0}
+#mg .mgr.show{display:block}#mg .mgr b{display:block;font-size:19px;margin-bottom:8px}#mg .mgr small{display:block;font-size:11px;opacity:.8;margin-top:4px}#mg .mgr .pz span{display:block;font-size:16px;font-weight:800;color:#ffe27a;margin:3px 0}
 #mg .mgr button{margin-top:12px;border:0;border-radius:12px;padding:10px 26px;font-weight:900;font-size:15px;background:linear-gradient(180deg,#ffd54f,#f0a500);color:#3a2600}
 </style>
 </head>
@@ -4656,15 +4656,54 @@ function drawGuide(){
 
 // ============ MINIJOGOS (eventos a cada 5 min, com convite) ============
 const MG = [
-  {id:'roleta', ic:'🎡', n:'Roleta do peixe',      d:'Toque em PARAR e veja o prêmio!'},
-  {id:'dourado', ic:'🐟', n:'Pega o peixe dourado', d:'Toque 5 vezes no peixe dourado em 15 s'},
+  {id:'roleta',  ic:'🎡', n:'Roleta do peixe',      d:'Toque em PARAR e veja o prêmio!'},
+  {id:'memoria', ic:'🃏', n:'Memória de peixes',    d:'Ache os 6 pares antes do tempo acabar'},
   {id:'conchas', ic:'🐚', n:'Jogo das conchas',     d:'Siga a concha com a pérola!'},
-  {id:'pesca',   ic:'🎣', n:'Pesca no tempo certo', d:'Puxe quando o peixe passar na zona verde'},
+  {id:'pesca',   ic:'🎣', n:'Pescaria',             d:'Fisgue na hora certa e recolha sem estourar a linha'},
   {id:'bolhas',  ic:'🫧', n:'Estoura-bolhas',       d:'Estoure as douradas, evite as roxas (20 s)'},
 ];
 const MG_EVERY = 300, MG_WAIT = 60;
 let mg = null, mgInv = null, mgRaf = 0;
-const mgCoins = secs => Math.max(20, Math.round(Math.max(1, income())*secs));   // prêmios = alguns segundos de renda
+// ---- prêmios proporcionais ao progresso ----
+// base = maior entre (renda real × segundos) e (melhoria mais barata × segundos/300 → ~5 min de jogo valem 1 melhoria)
+// × progresso (×0.4 no começo → ×2 com ~60 níveis de melhoria) × sequência (+10% por minijogo seguido, até +50%)
+function mgInc(){ const pen = Math.max(.3, waterPen()*glassPen()); return income()/pen/evMult(); }
+function mgCheap(){ let m = Infinity; for(const u of UP) if(S.up[u.id] < u.max) m = Math.min(m, upCost(u)); return isFinite(m) ? m : 0; }
+const mgProg = () => .4 + 1.6*Math.min(1, UP.reduce((a,u) => a + (S.up[u.id]||0), 0)/60);   // começo ×0.4 → avançado ×2
+const mgStreak = () => Math.min(5, S.mgStreak||0);
+const mgMult = () => mgProg()*(1 + mgStreak()*.1);
+const mgCoins = secs => secs <= 0 ? 0 : Math.max(10, Math.round(Math.max(mgInc()*secs, mgCheap()*secs/300)*mgMult()));
+// ---- sons dos minijogos ----
+function mgS(k, a){
+  if(!AU.sfx || !AU.ctx || AU.ctx.state !== 'running') return;
+  const c = AU.ctx, t = c.currentTime;
+  switch(k){
+    case 'tick': tone(t, 2300, 1500, .03, .07, 'square'); nz(t, AU.sg, 'highpass', 4000, .05, .02); break;
+    case 'spin': nz(t, AU.sg, 'bandpass', 500, .1, .6); tone(t, 180, 700, .5, .04, 'sawtooth'); break;
+    case 'bpop': { const f = 600 + Math.random()*500; tone(t, f, f*3, .06, .12); nz(t, AU.sg, 'highpass', 3000, .08, .03); break; }
+    case 'bad': tone(t, 140, 90, .28, .12, 'sawtooth'); tone(t, 147, 95, .28, .07, 'square'); break;
+    case 'flip': nz(t, AU.sg, 'bandpass', 2600, .1, .07); tone(t, 520, 820, .06, .04, 'triangle'); break;
+    case 'match': bell(t, 76, .08, AU.sg); bell(t + .09, 83, .08, AU.sg); bell(t + .18, 88, .06, AU.sg); break;
+    case 'nomatch': tone(t, 330, 260, .14, .06, 'triangle'); tone(t + .12, 262, 200, .2, .06, 'triangle'); break;
+    case 'whoosh': nz(t, AU.sg, 'bandpass', 600 + Math.random()*500, .11, .22); break;
+    case 'lift': tone(t, 300, 760, .16, .06, 'triangle'); break;
+    case 'win': [72,76,79,84,88].forEach((m,i) => { tone(t + i*.09, mtof(m), 0, .35, .08, 'triangle'); bell(t + i*.09, m + 12, .04, AU.sg); }); break;
+    case 'lose': [67,63,60,55].forEach((m,i) => tone(t + i*.17, mtof(m), mtof(m)*.96, .3, .07, 'triangle')); break;
+    case 'count': tone(t, 880, 0, .08, .07, 'square'); break;
+    case 'cast': nz(t, AU.sg, 'bandpass', 1300, .12, .35); tone(t, 380, 1700, .3, .03); break;
+    case 'plop': tone(t, 950, 240, .12, .12); nz(t + .02, AU.sg, 'lowpass', 1500, .08, .2); break;
+    case 'nib': tone(t, 720, 480, .05, .08); nz(t, AU.sg, 'lowpass', 900, .04, .06); break;
+    case 'bite': nz(t, AU.sg, 'lowpass', 1600, .22, .45); tone(t, 240, 900, .15, .07); tone(t + .05, 1500, 0, .1, .06, 'square'); break;
+    case 'hook': tone(t, 1200, 1800, .06, .08, 'square'); tone(t + .06, 1800, 2400, .08, .06, 'square'); break;
+    case 'reel': tone(t, 1700 + Math.random()*300, 1100, .022, .045, 'square'); break;
+    case 'drag': tone(t, 2600, 2000, .018, .04, 'square'); break;
+    case 'creak': tone(t, 85 + Math.random()*30, 65, .14, .08*(a||1), 'sawtooth'); break;
+    case 'snap': tone(t, 1500, 110, .28, .14, 'sawtooth'); nz(t, AU.sg, 'highpass', 2500, .22, .15); break;
+    case 'catch': nz(t, AU.sg, 'lowpass', 1400, .2, .5); [79,84,88,91].forEach((m,i) => bell(t + .1 + i*.07, m, .07, AU.sg)); break;
+    case 'invite': [84,88,91].forEach((m,i) => bell(t + i*.1, m, .06, AU.sg)); break;
+    case 'collect': tone(t, 1318, 0, .09, .07, 'triangle'); [76,83,88,95].forEach((m,i) => bell(t + .05 + i*.06, m, .06, AU.sg)); break;
+  }
+}
 const $mgInv = document.createElement('div'); $mgInv.id = 'mginv'; document.getElementById('stage').appendChild($mgInv);
 const $mg = document.createElement('div'); $mg.id = 'mg';
 $mg.innerHTML = '<div class="mgh"><b></b><span></span><i></i></div><canvas></canvas><div class="mgb"></div><div class="mgr"></div>';
@@ -4676,12 +4715,13 @@ function mgInvite(id){
   if(mg || S.tut < 99) return;
   const g = MG.find(x => x.id === id) || MG[Math.floor(Math.random()*MG.length)];
   mgInv = {g, t:MG_WAIT};
-  $mgInv.innerHTML = `<div class="ic">${g.ic}</div><div class="tx"><small>Minijogo · <em>60</em>s</small><b>${g.n}</b><span>${g.d}</span></div><button class="go">Jogar</button><button class="x" aria-label="Agora não">✕</button>`;
-  $mgInv.classList.add('show'); sfx('fan', 1);
-  $mgInv.querySelector('.go').onclick = () => { const gg = mgInv.g; mgInvClose(); mgStart(gg.id); };
+  const st = mgStreak();
+  $mgInv.innerHTML = `<div class="ic">${g.ic}</div><div class="tx"><small>Minijogo · <em>60</em>s${st ? ` · 🔥 sequência +${st*10}%` : ''}</small><b>${g.n}</b><span>${g.d}</span></div><button class="go">Jogar</button><button class="x" aria-label="Agora não">✕</button>`;
+  $mgInv.classList.add('show'); mgS('invite');
+  $mgInv.querySelector('.go').onclick = () => { const gg = mgInv.g; mgInvClose(true); mgStart(gg.id, true); };
   $mgInv.querySelector('.x').onclick = () => mgInvClose();
 }
-function mgInvClose(){ mgInv = null; $mgInv.classList.remove('show'); }
+function mgInvClose(played){ if(!played && mgInv && S.mgStreak){ S.mgStreak = 0; toast('🔥 Sequência de minijogos perdida'); } mgInv = null; $mgInv.classList.remove('show'); }
 function mgStep(dt){   // chamado no loop principal
   if(S.fish.length && !mg && !mgInv && S.tut >= 99){
     S.evT = (S.evT === undefined || S.evT > MG_EVERY ? MG_EVERY : S.evT) - dt;
@@ -4690,17 +4730,18 @@ function mgStep(dt){   // chamado no loop principal
   if(mgInv){ mgInv.t -= dt; const e = $mgInv.querySelector('em'); if(e) e.textContent = Math.max(0, Math.ceil(mgInv.t)); if(mgInv.t <= 0) mgInvClose(); }
 }
 
-function mgStart(id){
+function mgStart(id, fromInv){
   const g = MG.find(x => x.id === id); if(!g) return;
   const r = document.getElementById('stage').getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio||1);
   $mgC.width = r.width*dpr; $mgC.height = (r.height-64)*dpr; $mgC.style.height = (r.height-64)+'px';
   mx.setTransform(dpr,0,0,dpr,0,0);
-  mg = {id, g, W:r.width, H:r.height-64, t:0, done:false, last:performance.now()};
+  mg = {id, g, W:r.width, H:r.height-64, t:0, done:false, last:performance.now(), inv:!!fromInv};
   $mg.querySelector('.mgh b').textContent = g.ic + ' ' + g.n; $mg.querySelector('.mgh span').textContent = g.d; $mg.querySelector('.mgh i').textContent = '';
   $mg.querySelector('.mgb').innerHTML = ''; $mg.querySelector('.mgr').classList.remove('show');
   $mg.classList.add('show');
   MGI[id].init(mg);
   cancelAnimationFrame(mgRaf); mgRaf = requestAnimationFrame(mgLoop);
+  $mgC.onpointerup = $mgC.onpointerleave = $mgC.onpointercancel = () => { if(mg) mg.hold = false; };
   $mgC.onpointerdown = e => { if(!mg || mg.done) return; const b = $mgC.getBoundingClientRect(); MGI[mg.id].tap && MGI[mg.id].tap(mg, e.clientX-b.left, e.clientY-b.top); };
 }
 function mgLoop(now){
@@ -4712,33 +4753,41 @@ function mgLoop(now){
   mgRaf = requestAnimationFrame(mgLoop);
 }
 function mgInfo(t){ $mg.querySelector('.mgh i').textContent = t; }
+function mgCount(g, time){ const s = Math.ceil(time); if(s <= 3 && s > 0 && g.cnt !== s){ g.cnt = s; mgS('count'); } }
 function mgEnd(title, coinsWon, pearls, extra){
   if(!mg || mg.done) return; mg.done = true;
-  const r = $mg.querySelector('.mgr');
+  const r = $mg.querySelector('.mgr'), st = mgStreak(), pg = mgProg();
+  const bon = (coinsWon > 0 && (st || pg > 1.05)) ? `<small>${pg > 1.05 ? `📈 bônus de progresso ×${pg.toFixed(1)}` : ''}${pg > 1.05 && st ? ' · ' : ''}${st ? `🔥 sequência +${st*10}%` : ''}</small>` : '';
   const pr = [coinsWon > 0 ? `<span>🪙 +${fmt(coinsWon)}</span>` : '', pearls > 0 ? `<span>⚪ +${pearls} pérola${pearls>1?'s':''}</span>` : '', extra ? `<span>${extra}</span>` : ''].join('');
-  r.innerHTML = `<b>${title}</b><div class="pz">${pr || '<span>Não foi dessa vez!</span>'}</div><button>Coletar</button>`;
-  r.classList.add('show'); sfx(coinsWon || pearls ? 'fan' : 'coin', coinsWon || pearls ? 2 : 0);
+  r.innerHTML = `<b>${title}</b><div class="pz">${pr || '<span>Não foi dessa vez!</span>'}</div>${bon}<button>Coletar</button>`;
+  r.classList.add('show'); mgS(coinsWon || pearls || extra ? 'win' : 'lose');
+  const inv = mg.inv;
   r.querySelector('button').onclick = () => {
     S.coins += coinsWon; S.life = (S.life||0) + coinsWon; S.pearls += pearls; S.st = S.st||{}; S.st.mg = (S.st.mg||0) + 1;
-    if(coinsWon) bumpCoin(); save(); render();
+    if(inv) S.mgStreak = Math.min(5, (S.mgStreak||0) + 1);
+    mgS('collect'); if(coinsWon) bumpCoin(); save(); render();
     cancelAnimationFrame(mgRaf); mg = null; $mg.classList.remove('show');
+    const b = $mg.querySelector('.mgb'); b.innerHTML = '';
   };
 }
+function mgRR(x, y, w, h, r){ mx.beginPath(); mx.roundRect(x, y, w, h, r); }
 const MGI = {
   // ---------- ROLETA ----------
   roleta:{
     init(g){ g.seg = [['🪙','30 s de moedas',30,0,'#3f8fc9'],['🪙','1 min de moedas',60,0,'#2fbf71'],['😅','Nada',0,0,'#6b7a86'],['⚪','1 pérola',0,1,'#b06bff'],['🪙','2 min de moedas',120,0,'#ffb020'],['⚡','Moedas ×2 por 30 s',0,0,'#e8445a']];
-      g.a = Math.random()*6.28; g.v = 9; g.stop = false;
+      g.a = Math.random()*6.28; g.v = 9; g.stop = false; g.si = -1; mgS('spin');
       const b = $mg.querySelector('.mgb'); b.innerHTML = '<button class="big">PARAR!</button>';
-      b.querySelector('button').onclick = () => { if(!g.stop){ g.stop = true; g.v = 6 + Math.random()*3; sfx('coin'); b.innerHTML = ''; } }; },
-    step(g, dt){ g.a += g.v*dt; if(g.stop){ g.v = Math.max(0, g.v - 3.2*dt); if(g.v === 0 && !g.done){
-        const n = g.seg.length, k = ((-Math.PI/2 - g.a) % 6.283 + 6.283*4) % 6.283, i = Math.floor(k/(6.283/n)) % n, s = g.seg[i];
+      b.querySelector('button').onclick = () => { if(!g.stop){ g.stop = true; g.v = 6 + Math.random()*3; b.innerHTML = ''; } }; },
+    idx(g){ const n = g.seg.length, k = ((-Math.PI/2 - g.a) % 6.283 + 6.283*4) % 6.283; return Math.floor(k/(6.283/n)) % n; },
+    step(g, dt){ g.a += g.v*dt; const i = this.idx(g); if(i !== g.si){ g.si = i; mgS('tick'); }
+      if(g.stop){ g.v = Math.max(0, g.v - 3.2*dt); if(g.v === 0 && !g.done){
+        const s = g.seg[i]; g.win = i;
         if(s[1].startsWith('Moedas ×2')){ EV.mare = 30; mgEnd('⚡ Moedas em dobro!', 0, 0, '⚡ ×2 por 30 s'); }
-        else mgEnd(s[2] || s[3] ? 'Parabéns!' : 'Quase!', s[2] ? mgCoins(s[2]) : 0, s[3]); } }
-      else if(Math.floor(g.t*8) !== g.tk){ g.tk = Math.floor(g.t*8); } },
+        else mgEnd(s[2] || s[3] ? 'Parabéns!' : 'Quase!', mgCoins(s[2]), s[3]); } } },
     draw(g){ const cx = g.W/2, cy = g.H*.48, R = Math.min(g.W, g.H)*.38, n = g.seg.length;
       mx.save(); mx.translate(cx, cy); mx.rotate(g.a);
       g.seg.forEach((s,i) => { const a0 = i*6.283/n, a1 = a0 + 6.283/n; mx.fillStyle = s[4]; mx.beginPath(); mx.moveTo(0,0); mx.arc(0,0,R,a0,a1); mx.closePath(); mx.fill();
+        if(g.done && g.win === i){ mx.fillStyle = `rgba(255,255,255,${.25 + .2*Math.sin(g.t*10)})`; mx.fill(); }
         mx.strokeStyle = '#fff8'; mx.lineWidth = 2; mx.stroke();
         mx.save(); mx.rotate((a0+a1)/2); mx.textAlign = 'center'; mx.textBaseline = 'middle'; mx.font = `${Math.round(R*.2)}px system-ui`; mx.fillText(s[0], R*.68, 0);
         mx.font = `800 ${Math.round(R*.075)}px system-ui`; mx.fillStyle = '#fff'; mx.fillText(s[1].replace(' de moedas',''), R*.38, 0); mx.restore(); });
@@ -4746,45 +4795,62 @@ const MGI = {
       mx.fillStyle = '#fff'; mx.beginPath(); mx.arc(cx, cy, R*.12, 0, 7); mx.fill(); mx.fillStyle = '#ffb020'; mx.beginPath(); mx.arc(cx, cy, R*.07, 0, 7); mx.fill();
       mx.strokeStyle = '#ffe27a'; mx.lineWidth = 6; mx.beginPath(); mx.arc(cx, cy, R+3, 0, 7); mx.stroke();
       for(let i=0;i<16;i++){ const a = i*6.283/16; mx.fillStyle = (Math.floor(g.t*6)+i)%2 ? '#fff' : '#ffb020'; mx.beginPath(); mx.arc(cx+Math.cos(a)*(R+3), cy+Math.sin(a)*(R+3), 3.5, 0, 7); mx.fill(); }
-      mx.fillStyle = '#ff3b4f'; mx.beginPath(); mx.moveTo(cx-13, cy-R-20); mx.lineTo(cx+13, cy-R-20); mx.lineTo(cx, cy-R+8); mx.closePath(); mx.fill(); mx.strokeStyle = '#fff'; mx.lineWidth = 2; mx.stroke(); }
+      const wob = Math.min(.35, g.v*.04)*Math.sin(g.a*n*2);
+      mx.save(); mx.translate(cx, cy-R-14); mx.rotate(wob); mx.fillStyle = '#ff3b4f'; mx.beginPath(); mx.moveTo(-13, -6); mx.lineTo(13, -6); mx.lineTo(0, 22); mx.closePath(); mx.fill(); mx.strokeStyle = '#fff'; mx.lineWidth = 2; mx.stroke(); mx.restore(); }
   },
-  // ---------- PEIXE DOURADO ----------
-  dourado:{
-    init(g){ g.x = g.W/2; g.y = g.H/2; g.tx = g.x; g.ty = g.y; g.hits = 0; g.time = 15; g.sp = 190; g.dir = 1; g.fx = []; mgInfo('Acertos: 0/5'); },
-    step(g, dt){ g.time -= dt; if(Math.hypot(g.tx-g.x, g.ty-g.y) < 14 || Math.random() < dt*.8){ g.tx = 30 + Math.random()*(g.W-60); g.ty = 40 + Math.random()*(g.H-80); }
-      const dx = g.tx-g.x, dy = g.ty-g.y, d = Math.hypot(dx,dy)||1; g.x += dx/d*g.sp*dt; g.y += dy/d*g.sp*dt; g.dir = dx > 0 ? 1 : -1;
-      g.fx = g.fx.filter(f => (f.t += dt) < .6);
-      if(g.hits >= 5) mgEnd('🏆 Pegou o peixe dourado!', mgCoins(150), Math.random() < .3 ? 1 : 0);
-      else if(g.time <= 0) mgEnd(g.hits ? `Acertou ${g.hits} de 5` : 'Ele fugiu!', g.hits ? mgCoins(g.hits*20) : 0, 0);
-      else mgInfo(`Acertos: ${g.hits}/5 · ${Math.ceil(g.time)}s`); },
-    tap(g, x, y){ if(Math.hypot(x-g.x, y-g.y) < 34){ g.hits++; g.sp += 40; g.fx.push({x:g.x, y:g.y, t:0}); sfx('coin'); g.tx = g.x + (g.x < g.W/2 ? 1 : -1)*g.W*.5; g.ty = 40 + Math.random()*(g.H-80); }
-      else g.fx.push({x, y, t:0, miss:1}); },
-    draw(g){ const sp = spById('kinguio');
-      const gl = mx.createRadialGradient(g.x, g.y, 4, g.x, g.y, 46); gl.addColorStop(0,'#ffe27a88'); gl.addColorStop(1,'#ffe27a00'); mx.fillStyle = gl; mx.beginPath(); mx.arc(g.x, g.y, 46, 0, 7); mx.fill();
-      mx.save(); mx.filter = 'saturate(1.6) brightness(1.25) hue-rotate(18deg)'; mx.translate(g.x, g.y); mx.scale(1.6,1.6); drawFishShape(mx, sp, {s:16, dir:g.dir, ph:g.t*14, vy:0, final:true, big:true, shiny:false, t:g.t}); mx.filter = 'none'; mx.restore();
-      for(const f of g.fx){ mx.globalAlpha = 1 - f.t/.6; if(f.miss){ mx.strokeStyle = '#fff'; mx.lineWidth = 2; mx.beginPath(); mx.arc(f.x, f.y, 8 + f.t*30, 0, 7); mx.stroke(); }
-        else { mx.font = '900 20px system-ui'; mx.textAlign = 'center'; mx.fillStyle = '#ffe27a'; mx.fillText('+1!', f.x, f.y - 20 - f.t*40); for(let i=0;i<6;i++) star(mx, f.x + Math.cos(i)*f.t*80, f.y + Math.sin(i)*f.t*80, 5, '#ffe27a', 1); } }
-      mx.globalAlpha = 1; }
+  // ---------- MEMÓRIA ----------
+  memoria:{
+    init(g){ const pool = SP.slice().sort(() => Math.random() - .5).slice(0, 6), deck = pool.concat(pool).sort(() => Math.random() - .5);
+      g.cols = 4; g.rows = 3; g.cards = deck.map((sp, i) => ({sp, i, f:1, up:true, ok:false, pop:0}));
+      g.time = 32; g.ph = 'peek'; g.pt = 0; g.open = []; g.pairs = 0; g.lock = 0; g.fx = []; mgInfo('Memorize! 👀'); },
+    rect(g, i){ const pad = 10, top = 14, cw = (g.W - pad*(g.cols+1))/g.cols, ch = Math.min(cw*1.25, (g.H - top - 30 - pad*(g.rows-1))/g.rows), c = i % g.cols, r = Math.floor(i/g.cols);
+      const totW = cw*g.cols + pad*(g.cols-1), x0 = (g.W - totW)/2; return [x0 + c*(cw+pad), top + r*(ch+pad), cw, ch]; },
+    step(g, dt){ g.pt += dt;
+      for(const c of g.cards){ const tg = c.up ? 1 : 0; c.f += Math.sign(tg - c.f)*Math.min(Math.abs(tg - c.f), dt*6); c.pop = Math.max(0, c.pop - dt*2); }
+      g.fx = g.fx.filter(f => (f.t += dt) < .8);
+      if(g.ph === 'peek'){ if(g.pt > 2){ g.ph = 'play'; g.cards.forEach(c => c.up = false); mgS('flip'); } return; }
+      if(g.ph !== 'play') return;
+      g.time -= dt; mgCount(g, g.time);
+      if(g.lock > 0){ g.lock -= dt; if(g.lock <= 0){ const [a, b] = g.open;
+        if(a.sp === b.sp){ a.ok = b.ok = true; a.pop = b.pop = 1; g.pairs++; mgS('match'); g.fx.push({c:a, t:0}, {c:b, t:0}); }
+        else { a.up = b.up = false; mgS('nomatch'); }
+        g.open = []; } }
+      if(g.pairs === 6){ g.ph = 'end'; const left = Math.max(0, g.time); mgEnd('🃏 Todos os pares!', mgCoins(6*12 + 60), left >= 8 ? 1 : 0); }
+      else if(g.time <= 0){ g.ph = 'end'; mgEnd(g.pairs ? `${g.pairs} par${g.pairs>1?'es':''} encontrado${g.pairs>1?'s':''}` : 'O tempo acabou!', mgCoins(g.pairs*12), 0); }
+      else mgInfo(`Pares: ${g.pairs}/6 · ${Math.ceil(g.time)}s`); },
+    tap(g, x, y){ if(g.ph !== 'play' || g.lock > 0) return;
+      for(const c of g.cards){ const [cx, cy, cw, ch] = this.rect(g, c.i); if(x > cx && x < cx+cw && y > cy && y < cy+ch){
+        if(c.up || c.ok) return; c.up = true; g.open.push(c); mgS('flip'); if(g.open.length === 2) g.lock = .55; return; } } },
+    draw(g){ for(const c of g.cards){ const [x, y, w, h] = this.rect(g, c.i), sx = Math.abs(Math.cos(c.f*Math.PI)) || .02, face = c.f > .5, sc = 1 + c.pop*.12;
+        mx.save(); mx.translate(x + w/2, y + h/2); mx.scale(sx*sc, sc);
+        mx.fillStyle = '#0006'; mgRR(-w/2+2, -h/2+4, w, h, 10); mx.fill();
+        if(face){ mx.fillStyle = c.ok ? '#fff6d6' : '#eaf6ff'; mgRR(-w/2, -h/2, w, h, 10); mx.fill(); mx.strokeStyle = c.ok ? '#ffd54f' : '#9fd3ff'; mx.lineWidth = 3; mx.stroke();
+          const s = Math.min(w*.8, h)/(c.sp.tam*4.6); mx.save(); mx.scale(s, s); drawFishShape(mx, c.sp, {s:c.sp.tam, dir:1, ph:g.t*8 + c.i, vy:0, t:g.t, noAura:true}); mx.restore(); }
+        else { const gr = mx.createLinearGradient(0, -h/2, 0, h/2); gr.addColorStop(0, '#3a8fd6'); gr.addColorStop(1, '#1e5a9e'); mx.fillStyle = gr; mgRR(-w/2, -h/2, w, h, 10); mx.fill();
+          mx.strokeStyle = '#ffffff55'; mx.lineWidth = 2; mx.stroke(); mx.strokeStyle = '#ffffff22'; mgRR(-w/2+6, -h/2+6, w-12, h-12, 7); mx.stroke();
+          mx.font = `${Math.round(w*.38)}px system-ui`; mx.textAlign = 'center'; mx.textBaseline = 'middle'; mx.fillText('🐚', 0, 2); }
+        mx.restore(); }
+      for(const f of g.fx){ const [x, y, w, h] = this.rect(g, f.c.i); mx.globalAlpha = 1 - f.t/.8; for(let i=0;i<7;i++){ const a = i*.9 + f.t; star(mx, x + w/2 + Math.cos(a)*f.t*70, y + h/2 + Math.sin(a)*f.t*70, 5, '#ffe27a', 1); } mx.globalAlpha = 1; } }
   },
   // ---------- CONCHAS ----------
   conchas:{
-    init(g){ g.pos = [0,1,2]; g.pearl = Math.floor(Math.random()*3); g.ph = 'show'; g.pt = 0; g.swaps = 0; g.sw = null; g.pick = -1; g.slot = [0,1,2]; mgInfo('Olhe a pérola 👀'); },
+    init(g){ g.pearl = Math.floor(Math.random()*3); g.ph = 'show'; g.pt = 0; g.swaps = 0; g.sw = null; g.pick = -1; g.slot = [0,1,2]; mgInfo('Olhe a pérola 👀'); },
     sx(g, i){ return g.W*(.22 + .28*i); },
     step(g, dt){ g.pt += dt;
-      if(g.ph === 'show' && g.pt > 1.6){ g.ph = 'mix'; g.pt = 0; mgInfo('Embaralhando...'); }
+      if(g.ph === 'show' && g.pt > 1.6){ g.ph = 'mix'; g.pt = 0; mgInfo('Embaralhando...'); mgS('lift'); }
       if(g.ph === 'mix'){
         const dur = Math.max(.22, .5 - g.swaps*.03);
-        if(!g.sw){ const a = Math.floor(Math.random()*3); let b = (a + 1 + Math.floor(Math.random()*2)) % 3; g.sw = {a, b, t:0, dur}; }
+        if(!g.sw){ const a = Math.floor(Math.random()*3), b = (a + 1 + Math.floor(Math.random()*2)) % 3; g.sw = {a, b, t:0, dur}; mgS('whoosh'); }
         g.sw.t += dt;
-        if(g.sw.t >= g.sw.dur){ const s = g.slot; const ia = s.indexOf(g.sw.a), ib = s.indexOf(g.sw.b); s[ia] = g.sw.b; s[ib] = g.sw.a; g.sw = null; g.swaps++; if(g.swaps >= 9){ g.ph = 'pick'; mgInfo('Escolha uma!'); } }
+        if(g.sw.t >= g.sw.dur){ const s = g.slot, ia = s.indexOf(g.sw.a), ib = s.indexOf(g.sw.b); s[ia] = g.sw.b; s[ib] = g.sw.a; g.sw = null; g.swaps++; if(g.swaps >= 9){ g.ph = 'pick'; mgInfo('Escolha uma!'); } }
       }
-      if(g.ph === 'reveal' && g.pt > 1.4){ const ok = g.pick === g.pearl; mgEnd(ok ? '🎉 Acertou!' : 'Errou!', ok ? mgCoins(60) : mgCoins(10), ok ? 1 : 0); g.ph = 'end'; } },
-    shellX(g, sh){   // posição x da concha "sh" (pode estar no meio de uma troca)
+      if(g.ph === 'reveal' && g.pt > 1.4){ const ok = g.pick === g.pearl; g.ph = 'end'; mgEnd(ok ? '🎉 Acertou!' : 'Errou!', ok ? mgCoins(60) : mgCoins(10), ok ? 1 : 0); } },
+    shellX(g, sh){
       const s = g.slot, i = s.indexOf(sh);
       if(g.sw && (sh === g.sw.a || sh === g.sw.b)){ const o = sh === g.sw.a ? g.sw.b : g.sw.a, k = Math.min(1, g.sw.t/g.sw.dur), e = k<.5 ? 2*k*k : 1-Math.pow(-2*k+2,2)/2;
         const x0 = this.sx(g, i), x1 = this.sx(g, s.indexOf(o)); return [x0 + (x1-x0)*e, Math.sin(e*Math.PI)*(sh === g.sw.a ? -30 : 30)]; }
       return [this.sx(g, i), 0]; },
-    tap(g, x, y){ if(g.ph !== 'pick') return; for(let sh=0; sh<3; sh++){ const [sx] = this.shellX(g, sh); if(Math.abs(x - sx) < g.W*.13){ g.pick = sh; g.ph = 'reveal'; g.pt = 0; sfx('coin'); break; } } },
+    tap(g, x, y){ if(g.ph !== 'pick') return; for(let sh=0; sh<3; sh++){ const [sx] = this.shellX(g, sh); if(Math.abs(x - sx) < g.W*.13){ g.pick = sh; g.ph = 'reveal'; g.pt = 0; mgS('lift'); break; } } },
     draw(g){ const by = g.H*.62;
       mx.fillStyle = '#e8c88a'; mx.fillRect(0, by+22, g.W, g.H-by);
       for(let sh=0; sh<3; sh++){ const [x, oy] = this.shellX(g, sh), lift = (g.ph === 'show' || (g.ph === 'reveal' && (sh === g.pick || sh === g.pearl)) || g.ph === 'end') ? 34 : 0;
@@ -4794,39 +4860,111 @@ const MGI = {
         mx.strokeStyle = '#c96b95'; mx.lineWidth = 2.5; for(let k=-3;k<=3;k++){ mx.beginPath(); mx.moveTo(k*4, 18); mx.lineTo(k*12, -32); mx.stroke(); }
         mx.fillStyle = '#e88ab5'; mx.beginPath(); mx.roundRect(-12, 14, 24, 10, 4); mx.fill(); mx.restore(); } }
   },
-  // ---------- PESCA ----------
+  // ---------- PESCARIA (fisgar + cabo de guerra) ----------
   pesca:{
-    init(g){ g.tries = 3; g.caught = 0; g.fish = null; g.wait = .6; g.fx = null; mgInfo('🐟 0 · 🎣 3');
-      const b = $mg.querySelector('.mgb'); b.innerHTML = '<button class="big">🎣 PUXAR!</button>'; b.querySelector('button').onclick = () => this.pull(g); },
-    zone(g){ return {x:g.W/2, w:34, y:g.H*.6}; },
-    newFish(g){ const d = Math.random() < .5 ? 1 : -1; g.fish = {x: d > 0 ? -40 : g.W+40, d, v: 140 + Math.random()*120 + g.caught*30, sp: ['guppy','neon','betta','platy','barbo'][Math.floor(Math.random()*5)]}; },
-    pull(g){ if(!g.fish || g.fx || g.done) return; const z = this.zone(g), mouthX = g.fish.x + g.fish.d*14, ok = Math.abs(mouthX - z.x) < z.w;
-      g.tries--; if(ok){ g.caught++; sfx('coin'); } g.fx = {ok, t:0, fish:g.fish}; g.fish = null; },
-    step(g, dt){
-      if(g.fx){ g.fx.t += dt; if(g.fx.t > .9){ g.fx = null; g.wait = .5; if(g.tries <= 0) mgEnd(g.caught ? `🎣 Pescou ${g.caught}!` : 'Nenhum peixe...', mgCoins(g.caught*40), g.caught === 3 ? 1 : 0); } }
-      else if(!g.fish && !g.done){ g.wait -= dt; if(g.wait <= 0 && g.tries > 0) this.newFish(g); }
-      if(g.fish){ g.fish.x += g.fish.d*g.fish.v*dt; if(g.fish.x < -60 || g.fish.x > g.W+60){ g.tries--; g.fish = null; g.wait = .5; if(g.tries <= 0) mgEnd(g.caught ? `🎣 Pescou ${g.caught}!` : 'Nenhum peixe...', mgCoins(g.caught*40), g.caught === 3 ? 1 : 0); } }
-      mgInfo(`🐟 ${g.caught} · 🎣 ${Math.max(0,g.tries)}`); },
-    draw(g){ const z = this.zone(g);
-      mx.fillStyle = 'rgba(47,191,113,.28)'; mx.fillRect(z.x - z.w, 0, z.w*2, g.H); mx.strokeStyle = '#2fbf71'; mx.lineWidth = 2; mx.strokeRect(z.x - z.w, 0, z.w*2, g.H);
-      const hy = g.fx ? z.y - Math.min(1, g.fx.t*2)*z.y : z.y;
-      mx.strokeStyle = '#e8f6ff'; mx.lineWidth = 1.5; mx.beginPath(); mx.moveTo(z.x, 0); mx.lineTo(z.x, hy); mx.stroke();
-      mx.strokeStyle = '#cfd8dc'; mx.lineWidth = 3; mx.beginPath(); mx.arc(z.x - 6, hy, 6, 0, Math.PI); mx.stroke();
-      const f = g.fish || (g.fx && g.fx.ok ? g.fx.fish : null);
-      if(f){ const fy = g.fx ? hy + 10 : z.y + Math.sin(g.t*6)*4; mx.save(); mx.translate(g.fx ? z.x : f.x, fy); if(g.fx) mx.rotate(-1.2); mx.scale(1.5,1.5); drawFishShape(mx, spById(f.sp), {s:14, dir:f.d, ph:g.t*12, vy:0, t:g.t}); mx.restore(); }
-      if(g.fx){ mx.font = '900 26px system-ui'; mx.textAlign = 'center'; mx.fillStyle = g.fx.ok ? '#7fe6a0' : '#ff8a80'; mx.fillText(g.fx.ok ? 'PEGOU!' : 'ESCAPOU!', g.W/2, g.H*.25); } }
+    REW:[30, 45, 70, 110],
+    init(g){ g.round = 0; g.caught = 0; g.coins = 0; g.hold = false; g.log = [];
+      const b = $mg.querySelector('.mgb'); b.innerHTML = '<button class="big" id="mgfish">🎣 FISGAR!</button>';
+      const bt = b.querySelector('button');
+      const dn = e => { e.preventDefault(); if(g.ph === 'wait' || g.ph === 'bite') this.strike(g); else if(g.ph === 'fight') g.hold = true; };
+      const up = () => { g.hold = false; };
+      bt.addEventListener('pointerdown', dn); ['pointerup','pointerleave','pointercancel'].forEach(ev => bt.addEventListener(ev, up));
+      this.next(g); },
+    tap(g){ if(g.ph === 'wait' || g.ph === 'bite') this.strike(g); else if(g.ph === 'fight') g.hold = true; },
+    btn(t){ const b = document.getElementById('mgfish'); if(b && b.textContent !== t) b.textContent = t; },
+    pickSp(){ const r = Math.random(), rr = r < .6 ? 0 : r < .88 ? 1 : r < .98 ? 2 : 3, l = SP.filter(s => s.r === rr); return l[Math.floor(Math.random()*l.length)]; },
+    next(g){ if(g.round >= 3){ g.ph = 'end'; mgEnd(g.caught ? `🎣 Pescou ${g.caught} de 3!` : 'Nenhum peixe...', mgCoins(g.coinsS||0), g.caught === 3 ? 1 : 0); return; }
+      g.round++; g.sp = this.pickSp(); g.pw = .8 + g.sp.r*.28;
+      g.ph = 'cast'; g.pt = 0; g.nibs = 1 + Math.floor(Math.random()*3); g.nibT = 1.4 + Math.random()*1.5; g.dip = 0; g.win = Math.max(.38, .6 - g.round*.06);
+      g.ten = 0; g.dist = 1; g.run = 0; g.runT = 1 + Math.random(); g.rt = 0; g.ct = 0; g.msg = null; g.fishX = g.W*.2; g.hold = false;
+      this.btn('🎣 FISGAR!'); mgS('cast'); this.info(g); },
+    info(g){ mgInfo(`🐟 ${g.caught} · Rodada ${g.round}/3`); },
+    strike(g){ if(g.ph === 'bite'){ g.ph = 'fight'; g.pt = 0; mgS('hook'); this.btn('✊ SEGURE p/ recolher'); }
+      else if(g.ph === 'wait'){ this.fail(g, 'Cedo demais! Ele se assustou'); } },
+    fail(g, m){ g.ph = 'res'; g.pt = 0; g.msg = {t:m, ok:false}; g.hold = false; this.btn('…'); if(m.includes('Linha')) mgS('snap'); else mgS('lose'); },
+    step(g, dt){ g.pt += dt; const hookY = g.H*.58;
+      if(g.ph === 'cast'){ if(g.pt > .7){ g.ph = 'wait'; g.pt = 0; mgS('plop'); } }
+      else if(g.ph === 'wait'){   // peixe chega perto e belisca
+        g.fishX += (g.W*.5 - 46 - g.fishX)*dt*.8;
+        g.dip = Math.max(0, g.dip - dt*30); g.nibT -= dt;
+        if(g.nibT <= 0){ if(g.nibs > 0){ g.nibs--; g.dip = 5; mgS('nib'); g.nibT = .6 + Math.random()*1.1; }
+          else { g.ph = 'bite'; g.pt = 0; g.dip = 22; mgS('bite'); } } }
+      else if(g.ph === 'bite'){ if(g.pt > g.win) this.fail(g, 'Tarde demais! Ele roubou a isca'); }
+      else if(g.ph === 'fight'){
+        g.runT -= dt; if(g.runT <= 0){ g.run = g.run ? 0 : 1; g.runT = g.run ? .6 + Math.random()*.7*g.pw : .9 + Math.random()*1.4; if(g.run) mgS('whoosh'); }
+        if(g.hold){ g.ten += (.32 + (g.run ? .95 : .1)*g.pw)*dt; g.dist -= (g.run ? .03 : .2/g.pw)*dt; }
+        else { g.ten -= .55*dt; g.dist += (g.run ? .13*g.pw : .015)*dt; }
+        g.ten = Math.max(0, g.ten); g.rt -= dt; g.ct -= dt;
+        if(g.rt <= 0){ if(g.hold){ mgS('reel'); g.rt = .07; } else if(g.run){ mgS('drag'); g.rt = .05; } }
+        if(g.ten > .72 && g.ct <= 0){ mgS('creak', g.ten); g.ct = .28 - g.ten*.12; }
+        if(g.ten >= 1){ this.fail(g, 'Linha estourou! 💥'); }
+        else if(g.dist >= 1.25){ this.fail(g, 'Ele levou a linha toda!'); }
+        else if(g.dist <= 0){ g.ph = 'res'; g.pt = 0; g.caught++; g.coinsS = (g.coinsS||0) + this.REW[g.sp.r]; g.msg = {t:`PEGOU! ${g.sp.nome}`, ok:true}; g.hold = false; mgS('catch'); this.btn('🎉'); this.info(g); } }
+      else if(g.ph === 'res'){ if(g.pt > 1.6) this.next(g); } },
+    draw(g){ const W = g.W, H = g.H, sy = H*.2, ph = g.ph;
+      // céu + superfície
+      const sk = mx.createLinearGradient(0, 0, 0, sy); sk.addColorStop(0, '#9fd8ff'); sk.addColorStop(1, '#d9f1ff'); mx.fillStyle = sk; mx.fillRect(0, 0, W, sy);
+      mx.fillStyle = '#ffffffcc'; [[.18,.35],[.42,.2]].forEach(([a,b]) => { const cx = W*a + Math.sin(g.t*.2)*8, cy = sy*b; mx.beginPath(); mx.arc(cx, cy, 10, 0, 7); mx.arc(cx+12, cy-4, 13, 0, 7); mx.arc(cx+26, cy, 10, 0, 7); mx.fill(); });
+      mx.strokeStyle = '#bfe7ff'; mx.lineWidth = 2; mx.beginPath(); for(let x=0; x<=W; x+=6) mx.lineTo(x, sy + Math.sin(x*.05 + g.t*2)*2); mx.stroke();
+      // vara
+      const bend = ph === 'fight' ? .25 + g.ten*.55 : ph === 'bite' ? .25 : 0;
+      const bx = W*.97, by = sy - 4, tx = W*.58, ty = 12 + bend*45, cxp = W*.78, cyp = 4 - bend*10;
+      mx.lineCap = 'round'; mx.strokeStyle = '#3b2412'; mx.lineWidth = 7; mx.beginPath(); mx.moveTo(bx, by); mx.lineTo(bx - 34, by - 18); mx.stroke();
+      mx.strokeStyle = '#2b2b2b'; mx.lineWidth = 4; mx.beginPath(); mx.moveTo(bx - 34, by - 18); mx.quadraticCurveTo(cxp, cyp, tx, ty); mx.stroke();
+      mx.strokeStyle = '#d7263d'; mx.lineWidth = 2; for(const k of [.35,.6,.85]){ const px = (1-k)*(1-k)*(bx-34) + 2*(1-k)*k*cxp + k*k*tx, py = (1-k)*(1-k)*(by-18) + 2*(1-k)*k*cyp + k*k*ty; mx.beginPath(); mx.arc(px, py, 3, 0, 7); mx.stroke(); }
+      // molinete
+      const rx = bx - 22, ry = by - 2, spin = (ph === 'fight' && g.hold) ? g.t*25 : (ph === 'fight' && g.run && !g.hold) ? -g.t*30 : 0;
+      mx.fillStyle = '#9aa7b0'; mx.beginPath(); mx.arc(rx, ry + 8, 11, 0, 7); mx.fill(); mx.fillStyle = '#5f6b73'; mx.beginPath(); mx.arc(rx, ry + 8, 6, 0, 7); mx.fill();
+      mx.strokeStyle = '#ffcc33'; mx.lineWidth = 3; mx.beginPath(); mx.moveTo(rx, ry + 8); const hx = rx + Math.cos(spin)*13, hy = ry + 8 + Math.sin(spin)*13; mx.lineTo(hx, hy); mx.stroke();
+      mx.fillStyle = '#222'; mx.beginPath(); mx.arc(hx, hy, 3.5, 0, 7); mx.fill();
+      // boia / linha / isca / peixe
+      const fx = W*.5, castK = ph === 'cast' ? Math.min(1, g.pt/.7) : 1;
+      const floatY = sy + (ph === 'wait' || ph === 'bite' ? g.dip + Math.sin(g.t*3)*1.5 : 0) + (ph === 'bite' ? Math.sin(g.t*40)*3 : 0);
+      const hookY = H*.58;
+      if(ph === 'cast'){ const px = tx + (fx - tx)*castK, py = ty + (floatY - ty)*castK - Math.sin(castK*Math.PI)*40;
+        mx.strokeStyle = '#ffffffcc'; mx.lineWidth = 1; mx.beginPath(); mx.moveTo(tx, ty); mx.lineTo(px, py); mx.stroke(); this.bobber(px, py); return; }
+      let fishX, fishY, ang = 0;
+      if(ph === 'fight' || (ph === 'res' && g.msg && g.msg.ok)){
+        const d = ph === 'res' ? -.3 - g.pt*.4 : g.dist; fishX = fx + Math.sin(g.t*(g.run ? 9 : 3))*(g.run ? 40 : 14)*Math.max(0, d); fishY = sy + 18 + Math.max(-60, d)*(H*.75 - sy);
+        ang = -.9 + (g.run ? .5 : 0); if(ph === 'res'){ fishY = sy - g.pt*30; ang = -1.3 + Math.sin(g.t*25)*.3; }
+        mx.strokeStyle = g.ten > .8 ? '#ff6b6b' : '#ffffffcc'; mx.lineWidth = 1 + g.ten; mx.beginPath(); mx.moveTo(tx, ty); mx.lineTo(fishX, fishY - 10); mx.stroke();
+        if(ph === 'res' && g.pt < .6){ mx.strokeStyle = `rgba(255,255,255,${.8 - g.pt})`; mx.lineWidth = 2; mx.beginPath(); mx.ellipse(fx, sy, 20 + g.pt*60, 4 + g.pt*10, 0, 0, 7); mx.stroke(); }
+      } else {
+        mx.strokeStyle = '#ffffffcc'; mx.lineWidth = 1; mx.beginPath(); mx.moveTo(tx, ty); mx.lineTo(fx, floatY); mx.stroke();
+        this.bobber(fx, floatY); if(ph === 'bite'){ mx.font = '900 30px system-ui'; mx.textAlign = 'center'; mx.fillStyle = '#ff3b4f'; mx.fillText('!', fx, floatY - 22 - Math.sin(g.t*20)*3); }
+        mx.strokeStyle = '#ffffff66'; mx.beginPath(); mx.moveTo(fx, floatY + 6); mx.lineTo(fx, hookY); mx.stroke();
+        mx.fillStyle = '#556'; mx.beginPath(); mx.arc(fx, hookY - 30, 3, 0, 7); mx.fill();   // chumbada
+        mx.strokeStyle = '#cfd8dc'; mx.lineWidth = 2.5; mx.beginPath(); mx.moveTo(fx, hookY); mx.lineTo(fx, hookY + 12); mx.arc(fx - 6, hookY + 12, 6, 0, Math.PI); mx.lineTo(fx - 12, hookY + 7); mx.stroke();
+        if(!(g.msg && !g.msg.ok)){ mx.strokeStyle = '#e8758a'; mx.lineWidth = 4; mx.beginPath(); for(let i=0;i<6;i++) mx.lineTo(fx - 4 + Math.sin(g.t*6 + i)*3, hookY + 6 + i*2.6); mx.stroke(); }   // minhoca
+        if(ph === 'wait' || ph === 'bite'){ fishX = g.fishX + (ph === 'bite' ? 30 : g.dip*2) + Math.sin(g.t*2)*4; fishY = hookY + 12 + Math.sin(g.t*1.6)*6; }
+      }
+      if(fishX !== undefined && !(ph === 'res' && !g.msg.ok)){ mx.save(); mx.translate(fishX, fishY); mx.rotate(ang); const s = 1.5*(.9 + g.sp.r*.12); mx.scale(s, s); drawFishShape(mx, g.sp, {s:g.sp.tam, dir:1, ph:g.t*(g.run ? 26 : 10), vy:0, t:g.t, noAura:true}); mx.restore(); }
+      // barra de tensão + distância
+      if(ph === 'fight'){ const bx2 = 14, bh = H*.5, by2 = H*.3, w = 16;
+        mx.fillStyle = '#0008'; mgRR(bx2 - 3, by2 - 3, w + 6, bh + 6, 8); mx.fill();
+        const gr = mx.createLinearGradient(0, by2 + bh, 0, by2); gr.addColorStop(0, '#2fbf71'); gr.addColorStop(.65, '#ffd54f'); gr.addColorStop(1, '#ff3b4f'); mx.fillStyle = gr;
+        const hh = bh*Math.min(1, g.ten); mgRR(bx2, by2 + bh - hh, w, hh, 5); mx.fill();
+        mx.strokeStyle = '#fff'; mx.lineWidth = 1; mx.setLineDash([3,3]); mx.beginPath(); mx.moveTo(bx2 - 3, by2 + bh*.15); mx.lineTo(bx2 + w + 3, by2 + bh*.15); mx.stroke(); mx.setLineDash([]);
+        mx.font = '800 11px system-ui'; mx.textAlign = 'left'; mx.fillStyle = '#fff'; mx.fillText('tensão', bx2 - 3, by2 - 9);
+        const m = Math.max(0, g.dist*12).toFixed(1); mx.textAlign = 'right'; mx.font = '900 15px system-ui'; mx.fillText(`📏 ${m} m`, W - 12, H*.3);
+        if(g.run){ mx.fillStyle = '#ffcc33'; mx.font = '900 14px system-ui'; mx.fillText('🐟 puxando!', W - 12, H*.3 + 20); }
+        if(g.ten > .85){ mx.fillStyle = `rgba(255,59,79,${.15 + .1*Math.sin(g.t*20)})`; mx.fillRect(0, 0, W, H); } }
+      if(ph === 'wait' && g.round === 1 && g.pt < 3){ mx.font = '800 13px system-ui'; mx.textAlign = 'center'; mx.fillStyle = '#fff'; mx.fillText('Espere a boia AFUNDAR de vez…', W/2, H*.74); }
+      if(ph === 'fight' && g.pt < 2.5){ mx.font = '800 13px system-ui'; mx.textAlign = 'center'; mx.fillStyle = '#fff'; mx.fillText('Segure pra recolher · solte quando ele puxar', W/2, H*.74); }
+      if(g.msg && ph === 'res'){ mx.font = '900 24px system-ui'; mx.textAlign = 'center'; mx.fillStyle = g.msg.ok ? '#7fe6a0' : '#ff8a80'; mx.strokeStyle = '#0008'; mx.lineWidth = 4; mx.strokeText(g.msg.t, W/2, H*.45); mx.fillText(g.msg.t, W/2, H*.45); } },
+    bobber(x, y){ mx.fillStyle = '#ff3b4f'; mx.beginPath(); mx.arc(x, y - 3, 6, Math.PI, 0); mx.fill(); mx.fillStyle = '#fff'; mx.beginPath(); mx.arc(x, y - 3, 6, 0, Math.PI); mx.fill(); mx.strokeStyle = '#222'; mx.lineWidth = 1.5; mx.beginPath(); mx.moveTo(x, y - 9); mx.lineTo(x, y - 16); mx.stroke(); }
   },
   // ---------- BOLHAS ----------
   bolhas:{
     init(g){ g.b = []; g.acc = 0; g.time = 20; g.pts = 0; g.pops = []; mgInfo('Pontos: 0 · 20s'); },
-    step(g, dt){ g.time -= dt; g.acc += dt*(2.2 + (20-g.time)*.12);
+    step(g, dt){ g.time -= dt; mgCount(g, g.time); g.acc += dt*(2.2 + (20-g.time)*.12);
       while(g.acc >= 1){ g.acc--; const bad = Math.random() < .28; g.b.push({x: 25 + Math.random()*(g.W-50), y: g.H + 20, r: bad ? 20 : 16 + Math.random()*8, v: 70 + Math.random()*80 + (20-g.time)*4, bad, w:Math.random()*6}); }
       for(const b of g.b) b.y -= b.v*dt; g.b = g.b.filter(b => b.y > -30 && !b.gone);
       g.pops = g.pops.filter(p => (p.t += dt) < .5);
       if(g.time <= 0) mgEnd(`🫧 ${g.pts} bolhas!`, mgCoins(Math.min(40, g.pts)*5), g.pts >= 30 ? 1 : 0);
       else mgInfo(`Pontos: ${g.pts} · ${Math.ceil(g.time)}s`); },
     tap(g, x, y){ for(const b of g.b){ const bx = b.x + Math.sin(g.t*3 + b.w)*10; if(!b.gone && Math.hypot(x-bx, y-b.y) < b.r + 8){ b.gone = true; g.pops.push({x:bx, y:b.y, t:0, bad:b.bad});
-        if(b.bad){ g.time = Math.max(0, g.time - 3); sfx('glug'); } else { g.pts++; sfx('coin'); } return; } } },
+        if(b.bad){ g.time = Math.max(0, g.time - 3); mgS('bad'); } else { g.pts++; mgS('bpop'); } return; } } },
     draw(g){ for(const b of g.b){ const x = b.x + Math.sin(g.t*3 + b.w)*10, gr = mx.createRadialGradient(x - b.r*.35, b.y - b.r*.35, 2, x, b.y, b.r);
         if(b.bad){ gr.addColorStop(0,'#f2c6ff'); gr.addColorStop(1,'#7b2fbf'); } else { gr.addColorStop(0,'#fff6c4'); gr.addColorStop(1,'#f0a500'); }
         mx.fillStyle = gr; mx.globalAlpha = .9; mx.beginPath(); mx.arc(x, b.y, b.r, 0, 7); mx.fill(); mx.globalAlpha = 1;
