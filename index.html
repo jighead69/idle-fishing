@@ -384,7 +384,7 @@ body.tutlock #toast{top:auto!important;bottom:14px!important}
 #fusa{position:fixed;inset:0;z-index:70;display:none}#fusa.show{display:block}#fusa canvas{width:100%;height:100%;display:block}
 #fusa b{position:absolute;left:0;right:0;top:12%;text-align:center;font-size:20px;color:#e8f6ff;text-shadow:0 2px 10px #000}
 .fusbig{background:linear-gradient(135deg,#2a1d5e,#14456e);border:2px solid #ffd54f;border-radius:16px;padding:12px;margin:4px 2px 10px;text-align:center}
-.fusbig .fr{display:flex;align-items:center;justify-content:center;gap:4px;font-size:26px}.fusbig .fr img{width:46px;height:46px;object-fit:contain}.fusbig .fr img.big{width:66px;height:66px}
+.fusbig .fr{display:flex;align-items:center;justify-content:center;gap:4px;font-size:26px}.fusbig .fr img{width:46px;height:46px;object-fit:contain}.fusbig .fr img.fbig{width:70px;height:70px}
 .fusbig .fr i{font-style:normal;color:#ffd54f;font-size:22px;margin:0 6px}.fusbig .fn{font-size:12.5px;margin:6px 0 10px;opacity:.9}
 .fusbig button{border:0;border-radius:12px;padding:12px 22px;font-weight:900;font-size:16px;background:linear-gradient(180deg,#ffd54f,#f0a500);color:#3a2600;animation:thi 1.2s ease-in-out infinite}
 </style>
@@ -2366,10 +2366,10 @@ function ampTip(){
 // ===== fusão automática com animação =====
 function fusBest(){
   let best = null;
-  for(const [k, g] of Object.entries(fusGroups())){ if(g.length < 3) continue; const [id, tr] = k.split(':'), v = spById(id).base*TIERM[+tr]; if(!best || v > best.v) best = {kind:'f', key:k, sp:spById(id), tier:+tr, v}; }
+  for(const [k, g] of Object.entries(fusGroups())){ if(g.length < fusNeed(k.split(':')[0])) continue; const [id, tr] = k.split(':'), v = spById(id).base*TIERM[+tr]; if(!best || v > best.v) best = {kind:'f', n:fusNeed(id), key:k, sp:spById(id), tier:+tr, v}; }
   if(best) return best;
   const sg = {}; S.shrimp.forEach(x => { if(!x.shiny && (x.tier||1) === 1) sg[x.c] = (sg[x.c]||0) + 1; });
-  for(const c in sg) if(sg[c] >= 3) return {kind:'s', key:c, sp:shrById(c), tier:1, v:0};
+  for(const c in sg) if(sg[c] >= 3) return {kind:'s', n:3, key:c, sp:shrById(c), tier:1, v:0};
   return null;
 }
 const $fa = document.createElement('div'); $fa.id = 'fusa'; $fa.innerHTML = '<canvas></canvas><b></b>'; document.body.appendChild($fa);
@@ -2402,7 +2402,7 @@ function fusLoop(now){
   // 3 peixes girando e se aproximando
   if(t < 2.15){
     const R = 110*(1 - Math.pow(sp, 1.6)) + 6, rot = t*(1.5 + sp*7), fade = Math.min(1, t*3);
-    for(let i=0;i<3;i++){ const a = rot + i*2.094, x = cx + Math.cos(a)*R, y = cy + Math.sin(a)*R*.75;
+    const nF = b.n || 3; for(let i=0;i<nF;i++){ const a = rot + i*6.283/nF, x = cx + Math.cos(a)*R, y = cy + Math.sin(a)*R*.75;
       c.save(); c.globalAlpha = fade*(t > 1.9 ? 1 - (t-1.9)/.25 : 1); c.translate(x, y); c.rotate(a + Math.PI/2); c.scale(1.7*(1 - sp*.35), 1.7*(1 - sp*.35));
       if(b.kind === 'f') drawFishShape(c, b.sp, {s:b.sp.tam, dir:1, ph:t*16 + i, vy:0, final:b.tier>=2, big:b.tier===3, t, noAura:true});
       else { c.scale(1.4,1.4); drawShrimpShape(c, b.sp, t*10, 1, false, false, 0); }
@@ -3267,14 +3267,15 @@ function forceBreed(){
   ps.forEach(p => startLove(p[0], p[1]));
   toast(ps.length > 1 ? `${ps.length} casais se relacionando!` : 'Casal se relacionando!');
 }
+const fusNeed = id => (spById(id) && spById(id).r >= 2) ? 2 : 3;   // épico e lendário: só 2 iguais
 function fusGroups(){
   const m = {};
   for(const f of S.fish){ if(f.shiny || f.tier >= 3 || f.dead || f.sick || f.fry) continue; const k = f.sp+':'+f.tier; (m[k] = m[k] || []).push(f); }
   return m;
 }
 function fundir(key){
-  const g = fusGroups()[key]; if(!g || g.length < 3) return;
-  const take = g.slice(0,3), sp = spById(take[0].sp), tier = take[0].tier + 1;
+  const need = fusNeed(key.split(':')[0]), g = fusGroups()[key]; if(!g || g.length < need) return;
+  const take = g.slice(0,need), sp = spById(take[0].sp), tier = take[0].tier + 1;
   S.fish = S.fish.filter(f => !take.includes(f));
   addFish({sp:sp.id, tier}); qc('fuse'); buzz([30,40,60]); save();
   mostrar({sp, shiny:false, tier, bau:false});
@@ -3728,7 +3729,7 @@ function render(){
     h += `<div class="item chi"><img class="chico" src="${chestIcon(2)}" alt=""><div class="t"><b>Baú dos Faxineiros</b><span>Surpresa!</span></div>
       <button data-a="chest3" data-cost="${sp3}">${fmt(sp3)}</button></div>`;
     h += `<div class="small" style="margin:0 4px 6px">Conchas aparecem de vez em quando: toque nelas para ganhar pérolas.</div>`;
-    h += `<div class="small" style="margin:0 4px">Repetidos servem para a fusão: 3 iguais no nível máximo viram a versão final.</div>`;
+    h += `<div class="small" style="margin:0 4px">Repetidos servem para a fusão: 3 iguais (Épicos e Lendários: 2) viram o nível seguinte.</div>`;
   } else if(tab==='qst'){
     h += renderQuests();
   } else if(tab==='up'){
@@ -3768,17 +3769,17 @@ function render(){
     }
   } else if(tab==='fus'){
     const b = fusBest();
-    h += `<div class="small" style="margin:0 4px 8px">Junte 3 peixes iguais do mesmo nível e eles viram 1 do nível seguinte (1 → 2 → 3). Quanto maior o nível, mais a moeda vale. Platina não funde.</div>`;
+    h += `<div class="small" style="margin:0 4px 8px">Junte 3 peixes iguais do mesmo nível (Épicos e Lendários: só 2) e eles viram 1 do nível seguinte (1 → 2 → 3). Quanto maior o nível, mais a moeda vale. Platina não funde.</div>`;
     if(b){
       const nm = b.kind === 'f' ? tierName(b.sp, b.tier) : b.sp.nome, nx = b.kind === 'f' ? tierName(b.sp, b.tier+1) : b.sp.nome + ' nível 2';
       const ic = b.kind === 'f' ? `<img src="${iconURL(b.sp,false,b.tier>1?b.tier:false,true)}">` : '🦐';
-      h += `<div class="fusbig"><div class="fr">${ic}${ic}${ic}<i>➜</i>${b.kind === 'f' ? `<img class="big" src="${iconURL(b.sp,false,b.tier+1,true)}">` : '🦐'}</div><div class="fn">3× ${nm} → <b>${nx}</b></div>
+      h += `<div class="fusbig"><div class="fr">${ic.repeat(b.n||3)}<i>➜</i>${b.kind === 'f' ? `<img class="fbig" src="${iconURL(b.sp,false,b.tier+1,true)}">` : '🦐'}</div><div class="fn">${b.n||3}× ${nm} → <b>${nx}</b></div>
         <button data-a="fuseauto">✨ Fusão disponível!</button></div>`;
-    } else h += `<div class="small" style="margin:14px 4px;text-align:center">Nenhuma fusão disponível ainda.<br>Junte 3 peixes iguais do mesmo nível.</div>`;
-    const near = Object.entries(fusGroups()).filter(([k,g]) => g.length > 0 && g.length < 3).slice(0, 6);
+    } else h += `<div class="small" style="margin:14px 4px;text-align:center">Nenhuma fusão disponível ainda.<br>Junte 3 peixes iguais do mesmo nível (Épicos e Lendários: 2).</div>`;
+    const near = Object.entries(fusGroups()).filter(([k,g]) => g.length > 0 && g.length < fusNeed(k.split(':')[0])).slice(0, 6);
     if(near.length){ h += `<div class="lbx">Quase lá</div>`;
       for(const [k, g] of near){ const [id, tr] = k.split(':'), sp = spById(id);
-        h += `<div class="item"><img class="icon" src="${iconURL(sp,false,+tr>1?+tr:false,true)}"><div class="t"><b>${tierName(sp,+tr)}</b><span>${g.length}/3 iguais</span></div></div>`; } }
+        h += `<div class="item"><img class="icon" src="${iconURL(sp,false,+tr>1?+tr:false,true)}"><div class="t"><b>${tierName(sp,+tr)}</b><span>${g.length}/${fusNeed(id)} iguais</span></div></div>`; } }
   } else {
     let tot = 0;
     for(const sp of SP){
@@ -4830,7 +4831,7 @@ function tabDots(){
   const dot = (t, on) => { const b = document.querySelector(`#tabs button[data-t="${t}"]`); if(b) b.classList.toggle('dot', !!on); };
   dot('up', UP.some(u => S.up[u.id] < u.max && S.coins >= upCost(u)));
   dot('bau', nFish() < cap() && (S.coins >= chestPrice() || S.pearls >= pchestPrice()));
-  const g = fusGroups(); dot('fus', Object.values(g).some(x => x.length >= 3));
+  const g = fusGroups(); dot('fus', Object.entries(g).some(([k,x]) => x.length >= fusNeed(k.split(':')[0])));
 }
 let juT = 0;
 function juiceUI(){
