@@ -2481,6 +2481,7 @@ function stepNetA(dt){
   netTears = netTears.filter(q => q.t < 1.6 && q.y < floorY());
   const A = netA; if(!A) return;
   const v = netPos(A.T); if(!v){ netA = null; return; } A.v = v;
+  if(A.T.kind === 's'){ v.pause = 1; v.up = false; v.cl = 0; v.climb = 0; v.tx = v.x; }   // camarão para de andar/escalar
   A.t += dt; const wt = waterTop(), isF = A.T.kind === 'f';
   let tx = A.hx, ty = A.hy;
   if(A.ph === 'down'){   // rede descendo devagar até o peixe (que treme de medo)
@@ -2507,7 +2508,7 @@ function stepNetA(dt){
   A.pvx += ((T2x - A.px)*30 - A.pvx*5)*dt; A.pvy += ((T2y - A.py)*30 - A.pvy*5)*dt; A.px += A.pvx*dt; A.py += A.pvy*dt;
   if(A.ph !== 'down'){   // peixe dentro do saco, se debatendo
     const bx = A.hx + (A.px - A.hx)*.5, by = A.hy + (A.py - A.hy)*.5;
-    v.x += (bx - v.x)*Math.min(1, dt*20); v.y += (by - v.y)*Math.min(1, dt*20);
+    if(isF){ v.x += (bx - v.x)*Math.min(1, dt*20); v.y += (by - v.y)*Math.min(1, dt*20); } else { v.x = bx; v.y = by + 4; }   // camarão/ampulária: preso no saco
     A.wave += dt; if(isF){ v.ph += dt*(A.ph === 'up' ? 6 : 16); v.vy = Math.sin(A.wave*5)*.6; if(Math.random() < dt*1.5) v.dir *= -1; } else if(A.T.kind === 's'){ v.w += dt*12; if(Math.random() < dt*1.5) v.dir *= -1; } else v.a = -Math.PI/2 + Math.sin(A.wave*3)*.5;
   }
 }
