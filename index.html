@@ -497,7 +497,7 @@ const UP = [
   {id:'ration', ic:'🍽️', nome:'Ração nutritiva',    desc:l=>`Valor da moeda ×${(1+l*.15).toFixed(2)} → ×${(1+(l+1)*.15).toFixed(2)}`, base:90, k:1.42, max:30},
   {id:'tank',   ic:'🏠', nome:'Aquário maior',      desc:l=>`Cabem ${3+l} peixes → ${4+l}`,                base:170, k:1.55, max:20},
   {id:'filter', ic:'⚙️', nome:'Filtragem',     desc:l=>`Nível ${l}/10 · água suja ${filtT(l).toFixed(1)}× → ${filtT(Math.min(10,l+1)).toFixed(1)}× mais devagar`, base:250, k:2.7, max:10},
-  {id:'auto',   ic:'⏱️', nome:'Alimentador automático', desc:l=>l==0?'Solta ração sozinho a cada 11s':`Ração a cada ${autoInt(l).toFixed(1)}s → ${autoInt(l+1).toFixed(1)}s · ${feederN(l)} alimentador(es)` + (l === 10 ? ' · 2º alimentador no próximo!' : ''), base:140, k:1.38, max:20},
+  {id:'auto',   ic:'⏱️', nome:'Alimentador automático', desc:l=>l==0?'Solta 3 bolinhas espalhadas a cada 25s':`A cada ${Math.round(autoInt(l))}s → ${Math.round(autoInt(l+1))}s · ${pelletN(l)} → ${pelletN(l+1)} bolinhas espalhadas · ${feederN(l)} alimentador(es)` + (l === 10 ? ' · 2º alimentador no próximo!' : ''), base:140, k:1.38, max:20},
   {id:'sponge', ic:'🧽', nome:'Esponja',            desc:l=>`Alcance da limpeza ${SPR[l]}px → ${SPR[l+1]}px`, costs:[400, 1200, 6000, 25000, 90000], max:5},
   {id:'hose',   ic:'🚿', nome:'Mangueira de TPA',   desc:l=>`Aspira ${HOSEM[l].toFixed(2)}× → ${HOSEM[l+1].toFixed(2)}× mais rápido`, costs:[300, 1000, 4000, 18000, 70000], max:5},
   {id:'bucket', ic:'🪣', nome:'Balde',              desc:l=>`Joga água ${BUCKM[l].toFixed(2)}× → ${BUCKM[l+1].toFixed(2)}× mais rápido`, costs:[300, 1000, 5000, 20000, 80000], max:5},
@@ -529,10 +529,10 @@ const VIS = {
   collect:[[1,'Rede simples'],[3,'Aro dourado'],[5,'Aro de cristal'],[6,'Aro místico']],
 };
 const rationColor = () => ['#b5651d','#c9772d','#d4902f','#c9a63a','#8fbf3f'][tier(S.up.ration, RT)];
-const autoInt = l => Math.max(4, 11.35 - l*.37);
+const autoInt = l => Math.max(12, 26 - l*.7);   // solta menos vezes (25s no nv1 → 12s no nv20)
 const feederN = l => l ? (l >= 11 ? 2 : 1) : 0;   // 1-10: um alimentador · 11-20: dois
 const feederTier = (l, k) => k === 0 ? (l >= 10 ? 4 : tier(l, [1,4,7,10])) : tier(l - 10, [1,4,7,10]);   // design de cada alimentador
-const pelletN = l => (l >= 11 ? l - 10 : l) >= 6 ? 2 : 1;
+const pelletN = l => 3 + Math.floor(Math.min(20, l)/4);   // muitas bolinhas de uma vez: 3 no nv1 → 8 no nv20
 const pelletTxt = l => String(pelletN(l));
 function feederXs(){ const n = feederN(S.up.auto), avail = W - 175; return Array.from({length:n}, (_,k) => 22 + k*avail*.55); }
 const collectDelay = l => Math.max(1, 8 - l);
@@ -1380,7 +1380,7 @@ function remover(type, ref){
   toast('Removido.'); save(); render();
 }
 function soltarRacao(x,y){
-  if(foods.length >= 40) return;
+  if(foods.length >= 60) return;
   foods.push({x, y, vy:0, age:0}); qc('feed');
 }
 function abrirConcha(q){
@@ -1425,14 +1425,16 @@ function step(dt){
     if(autoT >= autoInt(S.up.auto)){
       autoT = 0;
       const xs = feederXs(), n = pelletN(S.up.auto), w = 40;
-      if(S.fish.length && foods.length < 6*xs.length){ for(const fx0 of xs) for(let k=0;k<n;k++){ const n0 = foods.length; soltarRacao(fx0 + w/2 + (Math.random()-.5)*6, 44 + Math.random()*4); const fd = foods[foods.length-1]; if(foods.length > n0 && fd){ fd.vx = (Math.random()-.5)*120 + (k-(n-1)/2)*26; fd.vy = -10 - Math.random()*20; } } feederT = .5; }
+      if(S.fish.length && foods.length < (n+4)*xs.length){ xs.forEach((fx0, j) => { const a = W*j/xs.length, b = W*(j+1)/xs.length;   // espalha pelo aquário todo (cada alimentador cobre sua parte)
+        for(let k=0;k<n;k++){ const n0 = foods.length, x0 = fx0 + w/2 + (Math.random()-.5)*6; soltarRacao(x0, 44 + Math.random()*4); const fd = foods[foods.length-1];
+          if(foods.length > n0 && fd){ const tx = a + 14 + (b - a - 28)*((k + .5)/n) + (Math.random()-.5)*(b-a)/n*.6; fd.vx = (tx - x0)*2.4; fd.vy = -10 - Math.random()*20; fd.vmax = 30 + ((k*7 + j*3) % n)/n*90 + Math.random()*15; } } }); feederT = .5; }
     }
   }
   for(const fd of foods){
     fd.age += dt;
     const fl = floorY()-4;
     if(fd.vx){ fd.x = Math.max(10, Math.min(W-10, fd.x + fd.vx*dt)); fd.vx *= Math.max(0, 1 - 2.4*dt); if(Math.abs(fd.vx) < 1) fd.vx = 0; }   // espalha ao cair
-    if(fd.y < fl){ fd.vy = Math.min(fd.vy + 120*dt, 55); fd.y = Math.min(fl, fd.y + fd.vy*dt); }
+    if(fd.y < fl){ fd.vy = Math.min(fd.vy + 120*dt, fd.vmax || 55); fd.y = Math.min(fl, fd.y + fd.vy*dt); }
   }
   foods = foods.filter(f => !f.gone);
 
