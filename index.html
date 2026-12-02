@@ -4657,9 +4657,9 @@ function drawGuide(){
 // ============ MINIJOGOS (eventos a cada 5 min, com convite) ============
 const MG = [
   {id:'roleta',  ic:'🎡', n:'Roleta do peixe',      d:'Toque em PARAR e veja o prêmio!'},
-  {id:'memoria', ic:'🃏', n:'Memória de peixes',    d:'Ache os 6 pares antes do tempo acabar'},
+  {id:'memoria', ic:'🃏', n:'Memória de peixes',    d:'Cada par vale mais. Errou, acabou!'},
   {id:'conchas', ic:'🐚', n:'Jogo das conchas',     d:'Siga a concha com a pérola!'},
-  {id:'pesca',   ic:'🎣', n:'Pescaria',             d:'Fisgue na hora certa e recolha sem estourar a linha'},
+  {id:'pesca',   ic:'🎣', n:'Pescaria',             d:'Uma chance: fisgue na hora e recolha sem estourar a linha'},
   {id:'bolhas',  ic:'🫧', n:'Estoura-bolhas',       d:'Estoure as douradas, evite as roxas (20 s)'},
 ];
 const MG_EVERY = 300, MG_WAIT = 60;
@@ -4802,35 +4802,39 @@ const MGI = {
   memoria:{
     init(g){ const pool = SP.slice().sort(() => Math.random() - .5).slice(0, 6), deck = pool.concat(pool).sort(() => Math.random() - .5);
       g.cols = 4; g.rows = 3; g.cards = deck.map((sp, i) => ({sp, i, f:1, up:true, ok:false, pop:0}));
-      g.time = 32; g.ph = 'peek'; g.pt = 0; g.open = []; g.pairs = 0; g.lock = 0; g.fx = []; mgInfo('Memorize! 👀'); },
+      g.time = 32; g.ph = 'peek'; g.pt = 0; g.open = []; g.pairs = 0; g.secs = 0; g.lock = 0; g.fx = []; mgInfo('Memorize! 👀'); },
     rect(g, i){ const pad = 10, top = 14, cw = (g.W - pad*(g.cols+1))/g.cols, ch = Math.min(cw*1.25, (g.H - top - 30 - pad*(g.rows-1))/g.rows), c = i % g.cols, r = Math.floor(i/g.cols);
       const totW = cw*g.cols + pad*(g.cols-1), x0 = (g.W - totW)/2; return [x0 + c*(cw+pad), top + r*(ch+pad), cw, ch]; },
     step(g, dt){ g.pt += dt;
       for(const c of g.cards){ const tg = c.up ? 1 : 0; c.f += Math.sign(tg - c.f)*Math.min(Math.abs(tg - c.f), dt*6); c.pop = Math.max(0, c.pop - dt*2); }
-      g.fx = g.fx.filter(f => (f.t += dt) < .8);
+      g.fx = g.fx.filter(f => (f.t += dt) < (f.v ? 1.2 : .8));
       if(g.ph === 'peek'){ if(g.pt > 2){ g.ph = 'play'; g.cards.forEach(c => c.up = false); mgS('flip'); } return; }
+      if(g.ph === 'miss'){ if(g.pt > 1.1){ g.ph = 'end'; mgEnd(g.pairs ? `Errou! Ficou com ${g.pairs} par${g.pairs>1?'es':''}` : 'Errou de primeira!', mgCoins(g.secs), 0); } return; }
       if(g.ph !== 'play') return;
       g.time -= dt; mgCount(g, g.time);
       if(g.lock > 0){ g.lock -= dt; if(g.lock <= 0){ const [a, b] = g.open;
-        if(a.sp === b.sp){ a.ok = b.ok = true; a.pop = b.pop = 1; g.pairs++; mgS('match'); g.fx.push({c:a, t:0}, {c:b, t:0}); }
-        else { a.up = b.up = false; mgS('nomatch'); }
+        if(a.sp === b.sp){ a.ok = b.ok = true; a.pop = b.pop = 1; g.pairs++; g.secs += 8*g.pairs; mgS('match'); g.fx.push({c:a, t:0}, {c:b, t:0}, {c:a, t:0, v:mgCoins(8*g.pairs)}); }
+        else { g.miss = [a, b]; mgS('nomatch'); g.ph = 'miss'; g.pt = 0; }
         g.open = []; } }
-      if(g.pairs === 6){ g.ph = 'end'; const left = Math.max(0, g.time); mgEnd('🃏 Todos os pares!', mgCoins(6*12 + 60), left >= 8 ? 1 : 0); }
-      else if(g.time <= 0){ g.ph = 'end'; mgEnd(g.pairs ? `${g.pairs} par${g.pairs>1?'es':''} encontrado${g.pairs>1?'s':''}` : 'O tempo acabou!', mgCoins(g.pairs*12), 0); }
-      else mgInfo(`Pares: ${g.pairs}/6 · ${Math.ceil(g.time)}s`); },
+      const tot = () => g.pairs ? `${g.pairs} par${g.pairs>1?'es':''}` : 'nenhum par';
+      if(g.ph === 'play' && g.pairs === 6){ g.ph = 'end'; mgEnd('🃏 Todos os pares!', mgCoins(g.secs + 30), 1); }
+      else if(g.ph === 'play' && g.time <= 0){ g.ph = 'end'; mgEnd(`⏰ Tempo esgotado · ${tot()}`, mgCoins(g.secs), 0); }
+      else if(g.ph === 'play') mgInfo(`Pares: ${g.pairs}/6 · ${Math.ceil(g.time)}s`); },
     tap(g, x, y){ if(g.ph !== 'play' || g.lock > 0) return;
       for(const c of g.cards){ const [cx, cy, cw, ch] = this.rect(g, c.i); if(x > cx && x < cx+cw && y > cy && y < cy+ch){
         if(c.up || c.ok) return; c.up = true; g.open.push(c); mgS('flip'); if(g.open.length === 2) g.lock = .55; return; } } },
     draw(g){ for(const c of g.cards){ const [x, y, w, h] = this.rect(g, c.i), sx = Math.abs(Math.cos(c.f*Math.PI)) || .02, face = c.f > .5, sc = 1 + c.pop*.12;
-        mx.save(); mx.translate(x + w/2, y + h/2); mx.scale(sx*sc, sc);
+        const bad = g.ph === 'miss' && g.miss && g.miss.includes(c);
+        mx.save(); mx.translate(x + w/2 + (bad ? Math.sin(g.t*50)*4 : 0), y + h/2); mx.scale(sx*sc, sc);
         mx.fillStyle = '#0006'; mgRR(-w/2+2, -h/2+4, w, h, 10); mx.fill();
-        if(face){ mx.fillStyle = c.ok ? '#fff6d6' : '#eaf6ff'; mgRR(-w/2, -h/2, w, h, 10); mx.fill(); mx.strokeStyle = c.ok ? '#ffd54f' : '#9fd3ff'; mx.lineWidth = 3; mx.stroke();
+        if(face){ mx.fillStyle = c.ok ? '#fff6d6' : '#eaf6ff'; mgRR(-w/2, -h/2, w, h, 10); mx.fill(); mx.strokeStyle = c.ok ? '#ffd54f' : '#9fd3ff'; mx.lineWidth = 3; mx.stroke(); if(bad){ mx.strokeStyle = '#ff3b4f'; mx.lineWidth = 5; mx.stroke(); }
           const s = Math.min(w*.8, h)/(c.sp.tam*4.6); mx.save(); mx.scale(s, s); drawFishShape(mx, c.sp, {s:c.sp.tam, dir:1, ph:g.t*8 + c.i, vy:0, t:g.t, noAura:true}); mx.restore(); }
         else { const gr = mx.createLinearGradient(0, -h/2, 0, h/2); gr.addColorStop(0, '#3a8fd6'); gr.addColorStop(1, '#1e5a9e'); mx.fillStyle = gr; mgRR(-w/2, -h/2, w, h, 10); mx.fill();
           mx.strokeStyle = '#ffffff55'; mx.lineWidth = 2; mx.stroke(); mx.strokeStyle = '#ffffff22'; mgRR(-w/2+6, -h/2+6, w-12, h-12, 7); mx.stroke();
           mx.font = `${Math.round(w*.38)}px system-ui`; mx.textAlign = 'center'; mx.textBaseline = 'middle'; mx.fillText('🐚', 0, 2); }
         mx.restore(); }
-      for(const f of g.fx){ const [x, y, w, h] = this.rect(g, f.c.i); mx.globalAlpha = 1 - f.t/.8; for(let i=0;i<7;i++){ const a = i*.9 + f.t; star(mx, x + w/2 + Math.cos(a)*f.t*70, y + h/2 + Math.sin(a)*f.t*70, 5, '#ffe27a', 1); } mx.globalAlpha = 1; } }
+      for(const f of g.fx){ const [x, y, w, h] = this.rect(g, f.c.i); mx.globalAlpha = 1 - f.t/.8;
+        if(f.v){ mx.font = '900 18px system-ui'; mx.textAlign = 'center'; mx.fillStyle = '#ffe27a'; mx.strokeStyle = '#0009'; mx.lineWidth = 4; const tx = `+${fmt(f.v)} 🪙`; const ty = y + h*.45 - f.t*40; mx.strokeText(tx, x + w + 4, ty); mx.fillText(tx, x + w + 4, ty); mx.globalAlpha = 1; continue; } for(let i=0;i<7;i++){ const a = i*.9 + f.t; star(mx, x + w/2 + Math.cos(a)*f.t*70, y + h/2 + Math.sin(a)*f.t*70, 5, '#ffe27a', 1); } mx.globalAlpha = 1; } }
   },
   // ---------- CONCHAS ----------
   conchas:{
@@ -4862,7 +4866,7 @@ const MGI = {
   },
   // ---------- PESCARIA (fisgar + cabo de guerra) ----------
   pesca:{
-    REW:[30, 45, 70, 110],
+    REW:[60, 90, 140, 220],
     init(g){ g.round = 0; g.caught = 0; g.coins = 0; g.hold = false; g.log = [];
       const b = $mg.querySelector('.mgb'); b.innerHTML = '<button class="big" id="mgfish">🎣 FISGAR!</button>';
       const bt = b.querySelector('button');
@@ -4873,12 +4877,12 @@ const MGI = {
     tap(g){ if(g.ph === 'wait' || g.ph === 'bite') this.strike(g); else if(g.ph === 'fight') g.hold = true; },
     btn(t){ const b = document.getElementById('mgfish'); if(b && b.textContent !== t) b.textContent = t; },
     pickSp(){ const r = Math.random(), rr = r < .6 ? 0 : r < .88 ? 1 : r < .98 ? 2 : 3, l = SP.filter(s => s.r === rr); return l[Math.floor(Math.random()*l.length)]; },
-    next(g){ if(g.round >= 3){ g.ph = 'end'; mgEnd(g.caught ? `🎣 Pescou ${g.caught} de 3!` : 'Nenhum peixe...', mgCoins(g.coinsS||0), g.caught === 3 ? 1 : 0); return; }
+    next(g){ if(g.round >= 1){ g.ph = 'end'; mgEnd(g.caught ? `🎣 Pescou: ${g.sp.nome}!` : (g.msg ? g.msg.t : 'Escapou...'), mgCoins(g.coinsS||0), g.caught && g.sp.r >= 2 ? 1 : 0); return; }
       g.round++; g.sp = this.pickSp(); g.pw = .8 + g.sp.r*.28;
-      g.ph = 'cast'; g.pt = 0; g.nibs = 1 + Math.floor(Math.random()*3); g.nibT = 1.4 + Math.random()*1.5; g.dip = 0; g.win = Math.max(.38, .6 - g.round*.06);
+      g.ph = 'cast'; g.pt = 0; g.nibs = 1 + Math.floor(Math.random()*3); g.nibT = 1.4 + Math.random()*1.5; g.dip = 0; g.win = .5;
       g.ten = 0; g.dist = 1; g.run = 0; g.runT = 1 + Math.random(); g.rt = 0; g.ct = 0; g.msg = null; g.fishX = g.W*.2; g.hold = false;
       this.btn('🎣 FISGAR!'); mgS('cast'); this.info(g); },
-    info(g){ mgInfo(`🐟 ${g.caught} · Rodada ${g.round}/3`); },
+    info(g){ mgInfo(g.caught ? '🐟 Pegou!' : '🎣 1 chance'); },
     strike(g){ if(g.ph === 'bite'){ g.ph = 'fight'; g.pt = 0; mgS('hook'); this.btn('✊ SEGURE p/ recolher'); }
       else if(g.ph === 'wait'){ this.fail(g, 'Cedo demais! Ele se assustou'); } },
     fail(g, m){ g.ph = 'res'; g.pt = 0; g.msg = {t:m, ok:false}; g.hold = false; this.btn('…'); if(m.includes('Linha')) mgS('snap'); else mgS('lose'); },
