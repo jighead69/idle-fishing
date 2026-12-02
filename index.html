@@ -2241,6 +2241,32 @@ function drawAmpShape(c, sp, w, k){   // k = idade 0..1 · desenhada de lado, ol
   c.globalAlpha = 1; c.fillStyle = 'rgba(255,255,255,.4)'; c.beginPath(); c.ellipse(-4,-12,3.2,1.2,-.4,0,7); c.fill();
   c.restore();
 }
+function drawAmpGlass(c, sp, w, k){   // vista pelo vidro: barriga (pé) grudada no vidro, concha atrás · olhando para +x
+  const S1 = sp.sh, T = time || 0, B = sp.body;
+  c.save();
+  // concha atrás do pé (aparece em volta dele)
+  const g = c.createRadialGradient(-5,-2,1,-3,0,12); g.addColorStop(0, S1[0]); g.addColorStop(1, S1[1]);
+  c.fillStyle = g; c.beginPath(); c.arc(-3, 0, 11, 0, 7); c.fill();
+  c.strokeStyle = S1[2]; c.globalAlpha = .5; c.lineWidth = .9; c.beginPath();
+  for(let a=0; a<13; a+=.25){ const r = 10.4*Math.exp(-a*.16); c.lineTo(-3 + Math.cos(a)*r, Math.sin(a)*r); } c.stroke(); c.globalAlpha = 1;
+  // pé: oval translúcido colado no vidro, com as ondas do músculo andando
+  c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.ellipse(2.5, .8, 12, 6.8, 0, 0, 7); c.fill();
+  const fg = c.createRadialGradient(2, 0, 1, 2, 0, 12); fg.addColorStop(0, shade(B, .12)); fg.addColorStop(1, shade(B, -.12));
+  c.fillStyle = fg; c.globalAlpha = .93; c.beginPath(); c.ellipse(2, 0, 12, 6.3, 0, 0, 7); c.fill(); c.globalAlpha = 1;
+  c.save(); c.beginPath(); c.ellipse(2, 0, 11.4, 5.8, 0, 0, 7); c.clip();
+  c.strokeStyle = shade(B, -.22); c.lineWidth = 1.1; c.globalAlpha = .45;
+  for(let q=0;q<5;q++){ const x = -10 + ((q*5 + w*6) % 25); c.beginPath(); c.moveTo(x, -6); c.quadraticCurveTo(x+2.2, 0, x, 6); c.stroke(); }
+  c.restore(); c.globalAlpha = 1;
+  // cabeça: focinho com a boquinha raspando e os tentáculos
+  c.fillStyle = shade(B, -.05); c.beginPath(); c.ellipse(13, 0, 3.6, 4.2, 0, 0, 7); c.fill();
+  const mo = .6 + .4*Math.sin(T*6 + w);
+  c.strokeStyle = shade(B, -.4); c.lineWidth = .9; c.beginPath(); c.moveTo(14.6, -1.6*mo); c.lineTo(13.4, 0); c.lineTo(14.6, 1.6*mo); c.stroke();
+  c.strokeStyle = shade(B, -.15); c.lineWidth = 1.1; c.lineCap = 'round'; const sw = Math.sin(T*1.5 + w)*1.4;
+  c.beginPath(); c.moveTo(13, -3.4); c.quadraticCurveTo(18, -7 + sw, 24, -8 + sw); c.moveTo(13, 3.4); c.quadraticCurveTo(18, 7 - sw, 24, 8 - sw); c.stroke();
+  c.lineWidth = .8; c.beginPath(); c.moveTo(15.5, -1.5); c.lineTo(18.5, -2.6 + sw*.3); c.moveTo(15.5, 1.5); c.lineTo(18.5, 2.6 - sw*.3); c.stroke();
+  c.fillStyle = '#1a1a1a'; c.beginPath(); c.arc(12.2, -4.1, .8, 0, 7); c.arc(12.2, 4.1, .8, 0, 7); c.fill();
+  c.restore();
+}
 function stepAmp(dt){
   const L = S.amp || [];
   while(amps.length < L.length) amps.push({x:20 + Math.random()*(W-40), y:floorY()-12, a:-Math.PI/2, tx:null, ty:null, t:0, e:0, w:Math.random()*6});
@@ -2264,7 +2290,7 @@ function stepAmp(dt){
 }
 function drawAmp(){
   (S.amp||[]).forEach((m, i) => { const q = amps[i]; if(!q) return; const k = ampAge(m), sc = .45 + .6*k;
-    ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.a); ctx.scale(sc, sc); drawAmpShape(ctx, ampById(m.c), q.w, k); ctx.restore(); });
+    ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.a); ctx.scale(sc, sc); drawAmpGlass(ctx, ampById(m.c), q.w, k); ctx.restore(); });
 }
 function ampTip(){
   if(S.ampTip) return; S.ampTip = 1; save();
