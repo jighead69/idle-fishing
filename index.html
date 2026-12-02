@@ -355,6 +355,17 @@ body.tutlock #panel button:not(.tuthi),body.tutlock #top button:not(.tuthi),body
 #devpw .tipb span{font-size:12.5px;line-height:1.45;opacity:.9;margin:8px 0 4px}#devpw .tipb em{font-style:normal;color:#ffe27a;font-weight:800}
 #devpw .tipb ul{margin:4px 0 6px;padding-left:18px;font-size:12.5px;line-height:1.55}#devpw .tipb li b{display:inline;font-size:inherit;color:#8fd3ff}
 .hipulse{animation:thi 1.1s ease-in-out infinite!important;box-shadow:0 0 0 3px #ffe27a!important}
+#tut{bottom:auto!important;top:8px!important}
+body.tutlock #toast{top:auto!important;bottom:14px!important}
+#place{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:8;display:none;width:min(90%,330px);background:linear-gradient(180deg,#2e7d32ee,#1b5e20ee);border:2px solid #b9f6ca;border-radius:14px;padding:8px 12px;box-shadow:0 4px 16px #0008;animation:tpop .35s ease-out}
+#place.show{display:block}#place b{display:block;font-size:14px;padding-right:74px}#place span{display:block;font-size:12px;opacity:.85;padding-right:74px}
+#place button{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;border-radius:10px;background:#ffffff26;color:#fff;font-weight:800;font-size:12px;padding:7px 10px}
+/* letras de aviso um pouco maiores no celular */
+#toast{font-size:13.5px!important}
+#hint{font-size:12px!important}
+#guide,#tut{font-size:11.5px!important}#guide b,#tut b{font-size:13.5px!important}#guide .tn,#tut .tn{font-size:9.5px!important}#guide button,#tut button{font-size:10.5px!important}
+#pop:not(.sm) .pt{font-size:15.5px!important}#pop:not(.sm) .pd{font-size:12.5px!important}#pop.sm .pt{font-size:14.5px!important}#pop.sm .pd{font-size:12px!important}
+#evchip div{font-size:10.5px!important}
 </style>
 </head>
 <body>
@@ -1212,7 +1223,7 @@ function tapFeed(x,y){
 cv.addEventListener('pointerdown', e => {
   e.preventDefault();
   if(document.body.classList.contains('photo')) return;
-  if(drag && drag.carry){ const q = toCanvas(e); colocar(drag.type, drag.id, q.x, q.y); drag = null; down = null; return; }
+  if(drag && drag.carry){ const q = toCanvas(e); colocar(drag.type, drag.id, q.x, q.y); drag = null; down = null; placeUI(); return; }
   const p = toCanvas(e), x = p.x, y = p.y;
   ptr = {x,y}; ptrType = e.pointerType || 'mouse';
   if(discard){ netGeom(); if(hn.fish.length && !hn.held && (Math.hypot(x-hn.bx,y-hn.by) < NR+18 || Math.hypot(x-hn.cx,y-hn.cy) < NR+14)){ releaseNet(); return; } hn.held = true; hn.gx = x; hn.gy = y; hn.vx = 0; hn.vy = 0; return; }
@@ -1247,8 +1258,7 @@ function endDrag(e){
     const p = toCanvas(e);
     if(drag.kind==='new'){
       if(p.inside) colocar(drag.type, drag.id, p.x, p.y);
-      else if(Math.hypot(p.x-drag.sx, p.y-drag.sy) < 14){ drag.carry = true; drag.inside = false; return; }
-      else toast('Segure o botão e arraste até dentro do aquário.');
+      else { drag.carry = true; drag.inside = false; placeUI(); return; }   // tocou no botão: agora toca no aquário
     } else if(p.inside){
       drag.ref.nx = clamp(p.x,10,W-10)/W; drag.ref.ny = plantY(p.y)/H; save();
       if(drag.type === 'orn') selectOrn(drag.ref);
@@ -1580,6 +1590,15 @@ function drawCoin(c){
 }
 
 let drag = null, down = null, editMode = false, selOrn = null;
+const $place = document.createElement('div'); $place.id = 'place';
+document.getElementById('stage').appendChild($place);
+function placeUI(){   // faixa "toque no aquário onde quer colocar"
+  const on = !!(drag && drag.carry);
+  $place.classList.toggle('show', on);
+  if(on){ const nm = drag.type === 'plant' ? plantById(drag.id).nome : ornById(drag.id).nome;
+    $place.innerHTML = `<b>${drag.type === 'plant' ? '🌱' : '🪨'} Toque no aquário onde quer ${drag.type === 'plant' ? 'plantar' : 'colocar'}</b><span>${nm} · na areia brilhando</span><button>Cancelar</button>`;
+    $place.querySelector('button').onclick = ev => { ev.stopPropagation(); drag = null; placeUI(); }; }
+}
 // barra de tamanho do enfeite selecionado (modo edição)
 const $sizer = document.createElement('div'); $sizer.id = 'sizer';
 $sizer.innerHTML = '<span>📏 Tamanho</span><input type="range" min="60" max="160" step="5"><b>100%</b><button aria-label="Fechar">✓</button>';
@@ -2016,6 +2035,16 @@ function drawWorld(){
     for(const it of worldObjs()){ const b = objBox(it); ctx.strokeRect(b.x-b.w/2-4, b.y-b.h-4, b.w+8, b.h+16);
       if(it.k==='p'){ const pc = Math.round((plantGrowth(it.o)-.1)/.9*100); ctx.fillStyle='#ffe27a'; ctx.fillText(pc>=100 ? 'adulta' : pc+'%', b.x, b.y-b.h-8); } }
     ctx.restore();
+  }
+  if(drag && drag.carry && !drag.inside){   // modo tocar-para-colocar: areia piscando e item flutuando
+    const a = .45 + .25*Math.sin(time*5), fy = floorY();
+    const g = ctx.createLinearGradient(0, fy-30, 0, H); g.addColorStop(0,'rgba(255,226,122,0)'); g.addColorStop(.4,`rgba(255,226,122,${a})`); g.addColorStop(1,`rgba(255,226,122,${a*.6})`);
+    ctx.fillStyle = g; ctx.fillRect(0, fy-30, W, H-fy+30);
+    const px = ptr && ptrType === 'mouse' ? clamp(ptr.x,10,W-10) : W/2 + Math.sin(time*1.4)*W*.25, py = plantY(fy);
+    ctx.save(); ctx.translate(px, py - 6 + Math.sin(time*4)*4); ctx.globalAlpha = .6;
+    if(drag.type==='orn') drawOrn(ctx, drag.id, 7, 1); else drawPlant(ctx, drag.id, .5, time, 2, PLANT_GEO[drag.id].hf*H, true);
+    ctx.restore();
+    ctx.font = '26px system-ui'; ctx.textAlign = 'center'; ctx.fillText('👆', px + 12, py + 22 + Math.sin(time*6)*4);
   }
   if(drag && drag.inside){
     const dy = plantY(drag.y), dx = clamp(drag.x,10,W-10);
@@ -2738,7 +2767,7 @@ function drawShell(q){
 }
 function draw(){
   drawBG();
-  drawParts(); drawTankFx(); drawSchool(); drawFilter(); drawFeeder(); drawShrimp(); drawWorld(); drawPoops(); drawBubbles(); drawTools();
+  drawParts(); drawTankFx(); drawSchool(); drawEvents(); drawFilter(); drawFeeder(); drawShrimp(); drawWorld(); drawPoops(); drawBubbles(); drawTools();
   for(const fd of foods){
     const rc = rationColor(), rs = 3.2 + Math.min(S.up.ration,16)*.04;
     ctx.fillStyle=rc; ctx.beginPath(); ctx.arc(fd.x,fd.y,rs,0,7); ctx.fill();
@@ -3496,7 +3525,7 @@ window.addEventListener('pointerdown', e => {
   if(!t.closest('#tools') && typeof toolsOpen === 'function') toolsOpen(false);
   if(t.closest('#tools') || t.id === 'c' || t.closest('#ov')) return;
   if(sponge || tpa.ph !== 'idle' || discard || tool2) setTool(null);
-  if(drag && drag.carry && !t.closest('.dragbtn')) drag = null;
+  if(drag && drag.carry && !t.closest('.dragbtn') && !t.closest('#place')){ drag = null; placeUI(); }
 }, true);
 document.getElementById('spbtn').addEventListener('click', () => { setTool('sponge'); toast(sponge ? 'Esponja ligada' : 'Esponja desligada'); });
 document.getElementById('sipbtn').addEventListener('click', () => { setTool('hose'); if(tpa.ph==='hose' && !S.gd) toast('Mangueira: segure para aspirar. Até a linha = TPA de 50%; esvaziar tudo e encher = água 100% limpa.'); });
@@ -3533,8 +3562,9 @@ function fltPanel(){
   return h;
 }
 const EVINFO = {
-  mare:{ic:'🌊', n:'Maré de ração', o:'Um período em que todas as moedas que os peixes soltam valem mais.', ctl:[['mult','Multiplicador de moedas',1.1,10,.1,v=>'×'+(+v).toFixed(1)],['dur','Duração',10,300,5,v=>v+'s']]},
+  mare:{ic:'🌊', n:'Maré de ração', o:'Um período em que todas as moedas que os peixes soltam valem mais.', ctl:[['mult','Multiplicador de moedas',1.1,10,.1,v=>'×'+(+v).toFixed(1)],['dur','Duração',10,60,5,v=>v+'s']]},
   cardume:{ic:'🐠', n:'Cardume dourado', o:'Um cardume dourado cruza o aquário e solta moedas que você precisa tocar para pegar.', ctl:[['n','Moedas soltas',1,40,1,v=>v],['val','Valor de cada moeda (× renda por segundo)',5,200,5,v=>'×'+v],['dur','Tempo do cardume na tela',4,20,.5,v=>v+'s']]},
+  chuva:{ic:'🪙', n:'Chuva de moedas', o:'Moedas caem do céu pela água; toque para pegar antes que se percam.', ctl:[['dur','Duração',5,60,5,v=>v+'s'],['rate','Moedas por segundo',1,10,.5,v=>v],['val','Valor de cada moeda (× renda por segundo)',1,30,1,v=>'×'+v]]},
   conchas:{ic:'🐚', n:'Chuva de conchas', o:'Conchas caem no fundo; cada uma dá 1 pérola ao ser tocada.', ctl:[['n','Quantidade de conchas',1,12,1,v=>v]]},
 };
 function evPanel(){
@@ -3542,7 +3572,7 @@ function evPanel(){
   let h = `<div class="small" style="margin:2px 0 8px;opacity:.75">Eventos aleatórios: surgem sozinhos de tempos em tempos (sorteando entre os ligados). Aqui você controla quando, quanto e o que cada um faz.</div>`;
   h += `<div class="row"><b>Frequência geral</b><span id="ev_freq">${E.freq === 0 ? 'desligado' : '×'+E.freq.toFixed(1)}</span><input type="range" data-ev="freq" min="0" max="10" step=".1" value="${E.freq}"></div>`;
   h += `<div class="small" style="margin:-2px 0 6px;opacity:.7">Intervalo médio ≈ ${E.freq > 0 ? Math.round(660/E.freq/60*10)/10 + ' min' : '—'} · próximo em ${S.evT === undefined ? '—' : Math.max(0,Math.round(S.evT/Math.max(E.freq,.01)))+'s'}</div>`;
-  for(const id of ['mare','cardume','conchas']){
+  for(const id of ['mare','cardume','chuva','conchas']){
     const I = EVINFO[id], C = E[id];
     h += `<h4>${I.ic} ${I.n}</h4><div class="small" style="margin-bottom:4px"><b>O que é:</b> ${I.o}<br><b>Agora faz:</b> ${evDesc(id)}</div>`;
     h += `<button class="rst" data-evon="${id}" style="background:${C.on?'#2e9b57':'#7a2f2f'}">${C.on?'🟢 LIGADO':'⚫ DESLIGADO'} (toque para alternar)</button>`;
@@ -3874,9 +3904,10 @@ const presMult = () => 1 + .15*(S.pres||0);
 const PRES_MIN = 15000000;
 const presGain = () => Math.floor(Math.sqrt((S.life||0)/PRES_MIN));
 const evMult = () => EV.mare ? DBG.ev.mare.mult : 1;
-const EV = {mare:0, school:null};
-const EVD = {freq:1, mare:{on:1, mult:2, dur:60}, cardume:{on:1, n:10, val:25, dur:9.5}, conchas:{on:1, n:3}};
-DBG.ev = Object.assign({}, EVD, DBG.ev||{}); for(const k of ['mare','cardume','conchas']) DBG.ev[k] = Object.assign({}, EVD[k], DBG.ev[k]||{});
+const EV = {mare:0, school:null, rain:null, flash:0};
+if(DBG.ev && DBG.ev.mare && DBG.ev.mare.dur > 60) DBG.ev.mare.dur = 45;   // eventos no máximo 60 s
+const EVD = {freq:1, mare:{on:1, mult:2, dur:45}, cardume:{on:1, n:14, val:25, dur:10}, conchas:{on:1, n:3}, chuva:{on:1, dur:25, rate:3.5, val:6}};
+DBG.ev = Object.assign({}, EVD, DBG.ev||{}); for(const k of ['mare','cardume','conchas','chuva']) DBG.ev[k] = Object.assign({}, EVD[k], DBG.ev[k]||{});
 
 // ---- relatório offline ----
 const $offm = document.getElementById('offm'), $offbox = document.getElementById('offbox');
@@ -3988,8 +4019,9 @@ const fmtMS = sec => { sec = Math.max(0, Math.round(sec)); return Math.floor(sec
 function evChipUpdate(){
   let h = '';
   if(EV.mare > 0) h += `<div class="act">🌊 ${Math.ceil(EV.mare)}s</div>`;
+  if(EV.rain) h += `<div class="act">🪙 ${Math.ceil(EV.rain.dur - EV.rain.t)}s</div>`;
   if(EV.school) h += `<div class="act">🐠 ${Math.max(0,Math.ceil(DBG.ev.cardume.dur - EV.school.t))}s</div>`;
-  const any = ['mare','cardume','conchas'].some(k => DBG.ev[k].on);
+  const any = ['mare','cardume','conchas','chuva'].some(k => DBG.ev[k].on);
   if(S.fish.length && any && DBG.ev.freq > 0 && S.evT !== undefined) h += `<div title="Próximo evento">✨ Próximo evento ${fmtMS(S.evT/DBG.ev.freq)}</div>`;
   if(h !== $evchip.dataset.h){ $evchip.dataset.h = h; $evchip.innerHTML = h; $evchip.classList.toggle('show', !!h); }
 }
@@ -3999,18 +4031,21 @@ const EVL = [
   {id:'mare', n:'Maré de ração', d:'Moedas em dobro por 60s!'},
   {id:'cardume', n:'Cardume dourado', d:'Pegue as moedas que caem do cardume!'},
   {id:'conchas', n:'Chuva de conchas', d:'Conchas apareceram no fundo: pegue as pérolas!'},
+  {id:'chuva', n:'Chuva de moedas', d:'Moedas caindo do céu!'},
 ];
 function evDesc(id){
   const C = DBG.ev[id];
-  return id === 'mare' ? `Moedas ×${C.mult} por ${C.dur}s!` : id === 'cardume' ? `Pegue as ${C.n} moedas que caem do cardume!` : `${C.n} conchas apareceram no fundo: pegue as pérolas!`;
+  return id === 'mare' ? `Moedas ×${C.mult} por ${C.dur}s!` : id === 'cardume' ? `Pegue as ${C.n} moedas que caem do cardume!` : id === 'chuva' ? `Moedas caindo por ${C.dur}s: toque para pegar!` : `${C.n} conchas apareceram no fundo: pegue as pérolas!`;
 }
 function evStart(id){
   if(!id){ const on = EVL.filter(x => DBG.ev[x.id].on); if(!on.length) return; id = on[Math.floor(Math.random()*on.length)].id; }
-  const e = EVL.find(x => x.id === id), C = DBG.ev[id]; popup(EVINFO[id].ic, e.n, evDesc(id), id==='mare' ? '#ffc93c' : id==='cardume' ? '#ffd54a' : '#f6a3d8'); sfx('fan', 2);
-  if(id === 'mare') EV.mare = C.dur;
+  const e = EVL.find(x => x.id === id), C = DBG.ev[id]; popup(EVINFO[id].ic, e.n, evDesc(id), id==='mare' ? '#ffc93c' : id==='cardume' ? '#ffd54a' : id==='chuva' ? '#ffe27a' : '#f6a3d8'); sfx('fan', 2);
+  EV.flash = 1; for(let i=0;i<6;i++) fx.push({k:'burst', x:W*(.1+.8*Math.random()), y:waterTop()+30+Math.random()*(floorY()-waterTop()-60), t:-i*.08});   // explosão de abertura
+  if(id === 'mare') EV.mare = Math.min(60, C.dur);
+  else if(id === 'chuva') EV.rain = {t:0, dur:Math.min(60, C.dur), acc:0};
   else if(id === 'cardume'){
     const dir = Math.random() < .5 ? 1 : -1, y0 = waterTop() + 50 + Math.random()*(floorY()-waterTop()-170);
-    EV.school = {t:0, dir, y0, drop:0, n:0, fish:Array.from({length:9}, (_,i) => ({ox:-i*26*dir + (Math.random()-.5)*14, oy:(Math.random()-.5)*50, ph:Math.random()*6}))};
+    EV.school = {t:0, dir, y0, drop:0, n:0, fish:Array.from({length:14}, (_,i) => ({ox:-i*26*dir + (Math.random()-.5)*14, oy:(Math.random()-.5)*50, ph:Math.random()*6}))};
   } else if(id === 'conchas'){
     for(let i=0;i<C.n;i++) shells.push({x:40+Math.random()*(W-80), y:waterTop()+20, vy:15, age:0, gy:floorY()-8-Math.random()*10});
   }
@@ -4047,8 +4082,44 @@ function stepExtras(dt){
       const x = x0 + e.dir*e.t*sp + f.ox, y = e.y0 + f.oy;
       if(x > 20 && x < W-20) coins.push({x, y, vy:-10, val:Math.max(5, income()*DBG.ev.cardume.val), age:0, gy:floorY()-6-Math.random()*10, fly:false});
     }
-    if(e.t > DBG.ev.cardume.dur) EV.school = null;
+    if(e.t > Math.min(60, DBG.ev.cardume.dur)) EV.school = null;
   }
+  const rn = EV.rain;   // chuva de moedas
+  if(rn){
+    rn.t += dt; rn.acc += dt*(DBG.ev.chuva.rate||3.5);
+    while(rn.acc >= 1){ rn.acc--; coins.push({x:20+Math.random()*(W-40), y:waterTop()-10, vy:30+Math.random()*30, val:Math.max(3, income()*(DBG.ev.chuva.val||6)), age:0, gy:floorY()-6-Math.random()*10, fly:false, rain:1}); }
+    if(rn.t >= rn.dur) EV.rain = null;
+  }
+  if(EV.flash > 0) EV.flash = Math.max(0, EV.flash - dt*1.6);
+}
+function drawEvents(){   // efeitos grandes na tela durante os eventos
+  const T = time;
+  if(EV.flash > 0){ ctx.fillStyle = `rgba(255,240,190,${EV.flash*.35})`; ctx.fillRect(0,0,W,H); }
+  const banner = (txt, col) => { ctx.save(); ctx.font = '900 16px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const w = ctx.measureText(txt).width + 30, y = waterTop() + 26 + Math.sin(T*3)*2;
+    ctx.fillStyle = 'rgba(10,40,70,.78)'; ctx.beginPath(); ctx.roundRect(W/2-w/2, y-15, w, 30, 15); ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = col; ctx.fillText(txt, W/2, y+1); ctx.restore(); };
+  if(EV.mare > 0){   // maré: água dourada, brilhos subindo e raios girando
+    const k = Math.min(1, EV.mare/2, (Math.min(60,DBG.ev.mare.dur) - EV.mare + .01)/1.5);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = `rgba(255,190,40,${.2*k + .07*Math.sin(T*4)*k})`; ctx.fillRect(0, waterTop(), W, floorY()-waterTop());
+    ctx.translate(W/2, waterTop()-20);
+    for(let i=0;i<10;i++){ const a = T*.25 + i*Math.PI/5; ctx.fillStyle = `rgba(255,220,120,${.1*k})`; ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(Math.cos(a-.06)*H*1.4, Math.abs(Math.sin(a-.06))*H*1.4); ctx.lineTo(Math.cos(a+.06)*H*1.4, Math.abs(Math.sin(a+.06))*H*1.4); ctx.fill(); }
+    ctx.restore();
+    for(let i=0;i<26;i++){ const ph = (T*.35 + i*.137)%1, x = (i*97.3 % W), y = floorY() - ph*(floorY()-waterTop());
+      star(ctx, x + Math.sin(T*2+i)*8, y, 3 + (i%3), '#ffe27a', (1-ph)*.9*k); }
+    banner(`🌊 MARÉ ×${DBG.ev.mare.mult} · ${Math.ceil(EV.mare)}s`, '#ffd54a');
+  }
+  if(EV.rain){   // chuva de moedas: céu dourado e faíscas
+    const r = EV.rain, k = Math.min(1, r.t/1, (r.dur - r.t)/1.5);
+    const g = ctx.createLinearGradient(0, waterTop(), 0, waterTop()+H*.5); g.addColorStop(0, `rgba(255,215,80,${.45*k})`); g.addColorStop(1,'rgba(255,215,80,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, waterTop(), W, H*.5);
+    for(const c of coins) if(c.rain && !c.fly && c.y < c.gy - 2) star(ctx, c.x + Math.sin(T*9 + c.x)*4, c.y - 10, 3, '#fff4c0', .8);
+    banner(`🪙 CHUVA DE MOEDAS · ${Math.ceil(r.dur - r.t)}s`, '#ffe27a');
+  }
+  if(EV.school){ const e = EV.school, x0 = e.dir > 0 ? -60 : W+60, sp = (W+200)/9;   // rastro de brilho do cardume
+    for(const f of e.fish){ const x = x0 + e.dir*e.t*sp + f.ox, y = e.y0 + f.oy + Math.sin(e.t*3+f.ph)*6; for(let j=1;j<4;j++) star(ctx, x - e.dir*j*12, y + Math.sin(T*8+j+f.ph)*3, 3.5-j*.7, ['#ff8fb8','#8fd3ff','#ffe27a'][j-1], .7-j*.15); }
+    banner('🐠 CARDUME DOURADO!', '#ffd54a'); }
 }
 function uiExtras(){
   evChipUpdate();
