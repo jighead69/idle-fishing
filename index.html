@@ -402,6 +402,7 @@ body.tutlock #toast{top:auto!important;bottom:14px!important}
         <button id="bucketbtn" data-l="Balde" aria-label="Balde"><svg viewBox="0 0 32 32"><path d="M6 11h20l-2.4 15.2a2.4 2.4 0 0 1-2.4 2H10.8a2.4 2.4 0 0 1-2.4-2z" fill="#4fc3f7" stroke="#0b3d63" stroke-width="1.6" stroke-linejoin="round"/><path d="M7 15.5q2.2-2 4.5 0t4.5 0 4.5 0 4.4-.2l-.6 4q-2 1.4-4.3 0t-4.5 0-4.5 0-3.5-.6z" fill="#d6f3ff" opacity=".9"/><ellipse cx="16" cy="11" rx="10" ry="2.6" fill="#0b3d63" stroke="#0b3d63" stroke-width="1.6"/><ellipse cx="16" cy="11" rx="8.4" ry="1.7" fill="#9fe3ff"/><path d="M8 10.4C8 3.5 24 3.5 24 10.4" fill="none" stroke="#e8f6ff" stroke-width="1.8" stroke-linecap="round"/><path d="M10 22l.6 4.4" stroke="#fff" stroke-opacity=".5" stroke-width="1.6" stroke-linecap="round"/></svg></button>
         <button id="sipbtn" data-l="Mangueira" aria-label="Mangueira"><svg viewBox="0 0 32 32"><path d="M4 7h7v4.5a3 3 0 0 0 3 3h0a3 3 0 0 1 3 3V22" fill="none" stroke="#0b3d63" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 7h7v4.5a3 3 0 0 0 3 3h0a3 3 0 0 1 3 3V22" fill="none" stroke="#7fe0b5" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 6.4h5.4" stroke="#fff" stroke-opacity=".7" stroke-width="1.2" stroke-linecap="round"/><rect x="12.6" y="21" width="9" height="5" rx="1.6" fill="#e8f6ff" stroke="#0b3d63" stroke-width="1.5"/><path d="M14 26h6l-1 3h-4z" fill="#4fc3f7" stroke="#0b3d63" stroke-width="1.4" stroke-linejoin="round"/><path d="M25.5 9.5c1.4 2 2.4 3.4 2.4 4.9a2.4 2.4 0 0 1-4.8 0c0-1.5 1-2.9 2.4-4.9z" fill="#4fc3f7" stroke="#0b3d63" stroke-width="1.2"/></svg></button>
         <button id="spbtn" data-l="Esponja" aria-label="Limpar vidro"><svg viewBox="0 0 32 32"><rect x="4" y="9" width="24" height="16" rx="4.5" fill="#ffd84d" stroke="#0b3d63" stroke-width="1.6"/><rect x="4" y="9" width="24" height="5.5" rx="3" fill="#ffe98a" opacity=".8"/><path d="M4.6 22.4a4 4 0 0 0 4 2.6h14.8a4 4 0 0 0 4-2.6z" fill="#3fae6a" stroke="#0b3d63" stroke-width="1.4"/><circle cx="10" cy="17" r="1.5" fill="#c99a1a"/><circle cx="17" cy="19.5" r="1.9" fill="#c99a1a"/><circle cx="22.5" cy="15.5" r="1.3" fill="#c99a1a"/></svg></button>
+        <button id="netbtn" data-l="Rede" aria-label="Rede"><svg viewBox="0 0 32 32"><g stroke-linecap="round" stroke-linejoin="round"><path d="M22 3L14.5 13" stroke="#6b3f0e" stroke-width="4"/><path d="M22 3L14.5 13" stroke="#f2c14e" stroke-width="2.2"/><path d="M4.5 13.5Q4 27 12 29q8-1 9.5-14.5z" fill="#ffd3e3" fill-opacity=".35" stroke="#ff9bbd" stroke-width="1.4"/><path d="M8 15l3 13M12 14.5l1 14M16 14l-1.5 14.5M19.5 14.5L16 27" stroke="#fff" stroke-width=".9" fill="none"/><path d="M5.5 19q8 2.5 15.5-.5M6.5 24q6.5 2 12.5-.5" stroke="#fff" stroke-width=".9" fill="none"/><ellipse cx="13" cy="14" rx="8.6" ry="2.6" fill="none" stroke="#ff5d8f" stroke-width="2.2"/></g></svg></button>
         <button id="photobtn" data-l="Foto" aria-label="Modo foto">📷</button>
       </div>
         <button id="fab" aria-label="Ferramentas" aria-expanded="false"></button>
@@ -452,9 +453,9 @@ const TIERM = [0,1,2,4];          // valor da moeda por nível (1,2,3)
 const MEAL = 3;                   // moedas base por refeição
 const foodQ = () => 1 + S.up.ration*.15;
 const SHINY_PREMIUM = 1/60;      // shiny só no baú de pérolas
-const TUNE = {shell:0.03, shellLife:16}; // chance base de concha por refeição / vida da concha (s)
+const TUNE = {shell:0.025, shellLife:16}; // chance base de concha por refeição / vida da concha (s)
 // chances por raridade [comum, raro, épico, lendário]
-const ODDS = {comum:[.68,.25,.07,0], premium: [0,.5,.35,.15]};
+const ODDS = {comum:[.75,.245,0,.005], premium: [0,0,.88,.12]};   // comum: Comum/Raro + 0,5% Lendário · pérolas: Épico/Lendário
 const SHINY_MULT = 6;
 const RAR = [
   {id:'comum',   nome:'Comum',    cor:'#9aa7b0', p:.68},
@@ -626,6 +627,7 @@ function shiftHue(hex, deg){
 }
 // o: {s, dir, ph, vy, final, big, shiny(=platina), t, noAura, eat, glass}
 function hx(h){ if(h[0] !== '#') return h; const v = hexRgb(h); return v; }
+function hexA(h, a){ if(typeof h !== 'string' || h[0] !== '#') return `rgba(255,255,255,${a})`; if(h.length === 4) h = '#' + h[1]+h[1]+h[2]+h[2]+h[3]+h[3]; const n = parseInt(h.slice(1,7), 16); return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`; }
 function shade(hex, k){   // k<0 escurece, k>0 clareia
   const [r,g,b] = hexRgb(hex), f = v => Math.max(0, Math.min(255, Math.round(k < 0 ? v*(1+k) : v + (255-v)*k)));
   return '#' + [f(r),f(g),f(b)].map(v => v.toString(16).padStart(2,'0')).join('');
@@ -666,7 +668,7 @@ function fin(c, x0,y0, x1,y1, tx,ty, col, al, rays, bend){
   c.quadraticCurveTo((x0+tx)/2 + b, (y0+ty)/2 - b, tx, ty);
   c.quadraticCurveTo((x1+tx)/2 - b*.4, (y1+ty)/2 + b*.4, x1, y1);
   c.closePath(); c.fill();
-  if(rays){ c.globalAlpha = al*.45; c.strokeStyle = shade(col.length===7?col:'#888888', -.35); c.lineWidth = .7;
+  if(rays){ c.globalAlpha = al*.45; c.strokeStyle = shade(typeof col === 'string' && col.length===7?col:'#888888', -.35); c.lineWidth = .7;
     for(let i=1;i<=rays;i++){ const k = i/(rays+1), bx = x0+(x1-x0)*k, by = y0+(y1-y0)*k; c.beginPath(); c.moveTo(bx,by); c.lineTo(bx+(tx-bx)*.85, by+(ty-by)*.85); c.stroke(); } }
   c.restore();
 }
@@ -688,7 +690,7 @@ function bodyFill(c, P, ry, belly){
 }
 function drawFishShape(c, sp, o){
   const P = pal(sp, !!o.final, !!o.shiny), s = o.s, tm = o.t||0, ph = o.ph||0;
-  const rx = s*sp.body[0], ry = s*sp.body[1], F = o.final ? (o.big ? 1.32 : 1.14) : 1;
+  const rx = s*sp.body[0], ry = s*sp.body[1], F = o.final ? (o.big ? 1.45 : 1.22) : 1, TR = o.big ? 3 : o.final ? 2 : 1;
   const sw = Math.sin(ph), sw2 = Math.sin(ph*.8), wv = Math.sin(ph*1.3);
   c.save();
   if(o.big && !o.noAura){
@@ -725,6 +727,16 @@ function drawFishShape(c, sp, o){
 
   // ---------- caudas ----------
   const tl = s*F;
+  if(TR >= 2){   // véu translúcido atrás da cauda (nível 2 curto, nível 3 longo e esvoaçante)
+    tailAt(() => { const L = Math.min(tl*(TR === 3 ? 1.75 : 1.3), rx*(TR === 3 ? 1.9 : 1.4)), g = c.createLinearGradient(0, 0, -L, 0);
+      g.addColorStop(0, hexA(P.c, TR === 3 ? .7 : .5)); g.addColorStop(.6, hexA(TR === 3 ? P.a : P.c, TR === 3 ? .4 : .25)); g.addColorStop(1, hexA(P.c, 0));
+      c.fillStyle = g; c.beginPath(); c.moveTo(s*.1, -ry*.5);
+      c.bezierCurveTo(-L*.4, -ry*(TR === 3 ? 2 : 1.6), -L*.9, -ry*1.5 + sw*s*.3, -L, -ry*.35 + sw*s*.2);
+      c.quadraticCurveTo(-L*.82, sw2*s*.12, -L, ry*.35 + sw*s*.2);
+      c.bezierCurveTo(-L*.9, ry*1.5 + sw*s*.3, -L*.4, ry*(TR === 3 ? 2 : 1.6), s*.1, ry*.5); c.fill();
+      c.strokeStyle = hexA('#ffffff', TR === 3 ? .16 : .1); c.lineWidth = .5;
+      for(let i=-2;i<=2;i++){ c.beginPath(); c.moveTo(0, i*ry*.12); c.quadraticCurveTo(-L*.5, i*ry*.45 + sw*s*.1, -L*.95, i*ry*.3 + sw*s*.2); c.stroke(); } });
+  }
   if(id === 'guppy'){            // cauda delta enorme com pintas
     tailAt(() => { c.fillStyle = P.c; c.beginPath(); c.moveTo(s*.1,0); c.quadraticCurveTo(-tl*.5,-ry*1.6,-tl*1.25,-ry*1.9); c.quadraticCurveTo(-tl*1.45,0,-tl*1.25,ry*1.9); c.quadraticCurveTo(-tl*.5,ry*1.6,s*.1,0); c.fill();
       c.save(); c.clip(); c.fillStyle = P.d; for(let i=0;i<9;i++){ c.beginPath(); c.arc(-tl*(.45+(i%3)*.3), (i/3|0)*ry*.9-ry*.9 + (i%2)*ry*.3, s*.09, 0, 7); c.fill(); } c.restore(); });
@@ -785,6 +797,14 @@ function drawFishShape(c, sp, o){
   }
   c.restore();
 
+  if(TR >= 2){   // fitas (nadadeiras pélvicas longas) e, no nível 3, vela dorsal
+    c.save(); c.strokeStyle = P.c; c.lineCap = 'round'; c.globalAlpha = .8; c.lineWidth = s*(TR === 3 ? .07 : .05);
+    for(const d of (TR === 3 ? [0, .12] : [0])){ c.beginPath(); c.moveTo(rx*.2, ry*.75); c.quadraticCurveTo(rx*(.05 - d), ry*(1.5 + d), -rx*(.45 + d) + sw*s*.12, ry*(TR === 3 ? 2.3 : 1.8) + d*ry); c.stroke(); }
+    if(TR === 3 && id !== 'disco' && id !== 'bandeira'){ const g = c.createLinearGradient(0, -ry*.8, 0, -ry*2.8); g.addColorStop(0, hexA(P.c, .85)); g.addColorStop(1, hexA(P.a, .25));
+      c.globalAlpha = 1; fin(c, -rx*.75, -ry*.7, rx*.3, -ry*.85, -rx*1.05, -ry*(2.75 + sw2*.15), g, .8, 0, -s*.12);
+      c.strokeStyle = hexA('#ffffff', .4); c.lineWidth = .6; for(let i=1;i<=5;i++){ const k = i/6, bx = -rx*.75 + rx*1.05*k; c.beginPath(); c.moveTo(bx, -ry*.78); c.lineTo(bx + (-rx*1.05 - bx)*.8, -ry*.78 + (-ry*2.7 + ry*.78)*.8); c.stroke(); } }
+    c.restore();
+  }
   // ---------- corpo ----------
   const BP = {guppy:[1,.9,.38,.05], neon:[1,1,.32,0], platy:[1.05,1,.42,.05], cory:[1.3,.7,.42,.15], betta:[1,.95,.45,0], kinguio:[1.1,1.12,.35,0],
     barbo:[1.1,1.05,.32,0], molly:[1,1.4,.38,.0], bandeira:[1.05,1.05,.3,0], disco:[1.05,1.05,.45,0], cascudo:[.95,.62,.36,.25], ramirezi:[1.1,1.05,.42,0], aruana:[.95,.85,.55,-.25]}[id] || [1,1,.38,0];
@@ -819,6 +839,14 @@ function drawFishShape(c, sp, o){
     case 'aruana': c.strokeStyle = shade(P.a,-.35); c.lineWidth = .8; for(let i=0;i<7;i++) for(let j=-1;j<=2;j++){ c.fillStyle = (i+j)%2 ? P.c : P.a; c.globalAlpha = .35; c.beginPath(); c.arc(-rx*.8+i*rx*.24+(j%2)*rx*.12, j*ry*.42-ry*.1, s*.2, -1.2, 1.2); c.fill(); c.globalAlpha=.6; c.stroke(); } break;
   }
   c.globalAlpha = 1;
+  if(TR >= 2){   // nível 2: linha iridescente · nível 3: degradê, escamas e reflexo dourado andando
+    const k = (tm*.25)%1;
+    if(TR === 3){ const g = c.createLinearGradient(-rx, 0, rx, 0); g.addColorStop(0, hexA(P.c, .55)); g.addColorStop(.6, hexA(P.c, 0)); c.fillStyle = g; c.fillRect(-rx*1.1, -ry*1.3, rx*2.2, ry*2.6);
+      c.strokeStyle = hexA('#ffffff', .22); c.lineWidth = .6; for(let i=0;i<6;i++) for(let j=-2;j<=2;j++){ c.beginPath(); c.arc(-rx*.55 + i*rx*.22 + (j%2)*rx*.11, j*ry*.36, s*.11, -1.1, 1.1); c.stroke(); } }
+    const g2 = c.createLinearGradient(-rx, 0, rx, 0); g2.addColorStop(Math.max(0, k - .15), 'rgba(255,255,255,0)'); g2.addColorStop(k, TR === 3 ? 'rgba(255,236,160,.55)' : 'rgba(210,245,255,.5)'); g2.addColorStop(Math.min(1, k + .15), 'rgba(255,255,255,0)');
+    c.fillStyle = g2; c.fillRect(-rx, -ry*.2, rx*2, ry*.22);
+    if(TR === 3){ c.fillStyle = g2; c.globalAlpha = .6; c.fillRect(-rx, -ry*1.2, rx*2, ry*2.4); c.globalAlpha = 1; }
+  }
   // brilho de cima
   c.fillStyle = '#ffffff40'; c.beginPath(); c.ellipse(rx*.05,-ry*.5,rx*.55,ry*.15,-.05,0,7); c.fill();
   if(o.shiny){ const g = c.createLinearGradient(-rx,-ry,rx,ry), k = (tm*.3)%1;   // reflexo perolado da Platina
@@ -842,6 +870,7 @@ function drawFishShape(c, sp, o){
     else { for(const k of [0,1]){ c.beginPath(); c.moveTo(rx*.85,ry*.45); c.quadraticCurveTo(rx*1.05,ry*(.7+k*.15),rx*1.12,ry*(.95+k*.1)); c.stroke(); } }
   }
   if(id === 'cascudo'){ c.fillStyle = shade(P.a,-.15); c.beginPath(); c.ellipse(rx*.82, ry*.45, s*.16, s*.11, .4, 0, 7); c.fill(); }
+  if(TR === 3 && id !== 'arraia'){ for(let i=0;i<3;i++) star(c, rx*(.35 + i*.13), -ry*(.98 - Math.abs(i-1)*.1) - s*.06, s*(i === 1 ? .17 : .12), '#ffe27a', .75 + .25*Math.sin(tm*3 + i)); }   // coroinha
   // olho e boca
   const EY = {cory:[.5,-.35,.17], cascudo:[.55,-.55,.14], aruana:[.65,-.3,.17], disco:[.6,-.15,.15], bandeira:[.62,-.18,.16], molly:[.62,-.25,.17], kinguio:[.62,-.28,.19], ramirezi:[.6,-.22,.18], betta:[.62,-.2,.18], barbo:[.62,-.22,.17], platy:[.62,-.2,.19]}[id] || [.6,-.18,.2];
   eye(c, rx*EY[0], ry*EY[1], s*EY[2], id==='ramirezi' ? '#e0303a' : id==='aruana' ? '#ffd27a' : id==='disco' ? '#ff6a3d' : null);
@@ -1081,6 +1110,7 @@ function nearHose(x,y){
 function releaseTPA(){ tpa.held = false; tpa.pour = false; }
 function setTool(t){
   const wasD = discard; discard = (t==='discard' && !discard); if(wasD && !discard) releaseNet();
+  netMode = (t==='rede' && !netMode); document.getElementById('netbtn').classList.toggle('on', netMode);
   sponge = (t==='sponge' && !sponge); wiping = false; lastW = null; cleaning = false; tool2 = null;
   const was = tpa.ph;
   tpa.ph = (t==='hose' || t==='bucket') && was !== t ? t : 'idle';
@@ -1117,7 +1147,7 @@ function drawTinted(f, v, sp, s, col, alpha, flip){
   fctx.globalAlpha = 1; fctx.globalCompositeOperation = 'source-over';
   ctx.drawImage(fcan, v.x-120, v.y-85);
 }
-let discard = false;
+let discard = false, netMode = false;
 const hn = {gx:0,gy:0,held:false,ang:0,angv:0,vx:0,vy:0,cx:0,cy:0,tx:0,ty:0,px:0,py:0,pvx:0,pvy:0,ax:0,ay:1,bx:0,by:0,fish:[],init:false,told:false};
 const NR = 27, NL = 46, BL = 74;
 function netGeom(){
@@ -1253,6 +1283,8 @@ cv.addEventListener('pointerdown', e => {
   if(drag && drag.carry){ const q = toCanvas(e); colocar(drag.type, drag.id, q.x, q.y); drag = null; down = null; placeUI(); return; }
   const p = toCanvas(e), x = p.x, y = p.y;
   ptr = {x,y}; ptrType = e.pointerType || 'mouse';
+  if(netA) return;
+  if(netMode){ const f = fishUnder(x,y); if(f) netConfirm(f); else toast('Toque em um peixe para tirar com a rede'); return; }
   if(discard){ netGeom(); if(hn.fish.length && !hn.held && (Math.hypot(x-hn.bx,y-hn.by) < NR+18 || Math.hypot(x-hn.cx,y-hn.cy) < NR+14)){ releaseNet(); return; } hn.held = true; hn.gx = x; hn.gy = y; hn.vx = 0; hn.vy = 0; return; }
   if(tpa.ph==='hose'){ tpa.held = true; tpa.nx = x; tpa.ny = Math.max(waterTop()+10, Math.min(floorY()-6, y)); return; }
   if(tpa.ph==='bucket'){ if(tpa.lv < .999){ tpa.pour = true; sfx('splash'); } else toast('O aquário já está cheio.'); return; }
@@ -1357,7 +1389,7 @@ function step(dt){
   if(pinT > 0){ pinT -= dt; if(pinT <= 0) pinFish = null; }
   ambientAudio(dt/speed);
   feederT = Math.max(0, feederT-dt);
-  stepBubbles(dt); stepShrimp(dt); stepAmp(dt); stepGlass(dt); stepWater(dt); stepHealth(dt); stepBreeding(dt);
+  stepBubbles(dt); stepShrimp(dt); stepAmp(dt); stepNetA(dt); stepGlass(dt); stepWater(dt); stepHealth(dt); stepBreeding(dt);
   if(S.up.auto > 0){
     autoT += dt;
     if(autoT >= autoInt(S.up.auto)){
@@ -2356,6 +2388,100 @@ function fusLoop(now){
   requestAnimationFrame(fusLoop);
 }
 
+// ===== rede: tirar um peixe do aquário para sempre =====
+let netA = null, netTears = [];
+function netToggle(){
+  if(netA) return;
+  if(!S.netTip){
+    const m = document.createElement('div'); m.id = 'devpw';
+    m.innerHTML = `<div class="box tipb"><b>Rede</b><span>Com a rede você <em>tira um peixe do aquário para sempre</em>: ele vai embora e não volta (e não dá moedas).</span>
+      <ul><li>Toque no peixe que quer tirar</li><li>Confirme</li><li>A rede desce, pega ele e leva embora</li></ul><span>Serve para abrir espaço no aquário.</span><div class="row"><button data-k="1" class="ok">Entendi</button></div></div>`;
+    document.body.appendChild(m);
+    m.addEventListener('click', e => { if(e.target.dataset.k || e.target === m){ m.remove(); if(e.target.dataset.k){ S.netTip = 1; save(); setTool('rede'); } } });
+    return;
+  }
+  setTool('rede');
+}
+function netConfirm(f){
+  const sp = spById(f.sp), nm = tierName(sp, f.tier||1);
+  const m = document.createElement('div'); m.id = 'devpw';
+  m.innerHTML = `<div class="box"><b>Tirar ${f.shiny ? '✦ ' : ''}${nm}?</b><img src="${iconURL(sp, !!f.shiny, (f.tier||1) > 1 ? f.tier : false, true)}" style="width:96px;height:72px;margin:6px auto 2px;display:block">
+    <span style="font-size:12.5px;opacity:.9;text-align:center;margin:2px 0 8px">Ele vai embora do aquário <b style="display:inline;font-size:inherit">para sempre</b>.</span>
+    <div class="row"><button data-k="0">Cancelar</button><button data-k="1" class="ok" style="background:linear-gradient(180deg,#ff8a80,#e53935);color:#fff">Tirar</button></div></div>`;
+  document.body.appendChild(m);
+  m.addEventListener('click', e => { const k = e.target.dataset.k; if(k === undefined && e.target !== m) return; m.remove(); if(k === '1') netStart(f); });
+}
+function netStart(f){
+  if(!S.fish.includes(f)) return;
+  setTool(null);
+  const v = V(f); v.net = true; v.nvx = 0; v.nvy = 0;
+  netA = {f, v, ph:'down', t:0, x0:Math.min(W-20, v.x + 70), y0:-50, hx:v.x + 70, hy:-50, px:v.x + 70, py:0, pvx:0, pvy:0, wave:0, out:false, bubble:0, cry:0};
+  sfx('swish'); toolsOpen(false);
+}
+const ease = k => k < .5 ? 2*k*k : 1 - Math.pow(-2*k + 2, 2)/2;
+function stepNetA(dt){
+  for(const q of netTears){ q.vy += 160*dt; q.x += q.vx*dt; q.y += q.vy*dt; q.t += dt; }
+  netTears = netTears.filter(q => q.t < 1.6 && q.y < floorY());
+  const A = netA; if(!A) return;
+  if(!S.fish.includes(A.f)){ netA = null; return; }
+  A.t += dt; const v = A.v, wt = waterTop();
+  let tx = A.hx, ty = A.hy;
+  if(A.ph === 'down'){   // rede descendo devagar até o peixe (que treme de medo)
+    const k = ease(Math.min(1, A.t/2.2)); tx = A.x0 + (v.x + 26 - A.x0)*k; ty = A.y0 + (v.y - 6 - A.y0)*k;
+    v.ph += dt*14; v.x += Math.sin(A.t*40)*.4;
+    if(A.t > 2.2){ A.ph = 'scoop'; A.t = 0; A.sx = v.x; A.sy = v.y; sfx('swish'); }
+  } else if(A.ph === 'scoop'){   // passa por baixo e o peixe cai no saco
+    const k = ease(Math.min(1, A.t/.7)); tx = A.sx + 26 - k*40; ty = A.sy - 6 + Math.sin(k*Math.PI)*16;
+    if(A.t > .7){ A.ph = 'up'; A.t = 0; A.ux = tx; A.uy = ty; mgS('nomatch'); }
+  } else if(A.ph === 'up'){   // sobe bem devagar, saindo pela direita
+    const k = ease(Math.min(1, A.t/5.2)); tx = A.ux + (W*.78 - A.ux)*k; ty = A.uy + (-120 - A.uy)*k;
+    if(!A.out && A.py < wt){ A.out = true; sfx('splash'); for(let i=0;i<10;i++) netTears.push({x:A.px + (Math.random()-.5)*20, y:A.py, vx:(Math.random()-.5)*30, vy:-20 - Math.random()*30, t:0, drip:1}); }
+    A.cry -= dt; if(A.cry <= 0){ A.cry = .35; netTears.push({x:v.x + v.dir*6, y:v.y - 4, vx:v.dir*(10 + Math.random()*15), vy:-30, t:0}); }
+    if(A.t > .6 && !A.said){ A.said = true; mgS('lose'); }
+    if(A.t > 5.4){ const sp = spById(A.f.sp); S.fish = S.fish.filter(q => q !== A.f); netA = null; dirty = true; save(); render(); toast(`💙 ${tierName(sp, A.f.tier||1)} foi embora. Tchau!`); return; }
+  }
+  A.hx = tx; A.hy = ty;
+  // saco com física de mola: a ponta fica para trás do movimento
+  const T2x = A.hx + 6, T2y = A.hy + 62;
+  A.pvx += ((T2x - A.px)*30 - A.pvx*5)*dt; A.pvy += ((T2y - A.py)*30 - A.pvy*5)*dt; A.px += A.pvx*dt; A.py += A.pvy*dt;
+  if(A.ph !== 'down'){   // peixe dentro do saco, se debatendo
+    const bx = A.hx + (A.px - A.hx)*.6, by = A.hy + (A.py - A.hy)*.6 + 2;
+    v.x += (bx - v.x)*Math.min(1, dt*20); v.y += (by - v.y)*Math.min(1, dt*20);
+    v.ph += dt*(A.ph === 'up' ? 6 : 16); A.wave += dt; v.vy = Math.sin(A.wave*5)*.6; if(Math.random() < dt*1.5) v.dir *= -1;
+  }
+}
+function drawNetA(){
+  for(const q of netTears){ ctx.globalAlpha = Math.max(0, 1 - q.t/1.6); ctx.fillStyle = q.drip ? '#cfefff' : '#7fd3ff';
+    ctx.beginPath(); ctx.moveTo(q.x, q.y - 3.5); ctx.quadraticCurveTo(q.x + 2.6, q.y, q.x, q.y + 2); ctx.quadraticCurveTo(q.x - 2.6, q.y, q.x, q.y - 3.5); ctx.fill(); }
+  ctx.globalAlpha = 1;
+  const A = netA; if(!A) return;
+  const hx = A.hx, hy = A.hy, R = 30;
+  ctx.save(); ctx.lineCap = 'round';
+  // cabo vindo de cima
+  ctx.strokeStyle = '#6b3f0e'; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(hx + 60, -200); ctx.lineTo(hx + R*.9, hy); ctx.stroke();
+  ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 4; ctx.stroke();
+  // saco
+  const bag = () => { ctx.beginPath(); ctx.moveTo(hx - R, hy); ctx.quadraticCurveTo(hx - R*.9, (hy + A.py)/2 + 6, A.px, A.py); ctx.quadraticCurveTo(hx + R*.9, (hy + A.py)/2 + 6, hx + R, hy); ctx.closePath(); };
+  ctx.save(); bag(); ctx.fillStyle = 'rgba(255,205,228,.2)'; ctx.fill(); ctx.clip();
+  ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = .9;
+  for(let k=-3;k<=3;k++){ ctx.beginPath(); ctx.moveTo(hx + k*R/3.2, hy); ctx.quadraticCurveTo(hx + k*R/4, (hy + A.py)/2, A.px, A.py); ctx.stroke(); }
+  for(let k=1;k<=5;k++){ const q = k/6, x = hx + (A.px - hx)*q, y = hy + (A.py - hy)*q, w = R*(1 - q)*1.1; ctx.beginPath(); ctx.moveTo(x - w, y); ctx.quadraticCurveTo(x, y + 5, x + w, y); ctx.stroke(); }
+  ctx.restore();
+  bag(); ctx.strokeStyle = '#ff9bbd'; ctx.lineWidth = 1.6; ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(hx, hy, R, R*.35, 0, 0, 7); ctx.strokeStyle = '#ff5d8f'; ctx.lineWidth = 3.5; ctx.stroke();
+  ctx.restore();
+  // medo e despedida
+  const v = A.v;
+  if(A.ph === 'down'){ ctx.font = '900 16px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffe27a'; ctx.fillText('!', v.x, v.y - 18 - Math.abs(Math.sin(A.t*8))*3); }
+  if(A.ph === 'up' && A.t > .5){
+    const bx = v.x - 6, by = v.y - 30, txt = A.t < 3 ? 'Tchau... 😢' : 'Vou sentir saudade! 💙';
+    ctx.font = '800 11px system-ui'; const w = ctx.measureText(txt).width + 14;
+    ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.beginPath(); ctx.roundRect(bx - w/2, by - 12, w, 20, 9); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(bx - 4, by + 8); ctx.lineTo(bx + 4, by + 8); ctx.lineTo(bx + 2, by + 14); ctx.fill();
+    ctx.fillStyle = '#163a5a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, bx, by - 2);
+  }
+}
+
 function ornTip(){   // primeira vez que coloca um enfeite
   if(S.ornTip) return; S.ornTip = 1; save();
   const m = document.createElement('div'); m.id = 'devpw';
@@ -2958,7 +3084,7 @@ function drawShell(q){
 }
 function draw(){
   drawBG();
-  drawParts(); drawTankFx(); drawSchool(); drawEvents(); drawFilter(); drawFeeder(); drawShrimp(); drawWorld(); drawPoops(); drawBubbles(); drawTools();
+  drawParts(); drawTankFx(); drawSchool(); drawEvents(); drawFilter(); drawFeeder(); drawShrimp(); drawWorld(); drawNetA(); drawPoops(); drawBubbles(); drawTools();
   for(const fd of foods){
     const rc = rationColor(), rs = 3.2 + Math.min(S.up.ration,16)*.04;
     ctx.fillStyle=rc; ctx.beginPath(); ctx.arc(fd.x,fd.y,rs,0,7); ctx.fill();
@@ -3543,9 +3669,9 @@ function render(){
   let h = '';
   if(tab==='bau'){
     const p = chestPrice(), pp = pchestPrice();
-    h += `<div class="item chi"><img class="chico" src="${chestIcon(0)}" alt=""><div class="t"><b>Baú comum</b><span>Peixes Comuns, Raros ou Épicos. Já abriu ${S.chests}.</span></div>
+    h += `<div class="item chi"><img class="chico" src="${chestIcon(0)}" alt=""><div class="t"><b>Baú comum</b><span>Peixes Comuns ou Raros, com uma chance mínima de Lendário. Já abriu ${S.chests}.</span></div>
       <button data-a="chest" data-cost="${p}">${fmt(p)}</button></div>`;
-    h += `<div class="item chi prem"><img class="chico" src="${chestIcon(1)}" alt=""><div class="t"><b>Baú de pérolas</b><span>Peixes Raros, Épicos ou Lendários, com chance de Platina. Já abriu ${S.pchests}.</span></div>
+    h += `<div class="item chi prem"><img class="chico" src="${chestIcon(1)}" alt=""><div class="t"><b>Baú de pérolas</b><span>Peixes Épicos ou Lendários, com uma chance rara de Platina. Já abriu ${S.pchests}.</span></div>
       <button data-a="chest2" data-pcost="${pp}"><i class="pearl"></i> ${pp}</button></div>`;
     const sp3 = schestPrice();
     h += `<div class="item chi"><img class="chico" src="${chestIcon(2)}" alt=""><div class="t"><b>Baú dos Faxineiros</b><span>Surpresa!</span></div>
@@ -3661,7 +3787,7 @@ function loop(now){
   if(uiT > .15){
     uiT = 0;
     document.getElementById('pn').textContent = S.test ? '∞' : S.pearls;
-    setHint(discard ? (hn.fish.length ? 'Toque na rede para soltar o peixe de volta na água' : 'Segure e arraste a rede para pegar um peixe (até 3) · peixe morto é recolhido') : tpa.ph==='hose' ? 'Segure para aspirar a água suja · depois encha com o balde' : tpa.ph==='bucket' ? 'Segure em qualquer lugar da água para encher com água limpa' : sponge ? 'Passe o dedo no vidro para limpar as algas' : (editMode && !drag) ? 'Modo edição: arraste para mover · solte fora do aquário para remover' : drag && drag.carry ? 'Toque no aquário para fixar no solo · toque fora para cancelar' : drag ? (drag.kind==='move' && !drag.inside ? 'Solte aqui para remover' : 'Solte onde quiser: a raiz gruda no ponto') : S.fish.length ? 'Toque na água para soltar ração · toque nas moedas e conchas' : 'Abra seu primeiro baú na aba Baú!');
+    setHint(netMode ? 'Toque no peixe que você quer tirar do aquário' : discard ? (hn.fish.length ? 'Toque na rede para soltar o peixe de volta na água' : 'Segure e arraste a rede para pegar um peixe (até 3) · peixe morto é recolhido') : tpa.ph==='hose' ? 'Segure para aspirar a água suja · depois encha com o balde' : tpa.ph==='bucket' ? 'Segure em qualquer lugar da água para encher com água limpa' : sponge ? 'Passe o dedo no vidro para limpar as algas' : (editMode && !drag) ? 'Modo edição: arraste para mover · solte fora do aquário para remover' : drag && drag.carry ? 'Toque no aquário para fixar no solo · toque fora para cancelar' : drag ? (drag.kind==='move' && !drag.inside ? 'Solte aqui para remover' : 'Solte onde quiser: a raiz gruda no ponto') : S.fish.length ? 'Toque na água para soltar ração · toque nas moedas e conchas' : 'Abra seu primeiro baú na aba Baú!');
     $ips.textContent = '≈ ' + fmt(income()) + '/s';
     $cap.textContent = `${nFish()}/${cap()}`;
     { const h = Math.round(waterPen()*100), fl = document.getElementById('wfill');
@@ -3710,6 +3836,7 @@ window.addEventListener('pointerdown', e => {
   if(drag && drag.carry && !t.closest('.dragbtn') && !t.closest('#place')){ drag = null; placeUI(); }
 }, true);
 document.getElementById('spbtn').addEventListener('click', () => { setTool('sponge'); toast(sponge ? 'Esponja ligada' : 'Esponja desligada'); });
+document.getElementById('netbtn').addEventListener('click', () => netToggle());
 document.getElementById('sipbtn').addEventListener('click', () => { setTool('hose'); if(tpa.ph==='hose' && !S.gd) toast('Mangueira: segure para aspirar. Até a linha = TPA de 50%; esvaziar tudo e encher = água 100% limpa.'); });
 document.getElementById('bucketbtn').addEventListener('click', () => { setTool('bucket'); if(tpa.ph==='bucket' && !S.gd) toast('Balde: segure em qualquer lugar da água para encher.'); });
 setInterval(glassSave, 30000);
@@ -4365,14 +4492,14 @@ function impSave(txt){
 const $tools = document.getElementById('tools'), $fab = document.getElementById('fab');
 const FAB_DEF_OLD = '<div class="bb"><i style="left:2px;bottom:3px;width:15px;height:15px"></i><i style="left:15px;bottom:13px;width:11px;height:11px"></i><i style="left:6px;bottom:19px;width:7px;height:7px"></i></div>';
 const FAB_DEF = '<svg viewBox="0 0 32 32"><g stroke="#0b3d63" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"><g transform="rotate(38 16 16)"><rect x="14.8" y="1.5" width="2.6" height="15" rx="1.3" fill="#d9a066"/><rect x="11" y="15" width="10.2" height="3.6" rx="1.2" fill="#607d8b"/><path d="M11 18.4h10.2L24 30H8.2z" fill="#f6c945"/><path d="M13 21l-1 8.6M16.1 21v8.6M19.2 21l1 8.6" fill="none" stroke="#b8860b" stroke-width="1"/></g><path d="M5 6l1 2.4L8.4 9.4 6 10.4 5 12.8 4 10.4 1.6 9.4 4 8.4z" fill="#fff" stroke="none"/><path d="M26.5 17l.7 1.7 1.7.7-1.7.7-.7 1.7-.7-1.7-1.7-.7 1.7-.7z" fill="#fff" stroke="none"/></g></svg>';
-[['bucketbtn',0],['sipbtn',1],['spbtn',2],['photobtn',3]].forEach(([id,i]) => {
+[['bucketbtn',0],['sipbtn',1],['spbtn',2],['netbtn',3],['photobtn',4]].forEach(([id,i]) => {
   const b = document.getElementById(id);
   b.style.setProperty('--x', '0px');
   b.style.setProperty('--y', (54 + i*54) + 'px');
 });
 function toolsOpen(o){ $tools.classList.toggle('open', o); $fab.setAttribute('aria-expanded', o); }
 function fabSync(){
-  const id = sponge ? 'spbtn' : tpa.ph === 'hose' ? 'sipbtn' : tpa.ph === 'bucket' ? 'bucketbtn' : null;
+  const id = netMode ? 'netbtn' : sponge ? 'spbtn' : tpa.ph === 'hose' ? 'sipbtn' : tpa.ph === 'bucket' ? 'bucketbtn' : null;
   const k = id || 'def';
   if($fab.dataset.k !== k){ $fab.dataset.k = k; $fab.innerHTML = id ? document.getElementById(id).innerHTML : FAB_DEF; }
   $fab.classList.toggle('on', !!id);
@@ -4636,7 +4763,7 @@ function tutUI(){
   document.querySelectorAll('.tuthi').forEach(e => e.classList.remove('tuthi'));
   const on = S.tut < TUT.length && !document.body.classList.contains('photo');
   $tut.classList.toggle('show', on); document.body.classList.toggle('tutlock', on);
-  document.getElementById('hint').style.visibility = (on && tpa.ph==='idle' && !sponge && !discard && !editMode && !drag) ? 'hidden' : '';
+  document.getElementById('hint').style.visibility = (on && tpa.ph==='idle' && !sponge && !discard && !netMode && !editMode && !drag) ? 'hidden' : '';
   if(!on) return;
   const st = TUT[S.tut];
   if(tutShown !== S.tut){ tutShown = S.tut;
