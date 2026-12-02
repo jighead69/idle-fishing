@@ -2240,6 +2240,22 @@ function stepShrimp(dt){
       q.y = floorY() - 1 - (q.gy||0) - q.cl; continue;
     }
     q.y = floorY() - 1 - (q.gy||0);
+    if(netA && netA.T.kind === 's' && shr[S.shrimp.indexOf(netA.T.m)] === q) continue;
+    // concha quase sumindo: larga tudo e corre buscar
+    if(q.shell && !shells.includes(q.shell)) q.shell = null;
+    if(!q.shell){ const sh = shells.find(z => z.y >= z.gy - .5 && z.age > TUNE.shellLife - 7 && !shr.some(o => o !== q && (o.shell === z || (!o.shell && !o.climb && Math.abs(o.x - z.x) < Math.abs(q.x - z.x))))); if(sh){ q.shell = sh; q.coin = null; q.food = null; q.poop = null; q.pause = 0; q.tx = sh.x; fx.push({k:'txt', x:q.x, y:q.y-16, t:0, s:'!', c:'#ffe27a'}); } }
+    if(q.shell){ const dxs = q.shell.x - q.x; q.dir = dxs > 0 ? 1 : -1;
+      if(Math.abs(dxs) < 5){ const z = q.shell; q.shell = null; abrirConcha(z); fx.push({k:'txt', x:q.x, y:q.y-26, t:0, s:'🦐 pegou!', c:'#ffb3a0'}); q.pause = .8; }
+      else { q.x += Math.sign(dxs)*Math.min(Math.abs(dxs), 58*dt); q.w += dt*30; }
+      continue; }
+    // moedas paradas no fundo: busca de vez em quando, sem pressa
+    if(q.coin && (q.coin.fly || !coins.includes(q.coin))) q.coin = null;
+    q.ccd = (q.ccd ?? 8 + Math.random()*12) - dt;
+    if(!q.coin && !q.food && !q.poop && q.pause <= 0 && q.ccd <= 0){ q.ccd = 12 + Math.random()*14; const c = coins.find(z => z.landed && !z.fly && z.age > 6 && Math.abs(z.x - q.x) < 170 && !shr.some(o => o !== q && o.coin === z)); if(c){ q.coin = c; q.tx = c.x; } }
+    if(q.coin && q.pause <= 0){ const dxc = q.coin.x - q.x;
+      if(Math.abs(dxc) < 4){ const c = q.coin; q.coin = null; pegar(c); q.pause = 1.2; }
+      else { q.x += Math.sign(dxc)*Math.min(Math.abs(dxc), 13*dt); q.w += dt*8; q.dir = dxc > 0 ? 1 : -1; }
+      continue; }
     if(q.pause > 0){ q.pause -= dt;
       if(q.food && !q.food.gone && Math.abs(q.food.x - q.x) < 6 && q.pause < .3){ q.food.gone = true; q.food = null; }
       if(q.poop && Math.abs(q.poop.nx*W - q.x) < 8){ q.poop.bite = Math.min(1, (q.poop.bite||0) + dt/5);   // vai comendo aos pouquinhos
@@ -2701,7 +2717,7 @@ function fishForms(){   // dev: todas as espécies em cada nível
 function shrimpTip(){
   if(S.shrTip) return; S.shrTip = 1; save();
   const m = document.createElement('div'); m.id = 'devpw';
-  m.innerHTML = `<div class="box"><b>🦐 Seu primeiro camarão!</b><span style="font-size:12.5px;line-height:1.45;opacity:.9;margin:8px 0 4px">Ele ajuda na limpeza do aquário: anda pelo fundo comendo o <b style="display:inline;font-size:inherit">cocô</b> dos peixes, bem devagar, e a ração que sobrou no chão. Às vezes sobe nas plantas para ciscar.<br><br>Cada camarão também dá <b style="display:inline;font-size:inherit">+1% de moedas</b>.</span><div class="row"><button data-k="1" class="ok">Entendi!</button></div></div>`;
+  m.innerHTML = `<div class="box"><b>🦐 Seu primeiro camarão!</b><span style="font-size:12.5px;line-height:1.45;opacity:.9;margin:8px 0 4px">Ele ajuda na limpeza do aquário: anda pelo fundo comendo o <b style="display:inline;font-size:inherit">cocô</b> dos peixes, bem devagar, e a ração que sobrou no chão. Às vezes sobe nas plantas para ciscar.<br><br>Ele também <b style="display:inline;font-size:inherit">corre para pegar conchas</b> antes que sumam e, sem pressa, recolhe moedas paradas no fundo.<br><br>Cada camarão também dá <b style="display:inline;font-size:inherit">+1% de moedas</b>.</span><div class="row"><button data-k="1" class="ok">Entendi!</button></div></div>`;
   document.body.appendChild(m); m.addEventListener('click', e => { if(e.target.dataset.k || e.target === m) m.remove(); });
 }
 function abrirBauCamarao(){
