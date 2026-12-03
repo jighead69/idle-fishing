@@ -391,6 +391,9 @@ body.tutlock #toast{top:auto!important;bottom:14px!important}
 .pgrid div.hi{color:#ffb3cc}.pgrid div.hi small{font-size:9px;color:#ff8fb3}
 i.gcoin{display:inline-block;width:1em;height:1em;border-radius:50%;vertical-align:-.15em;background:radial-gradient(circle at 35% 30%,#fff6b0 0 14%,#ffd54f 32%,#f0a500 70%,#b87400 100%);box-shadow:inset 0 0 0 .08em #c98a00}
 .fusbig .fq{display:inline-flex;align-items:center;justify-content:center;width:62px;height:62px;border-radius:50%;background:radial-gradient(circle,#ffe27a55,#ffe27a00 70%);font-size:40px;color:#ffe27a;text-shadow:0 0 12px #ffd54f;animation:chb 1.4s ease-in-out infinite}
+/* avisos ficam na parede, fora da água */
+#hint{top:3px!important;z-index:6}#toast{top:3px!important;z-index:10}#pop,#pop.sm{top:3px!important;z-index:9}
+#evchip{top:auto!important;bottom:4px!important;left:6px!important;opacity:.85!important;z-index:5}
 </style>
 </head>
 <body>
@@ -535,7 +538,7 @@ const fltModel = () => DBG.flt.m >= 0 ? DBG.flt.m : Math.min(10, S.up.filter);
 const filterQ = () => 1;
 const tier = (L, arr) => { let t=0; arr.forEach((n,i)=>{ if(L>=n) t=i+1; }); return t; };
 const VIS = {
-  tank:[[1,'Moldura de vidro reforçada'],[3,'Luminária LED no topo'],[6,'LED mais potente'],[10,'Iluminação total']],
+  tank:[[3,'Móvel com mais espaço'],[6,'Aquário médio'],[8,'Móvel de 3 portas'],[10,'Aquário grande (200L)']],
   filter:FMOD.slice(1).map((n,i) => [i+1, n]),
   ration:[[4,'Ração alaranjada'],[8,'Ração âmbar'],[12,'Ração dourada'],[16,'Ração com spirulina']],
   auto:[[1,'Alimentador simples'],[4,'Visor digital'],[7,'Visor azul com LED'],[10,'Modelo premium'],[11,'2º alimentador'],[14,'2º com visor digital'],[17,'2º com LED'],[20,'Os dois premium']],
@@ -947,7 +950,7 @@ function iconURL(sp, shiny, final, known){
 }
 
 // ============ CANVAS DO AQUÁRIO ============
-const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const cv = document.getElementById('c'); let ctx = cv.getContext('2d');
 let W=300,H=400,DPR=1;
 function resize(){
   DPR = Math.min(window.devicePixelRatio||1, matchMedia('(pointer:coarse)').matches ? 1.75 : 2);
@@ -1094,22 +1097,17 @@ function drawTools(){
     const iy = TOPGAP + (floorY()-TOPGAP)*.5;
     drawSuctionHose(p);
   }
-  if(tpa.ph==='bucket' && ptr){
-    const bx = ptr.x, by = Math.max(30, Math.min(50, waterTop()-22)), tilt = tpa.pour ? -.75 : 0, wt = waterTop();
-    ctx.save(); ctx.translate(bx,by); ctx.rotate(tilt);
-    ctx.fillStyle = '#3d7fb8'; ctx.beginPath(); ctx.moveTo(-20,-14); ctx.lineTo(20,-14); ctx.lineTo(15,16); ctx.lineTo(-15,16); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#6fb1e0'; ctx.fillRect(-20,-14,40,5);
-    ctx.strokeStyle = '#cfd8dc'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0,-14,15,Math.PI,0); ctx.stroke();
-    ctx.restore();
+  if(tpa.ph==='bucket'){   // o balde fica por fora: só a água entra no aquário
+    const bx = ptr ? Math.max(40, Math.min(W-10, ptr.x)) : W*.6, by = -34, wt = waterTop();
     if(tpa.pour && tpa.lv < 1){
-      ctx.strokeStyle = 'rgba(130,205,245,.85)'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(bx-24, by+3); ctx.quadraticCurveTo(bx-36, by+8, bx-35+Math.sin(time*12)*.8, wt); ctx.stroke();
+      ctx.strokeStyle = 'rgba(130,205,245,.85)'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(bx-30, 0); ctx.quadraticCurveTo(bx-34, wt*.4, bx-33+Math.sin(time*12)*.8, wt); ctx.stroke();
       ctx.fillStyle = 'rgba(255,255,255,.7)'; for(let k=0;k<4;k++){ ctx.beginPath(); ctx.arc(bx-35+Math.sin(time*9+k)*6, wt-2-((time*40+k*8)%10), 1.8, 0, 7); ctx.fill(); }
-    } else if(!tpa.pour){ ctx.fillStyle = '#fff'; ctx.font = '600 12px system-ui'; ctx.textAlign = 'center'; ctx.fillText('segure para encher', Math.max(60,Math.min(W-60,bx)), by+36); }
+    } else if(!tpa.pour){ ctx.fillStyle = '#fff'; ctx.font = '600 12px system-ui'; ctx.textAlign = 'center'; ctx.fillText('segure para encher', Math.max(60,Math.min(W-60,bx)), Math.max(30, waterTop() + 20)); }
   }
 }
 
 function drawSuctionHose(p){
-  const sx = W*.88, ex = p.x+18, ey = p.y-24, cy = p.y*.6, held = tpa.held;
+  const sx = W*.9, ex = p.x+18, ey = p.y-24, cy = p.y*.6, held = tpa.held;
   const pt = u => { const a = 1-u; return [a*a*sx + 2*a*u*sx + u*u*ex, 2*a*u*cy + u*u*ey]; };
   ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   const path = () => { ctx.beginPath(); ctx.moveTo(sx,0); ctx.quadraticCurveTo(sx,cy,ex,ey); ctx.lineTo(p.x+6,p.y-14); };
@@ -1125,8 +1123,6 @@ function drawSuctionHose(p){
     ctx.setLineDash([9,13]); ctx.lineDashOffset = time*55; path(); ctx.strokeStyle = 'rgba(225,245,255,.85)'; ctx.lineWidth = 2.6; ctx.stroke();
     ctx.setLineDash([2,34]); ctx.lineDashOffset = time*62+7; path(); ctx.strokeStyle = 'rgba(120,85,45,.95)'; ctx.lineWidth = 4; ctx.stroke(); ctx.setLineDash([]);
   }
-  // conector no topo
-  ctx.fillStyle = '#78909c'; ctx.beginPath(); ctx.roundRect(sx-10,0,20,9,3); ctx.fill(); ctx.fillStyle = '#b0bec5'; ctx.fillRect(sx-10,0,20,2.5);
   // bico em funil
   const g = ctx.createLinearGradient(p.x-17,0,p.x+17,0); g.addColorStop(0,'rgba(170,205,228,.65)'); g.addColorStop(.5,'rgba(235,248,255,.5)'); g.addColorStop(1,'rgba(150,190,215,.65)');
   ctx.fillStyle = g; ctx.strokeStyle = 'rgba(120,165,195,.95)'; ctx.lineWidth = 1.3;
@@ -1458,7 +1454,7 @@ function step(dt){
       autoT = 0;
       const xs = feederXs(), n = pelletN(S.up.auto), w = 40;
       if(S.fish.length && foods.length < (n+4)*xs.length){ xs.forEach((fx0, j) => { const a = W*j/xs.length, b = W*(j+1)/xs.length;   // espalha pelo aquário todo (cada alimentador cobre sua parte)
-        for(let k=0;k<n;k++){ const n0 = foods.length, x0 = fx0 + w/2 + (Math.random()-.5)*6; soltarRacao(x0, 44 + Math.random()*4); const fd = foods[foods.length-1];
+        for(let k=0;k<n;k++){ const n0 = foods.length, x0 = fx0 + w/2 + (Math.random()-.5)*6; soltarRacao(x0, 44 - FEED_LIFT + Math.random()*4); const fd = foods[foods.length-1];
           if(foods.length > n0 && fd){ const tx = a + 14 + (b - a - 28)*((k + .5)/n) + (Math.random()-.5)*(b-a)/n*.6; fd.vx = (tx - x0)*2.4; fd.vy = -10 - Math.random()*20; fd.vmax = 30 + ((k*7 + j*3) % n)/n*90 + Math.random()*15; } } }); feederT = .5; }
     }
   }
@@ -1555,9 +1551,17 @@ const SUBS = {
   dune:{nome:'Areia de duna', fill:'#d9a557', dark:'#b9823a', light:'#efc57e'},
   obsidian:{nome:'Obsidiana preta', fill:'#1c1c24', dark:'#0a0a10', light:'#3b3b4c', shine:'#9aa0c0'}
 };
+const BGS = {
+  azul:{nome:'Azul (padrão)', d:'O azulão clássico', g:['#3bb5e3','#1786bd','#0b5888','#063457'], pr:0},
+  preto:{nome:'Preto', d:'Fundo preto: os peixes saltam aos olhos', g:['#1d2a33','#10181e','#080d11','#030608'], pr:1000},
+  noite:{nome:'Azul-noite', d:'Degradê profundo de azul para violeta', g:['#3a4fb0','#25307a','#161c4d','#0a0d26'], pr:2000},
+  lago:{nome:'Lago', d:'Plantas e pedras ao fundo, desfocadas', g:['#4fb8a8','#2a8a80','#18605a','#0c3a36'], k:'lago', pr:3500},
+  rio:{nome:'Rio', d:'Troncos e cascalho de rio ao fundo', g:['#6fb2b8','#3f8a8c','#2a6466','#173e40'], k:'rio', pr:3500},
+  amazon:{nome:'Amazônico', d:'Água cor de chá com raízes e folhas', g:['#c9a25a','#8a6a2e','#5a431c','#2e220d'], k:'amazon', pr:5000},
+};
 function drawBG(){
-  const g = ctx.createLinearGradient(0,0,0,H);
-  g.addColorStop(0,'#3bb5e3'); g.addColorStop(.35,'#1786bd'); g.addColorStop(.75,'#0b5888'); g.addColorStop(1,'#063457');
+  const B = BGS[S.bg] || BGS.azul, g = ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,B.g[0]); g.addColorStop(.35,B.g[1]); g.addColorStop(.75,B.g[2]); g.addColorStop(1,B.g[3]);
   ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
   drawBackdrop();
   if(S.wd > 0.01){ ctx.fillStyle = `rgba(50,125,20,${.7*S.wd})`; ctx.fillRect(0,0,W,H); ctx.fillStyle = `rgba(10,30,5,${.3*S.wd})`; ctx.fillRect(0,0,W,H); }
@@ -1589,22 +1593,30 @@ function drawBG(){
 
 let bdCan = null, bdKey = '';
 function drawBackdrop(){
-  const key = W+'x'+H+':'+floorY();
+  const B = BGS[S.bg] || BGS.azul, key = W+'x'+H+':'+floorY()+':'+(S.bg||'');
   if(key !== bdKey){
     bdKey = key; bdCan = document.createElement('canvas'); bdCan.width = W; bdCan.height = H; const c = bdCan.getContext('2d'), fy = floorY();
-    // morros distantes em duas camadas, com névoa azul
-    const layer = (base, amp, col, seed) => { c.fillStyle = col; c.beginPath(); c.moveTo(0,fy+4);
-      for(let x=0;x<=W+10;x+=10){ const y = fy - base - amp*(.55+.45*Math.sin(x*.012+seed)) - amp*.35*Math.sin(x*.041+seed*2) - (Math.sin(x*.11+seed)>.9 ? 10 : 0); c.lineTo(x,y); }
-      c.lineTo(W,fy+4); c.closePath(); c.fill(); };
-    layer(50, 44, 'rgba(10,72,118,.55)', 1.3);
-    layer(16, 28, 'rgba(6,50,86,.65)', 4.1);
-    // pedrinhas e algas ao fundo
-    c.fillStyle = 'rgba(8,60,95,.6)';
-    for(let i=0;i<7;i++){ const x = (i*137+40)%W, h = 14+((i*53)%22); c.beginPath(); c.ellipse(x, fy-2, 14+h*.5, h*.6, 0, Math.PI, 0); c.fill(); }
-    c.strokeStyle = 'rgba(20,90,90,.45)'; c.lineWidth = 3; c.lineCap = 'round';
-    for(let i=0;i<9;i++){ const x = (i*89+15)%W, h = 30+((i*37)%45); c.beginPath(); c.moveTo(x,fy); c.quadraticCurveTo(x+8,fy-h*.5,x+2,fy-h); c.stroke(); }
+    const R = rnd(7);
+    if(B.k === 'lago'){   // plantas e pedras desfocadas
+      c.filter = 'blur(3px)';
+      for(let i=0;i<9;i++){ const x = R()*W, r = 18 + R()*26; c.fillStyle = `rgba(20,60,55,${.35+R()*.2})`; c.beginPath(); c.ellipse(x, fy, r*1.3, r*.8, 0, Math.PI, 0); c.fill(); }
+      c.strokeStyle = 'rgba(30,110,70,.45)'; c.lineCap = 'round';
+      for(let i=0;i<22;i++){ const x = R()*W, h = 40 + R()*(fy*.55); c.lineWidth = 3 + R()*4; c.beginPath(); c.moveTo(x, fy); c.quadraticCurveTo(x + (R()-.5)*40, fy - h*.5, x + (R()-.5)*30, fy - h); c.stroke(); }
+      c.filter = 'none';
+    } else if(B.k === 'rio'){   // troncos e cascalho
+      c.filter = 'blur(2.5px)';
+      for(let i=0;i<4;i++){ const x = R()*W, y = fy - 20 - R()*fy*.35, L = 80 + R()*120, a = (R()-.5)*1.2; c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = 'rgba(50,40,28,.45)'; c.beginPath(); c.roundRect(-L/2, -7, L, 14, 7); c.fill();
+        c.strokeStyle = 'rgba(50,40,28,.45)'; c.lineWidth = 5; c.beginPath(); c.moveTo(L*.2, 0); c.lineTo(L*.32, -24); c.stroke(); c.restore(); }
+      for(let i=0;i<40;i++){ c.fillStyle = `rgba(${90+R()*60},${80+R()*50},${60+R()*40},.45)`; c.beginPath(); c.ellipse(R()*W, fy - R()*14, 4 + R()*8, 3 + R()*4, 0, 0, 7); c.fill(); }
+      c.filter = 'none';
+    } else if(B.k === 'amazon'){   // raízes e folhas, água preta (cor de chá)
+      c.filter = 'blur(2px)'; c.strokeStyle = 'rgba(40,25,10,.55)'; c.lineCap = 'round';
+      for(let i=0;i<7;i++){ let x = R()*W, y = 0; c.lineWidth = 4 + R()*6; c.beginPath(); c.moveTo(x, y); for(let k=0;k<6;k++){ x += (R()-.5)*50; y += fy*.12; c.lineTo(x, y); } c.stroke(); }
+      for(let i=0;i<26;i++){ const x = R()*W, y = fy - R()*8; c.fillStyle = `rgba(${110+R()*60},${60+R()*30},20,.5)`; c.save(); c.translate(x, y); c.rotate(R()*3); c.beginPath(); c.ellipse(0, 0, 9, 4, 0, 0, 7); c.fill(); c.restore(); }
+      c.filter = 'none';
+    }
     // névoa no fundo
-    const hz = c.createLinearGradient(0,fy-120,0,fy); hz.addColorStop(0,'rgba(60,150,200,0)'); hz.addColorStop(1,'rgba(60,150,200,.22)'); c.fillStyle = hz; c.fillRect(0,fy-120,W,124);
+    const hz = c.createLinearGradient(0,fy-120,0,fy); hz.addColorStop(0,'rgba(255,255,255,0)'); hz.addColorStop(1, S.bg === 'preto' ? 'rgba(255,255,255,.04)' : 'rgba(160,220,240,.14)'); c.fillStyle = hz; c.fillRect(0,fy-120,W,124);
   }
   ctx.drawImage(bdCan,0,0);
 }
@@ -2911,7 +2923,8 @@ function hobClearTube(tx,top,len,wd){
   ctx.fillStyle='rgba(30,50,62,.55)'; for(let i=0;i<5;i++) ctx.fillRect(tx-.5,top+len-15+i*3,wd+1,1.3);
 }
 const hsc = () => .8 + (fltModel() >= 4 ? .07 : 0) + fltModel()*.005;   // tamanho quase fixo: só cresce no nível 4
-function drawHOB(g){ const hs = hsc(); ctx.save(); ctx.translate(W,0); ctx.scale(hs,hs); ctx.translate(-W,0); drawHOB0(g); ctx.restore(); }
+const HOB_LIFT = () => fltModel() >= 4 ? 36 : 30;   // o filtro fica pendurado na borda, metade para fora
+function drawHOB(g){ const hs = hsc(); ctx.save(); ctx.translate(W,0); ctx.scale(hs,hs); ctx.translate(-W,-HOB_LIFT()); drawHOB0(g); ctx.restore(); }
 function drawHOB0(g){
   const Lf = Math.max(1, fltModel()), t = Lf >= 4 ? 2 : 1, x = g.x, big = t>=2, bw = big ? 56 : 42, bh = big ? 62 : 50, bx = W-bw-14, R = rnd(11+t), wt = waterTop()/hsc();
   const CC = FCOL[fltColI()], blk = fltColI()===0;
@@ -3235,7 +3248,8 @@ function drawPump(){
   ctx.fillStyle = Math.floor(time*3)%2 ? '#4fe3ff' : '#1b8aa3'; ctx.beginPath(); ctx.arc(px+pw-6+vib,ph/2,2.2,0,7); ctx.fill();
   ctx.fillStyle = '#37474f'; ctx.fillRect(px+2,ph,5,3); ctx.fillRect(px+pw-7,ph,5,3);
 }
-function drawFeeder(){ const L = S.up.auto; if(!L) return; feederXs().forEach((fx0, k) => drawFeeder1(fx0, Math.max(1, feederTier(L, k)))); }
+const FEED_LIFT = 22;   // o alimentador fica preso na borda, aparecendo por cima
+function drawFeeder(){ const L = S.up.auto; if(!L) return; ctx.save(); ctx.translate(0, -FEED_LIFT); feederXs().forEach((fx0, k) => drawFeeder1(fx0, Math.max(1, feederTier(L, k)))); ctx.restore(); }
 function drawFeeder1(x0, t){
   const w = [34,38,42,46][t-1], h = [26,30,32,34][t-1], sh = feederT>0 ? Math.sin(time*60)*1 : 0, x = x0 + sh, cx = x + w/2;
   const left = Math.max(0, autoInt(S.up.auto) - autoT);
@@ -3329,6 +3343,7 @@ function draw(){
   for(const q of shells) drawShell(q);
   for(const c of coins) drawCoin(c);
   drawGlass(); drawAmp(); drawGlassFront(); drawGuide();
+  if(tankBox) drawFront();
   if(tpa.lv < .08 && S.fish.some(f => !f.dead)){   // alerta vermelho pulsando: sem água
     const a = .45 + .25*Math.sin(time*7), g = ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75);
     g.addColorStop(0,'rgba(255,40,40,0)'); g.addColorStop(1,`rgba(255,40,40,${a})`); ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
@@ -3875,6 +3890,8 @@ $list.addEventListener('click', e => {
   else if(a==='ach'){ achClaim(id); }
   else if(a==='bulk'){ S.bulk = +id; }
   else if(a==='edit'){ editMode = !editMode; if(!editMode){ selectOrn(null); toast('Tudo fixo'); } else toast('Toque num enfeite para mudar o tamanho'); }
+  else if(a==='bguse'){ if(S.bgOwn[id]){ S.bg = id; sfx('coin'); } }
+  else if(a==='bgbuy'){ const B = BGS[id]; if(!B || S.coins < B.pr) return; S.coins -= B.pr; S.bgOwn[id] = 1; S.bg = id; sfx('coin'); toast('🖼️ Novo fundo: ' + B.nome); }
   else if(a==='furnuse'){ if(S.furnOwn[id]){ S.furn = id; sfx('coin'); } }
   else if(a==='furnbuy'){ const F = FURN[id]; if(!F || S.coins < F.pr) return; S.coins -= F.pr; S.furnOwn[id] = 1; S.furn = id; sfx('coin'); toast('🪑 Novo móvel: ' + F.nome); }
   else if(a==='lightuse'){ if(S.lightOwn[id]){ S.light = id; sfx('coin'); } }
@@ -3952,6 +3969,12 @@ function render(){
       const own = !!S.furnOwn[k], cur = (S.furn||'madeira') === k;
       h += `<div class="item"><i class="subic" style="background:linear-gradient(180deg,${v.a},${v.b});box-shadow:inset 0 0 0 2px #0003"></i><div class="t"><b>Móvel ${v.nome}</b><span>${cur ? 'Em uso' : 'Cresce junto com o aquário'}</span></div>
       ${cur ? '<button class="max">✓</button>' : own ? `<button data-a="furnuse" data-id="${k}">Usar</button>` : `<button data-a="furnbuy" data-id="${k}" data-cost="${v.pr}">${fmt(v.pr)}</button>`}</div>`;
+    }
+    h += `<div class="lbx">Fundo do aquário</div>`;
+    for(const [k,v] of Object.entries(BGS)){
+      const own = !!S.bgOwn[k], cur = (S.bg||'azul') === k;
+      h += `<div class="item"><i class="subic" style="background:linear-gradient(180deg,${v.g[0]},${v.g[2]})"></i><div class="t"><b>${v.nome}</b><span>${cur ? 'Em uso' : v.d}</span></div>
+      ${cur ? '<button class="max">✓</button>' : own ? `<button data-a="bguse" data-id="${k}">Usar</button>` : `<button data-a="bgbuy" data-id="${k}" data-cost="${v.pr}">${fmt(v.pr)}</button>`}</div>`;
     }
     h += `<div class="lbx">Luminária</div>`;
     for(const [k,v] of Object.entries(LIGHTS)){
@@ -4782,6 +4805,7 @@ for(const k of ['tank','filter','ration','auto','collect','sponge','hose','bucke
 S.amp = S.amp || [];
 if(!S.tank10){ S.tank10 = 1; S.up.tank = Math.min(10, Math.round(S.up.tank*10/17)); }
 S.furnOwn = S.furnOwn || {}; S.furnOwn.madeira = 1; S.furn = S.furn || 'madeira';
+S.bgOwn = S.bgOwn || {}; S.bgOwn.azul = 1; S.bg = S.bg || 'azul';
 if(!S.upV3){ S.upV3 = 1; S.up.filter = Math.min(10, S.up.filter*2); S.up.auto = Math.min(20, S.up.auto); S.up.sponge = Math.min(5, S.up.sponge); }
 S.lightOwn = S.lightOwn || {}; S.lightOwn.branca = 1; S.light = S.light || 'branca';
 S.subOwn = S.subOwn || {}; S.subOwn.sand = 1; if(S.sub) S.subOwn[S.sub] = 1;
@@ -4927,33 +4951,32 @@ function upIcon(id){
     c.fillStyle = '#ffd54f'; c.beginPath(); c.roundRect(38,56,44,22,5); c.fill();
     c.fillStyle = '#c25e10'; c.font = '900 15px system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('+', 60, 67);
     const rc = rationColor(); for(const [x,y] of [[46,26],[60,20],[74,26],[53,15],[67,14]]){ c.fillStyle = rc; c.beginPath(); c.arc(x,y,5,0,7); c.fill(); c.fillStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.arc(x-1.5,y-1.5,1.6,0,7); c.fill(); }
-  } else if(id === 'tank'){   // aquário com peixinho e setas de crescer
+  } else if(id === 'tank'){   // aquário de verdade em cima do móvel, com setas de crescer
     disc('#4fc3f7','#0d4f80');
-    c.fillStyle = 'rgba(180,230,255,.35)'; c.strokeStyle = '#e8f6ff'; c.lineWidth = 4; c.beginPath(); c.roundRect(24,36,72,50,6); c.fill(); c.stroke();
-    c.fillStyle = '#1e88e5'; c.beginPath(); c.roundRect(26,52,68,32,4); c.fill();
-    c.fillStyle = '#e8c88a'; c.fillRect(26,78,68,6);
-    c.fillStyle = '#ff8a3d'; c.beginPath(); c.ellipse(58,64,10,6,0,0,7); c.fill(); c.beginPath(); c.moveTo(48,64); c.lineTo(40,58); c.lineTo(40,70); c.fill();
-    c.fillStyle = '#111'; c.beginPath(); c.arc(63,62,1.6,0,7); c.fill();
-    c.strokeStyle = '#ffe27a'; c.lineWidth = 5;
-    for(const [x,y,dx,dy] of [[24,32,-1,-1],[96,32,1,-1]]){ c.beginPath(); c.moveTo(x,y); c.lineTo(x+dx*12,y+dy*12); c.moveTo(x+dx*12,y+dy*12); c.lineTo(x+dx*12,y+dy*4); c.moveTo(x+dx*12,y+dy*12); c.lineTo(x+dx*4,y+dy*12); c.stroke(); }
-  } else if(id === 'filter'){   // filtro pendurado com cascata
+    c.fillStyle = '#8a5e38'; c.fillRect(22,82,76,20); c.fillStyle = '#a8754a'; c.fillRect(19,79,82,6); c.strokeStyle = 'rgba(0,0,0,.3)'; c.lineWidth = 1.5; c.strokeRect(28,88,30,11); c.strokeRect(62,88,30,11);
+    c.fillStyle = '#1e88e5'; c.fillRect(28,44,64,35); c.fillStyle = '#e8c88a'; c.fillRect(28,72,64,7);
+    c.strokeStyle = '#0b1117'; c.lineWidth = 3.5; c.strokeRect(27,40,66,40);
+    c.fillStyle = '#ff8a3d'; c.beginPath(); c.ellipse(58,58,8,5,0,0,7); c.fill(); c.beginPath(); c.moveTo(50,58); c.lineTo(44,53); c.lineTo(44,63); c.fill();
+    c.fillStyle = '#dfe6ea'; c.fillRect(32,32,56,5); c.strokeStyle = '#9aa5ad'; c.lineWidth = 2; c.beginPath(); c.moveTo(36,37); c.lineTo(33,41); c.moveTo(84,37); c.lineTo(87,41); c.stroke();
+    c.strokeStyle = '#ffe27a'; c.lineWidth = 5; c.lineCap = 'round';
+    for(const [x,y,dx,dy] of [[22,30,-1,-1],[98,30,1,-1]]){ c.beginPath(); c.moveTo(x,y); c.lineTo(x+dx*11,y+dy*11); c.moveTo(x+dx*11,y+dy*11); c.lineTo(x+dx*11,y+dy*3); c.moveTo(x+dx*11,y+dy*11); c.lineTo(x+dx*3,y+dy*11); c.stroke(); }
+  } else if(id === 'filter'){   // filtro hang-on pendurado na borda do vidro, com cascata
     disc('#90a4ae','#37474f');
-    c.fillStyle = '#eceff1'; c.beginPath(); c.roundRect(40,26,42,56,8); c.fill();
-    c.fillStyle = '#263238'; c.beginPath(); c.roundRect(46,34,30,18,4); c.fill();
-    c.fillStyle = '#4fc3f7'; c.fillRect(49,37,24,3); c.fillRect(49,43,18,3);
-    c.fillStyle = '#b0bec5'; c.fillRect(56,82,8,14);
-    c.fillStyle = 'rgba(120,210,255,.9)'; c.beginPath(); c.moveTo(40,40); c.quadraticCurveTo(24,46,26,80); c.lineTo(34,80); c.quadraticCurveTo(34,52,40,48); c.fill();
-    for(const [x,y,r] of [[30,88,4],[22,96,3],[36,98,2.5]]){ c.strokeStyle = '#e8f6ff'; c.lineWidth = 2; c.beginPath(); c.arc(x,y,r,0,7); c.stroke(); }
-  } else if(id === 'auto'){   // alimentador com relógio
+    c.fillStyle = '#1e88e5'; c.fillRect(14,62,60,40); c.strokeStyle = '#0b1117'; c.lineWidth = 3; c.beginPath(); c.moveTo(14,50); c.lineTo(74,50); c.lineTo(74,104); c.stroke();
+    c.fillStyle = '#263238'; c.beginPath(); c.roundRect(62,26,40,48,7); c.fill(); c.fillStyle = '#37474f'; c.beginPath(); c.roundRect(60,22,44,10,4); c.fill();
+    c.fillStyle = '#4fc3f7'; c.fillRect(70,40,24,3); c.fillRect(70,47,18,3); c.fillStyle = '#7CFF8a'; c.beginPath(); c.arc(95,66,2.6,0,7); c.fill();
+    c.fillStyle = '#5d6b73'; c.fillRect(52,32,12,5);
+    c.fillStyle = 'rgba(160,220,255,.95)'; c.beginPath(); c.moveTo(54,36); c.quadraticCurveTo(46,40,48,62); c.lineTo(55,62); c.quadraticCurveTo(54,44,58,38); c.fill();
+    c.strokeStyle = 'rgba(230,248,255,.9)'; c.lineWidth = 2; for(const [x,y,r] of [[44,72,3.5],[54,80,2.5],[40,86,2]]){ c.beginPath(); c.arc(x,y,r,0,7); c.stroke(); }
+  } else if(id === 'auto'){   // alimentador preso na borda, soltando ração
     disc('#81c784','#1b5e20');
-    c.fillStyle = '#f4f6f7'; c.beginPath(); c.roundRect(28,28,46,48,8); c.fill();
-    c.fillStyle = '#ff9f43'; c.beginPath(); c.roundRect(25,24,52,10,4); c.fill();
-    c.fillStyle = 'rgba(160,200,220,.6)'; c.beginPath(); c.roundRect(34,40,18,30,3); c.fill();
-    c.fillStyle = '#c8743a'; for(const [x,y] of [[39,62],[45,58],[41,66],[47,65]]){ c.beginPath(); c.arc(x,y,2.6,0,7); c.fill(); }
-    c.fillStyle = '#90a4ae'; c.beginPath(); c.moveTo(44,76); c.lineTo(58,76); c.lineTo(54,84); c.lineTo(48,84); c.fill();
-    c.fillStyle = '#c8743a'; for(const y of [90,98]){ c.beginPath(); c.arc(51,y,2.6,0,7); c.fill(); }
-    c.fillStyle = '#fff'; c.strokeStyle = '#1b5e20'; c.lineWidth = 4; c.beginPath(); c.arc(80,74,18,0,7); c.fill(); c.stroke();
-    c.lineWidth = 3.5; c.beginPath(); c.moveTo(80,74); c.lineTo(80,63); c.moveTo(80,74); c.lineTo(88,78); c.stroke();
+    c.fillStyle = '#1e88e5'; c.fillRect(16,70,70,32); c.strokeStyle = '#0b1117'; c.lineWidth = 3; c.beginPath(); c.moveTo(16,60); c.lineTo(86,60); c.stroke();
+    c.fillStyle = '#f4f6f7'; c.beginPath(); c.roundRect(34,24,40,40,8); c.fill(); c.fillStyle = '#ff9f43'; c.beginPath(); c.roundRect(31,20,46,9,4); c.fill();
+    c.fillStyle = 'rgba(160,200,220,.7)'; c.beginPath(); c.roundRect(40,34,14,22,3); c.fill(); c.fillStyle = '#c8743a'; for(const [x,y] of [[44,50],[49,46],[46,53]]){ c.beginPath(); c.arc(x,y,2.4,0,7); c.fill(); }
+    c.fillStyle = '#5f7682'; c.fillRect(48,58,14,6);
+    c.fillStyle = '#c8743a'; for(const [x,y] of [[50,74],[58,82],[46,88],[62,92]]){ c.beginPath(); c.arc(x,y,2.6,0,7); c.fill(); }
+    c.fillStyle = '#fff'; c.strokeStyle = '#1b5e20'; c.lineWidth = 3.5; c.beginPath(); c.arc(88,40,14,0,7); c.fill(); c.stroke();
+    c.lineWidth = 3; c.beginPath(); c.moveTo(88,40); c.lineTo(88,31); c.moveTo(88,40); c.lineTo(94,43); c.stroke();
   } else if(id === 'pres'){   // onda (maré)
     disc('#4dd0e1','#0d3d6b');
     c.fillStyle = '#e8fbff'; c.beginPath(); c.moveTo(18,84); c.bezierCurveTo(26,44,64,30,84,44); c.bezierCurveTo(70,42,58,52,64,62); c.bezierCurveTo(74,58,84,66,80,76); c.quadraticCurveTo(96,80,102,84); c.lineTo(102,96); c.lineTo(18,96); c.fill();
@@ -5259,7 +5282,7 @@ function layoutTank(){
   const k = tankK(), fy = Math.round(SH*.9);
   const cabH = Math.round(SH*(.2 + .05*k));                       // móvel cresce junto
   let w = Math.min(SW*(.42 + .42*k), SH*(.62 + 1.0*k), 900);    // do cubinho ao 200L
-  let h = w/(1 + .8*k); const maxH = fy - cabH - 34; if(h > maxH){ h = maxH; w = Math.min(w, h*(1 + .8*k)); }
+  let h = w/(1 + .8*k); const maxH = fy - cabH - 34 - 50; if(h > maxH){ h = maxH; w = Math.min(w, h*(1 + .8*k)); }
   w = Math.round(w); h = Math.round(h);
   const x = Math.round((SW - w)/2), y = fy - cabH - h;
   tankBox = {x, y, w, h, SW, SH, fy, cabH, k};
@@ -5280,21 +5303,10 @@ function drawRoom(){
   // luz do aquário batendo na parede
   const LC = (typeof lightCol === 'function' && S.light && S.light !== 'branca') ? lightCol() : '#5ab4ec';
   const lg = c.createRadialGradient(x+w/2, y+h*.4, 10, x+w/2, y+h*.4, Math.max(w,h)*1.15); lg.addColorStop(0, hexA(LC.startsWith('#') ? LC : '#5ab4ec', .3)); lg.addColorStop(1, hexA(LC.startsWith('#') ? LC : '#5ab4ec', 0)); c.fillStyle = lg; c.fillRect(0,0,SW,fy);
-  // quadro de peixe na parede
-  const pw = Math.min(70, SW*.16), ph = pw*.75, px = Math.max(10, (x - pw)/2), py = Math.max(10, y*.35);
-  if(x > pw + 16){ c.fillStyle = '#c9a26b'; c.fillRect(px-4, py-4, pw+8, ph+8); const pg = c.createLinearGradient(0,py,0,py+ph); pg.addColorStop(0,'#7fc8f0'); pg.addColorStop(1,'#2f7fb8'); c.fillStyle = pg; c.fillRect(px, py, pw, ph);
-    c.save(); c.translate(px + pw*.5, py + ph*.52); c.scale(pw/60, pw/60); drawFishShape(c, spById('betta'), {s:spById('betta').tam, dir:1, ph:1, vy:0, t:0, noAura:true}); c.restore(); }
-  // relógio na outra parede
-  if(SW - x - w > 60){ const cx2 = x + w + (SW - x - w)/2, cy2 = Math.max(26, y*.4); c.fillStyle = '#e9e4da'; c.beginPath(); c.arc(cx2, cy2, 15, 0, 7); c.fill(); c.strokeStyle = '#5a4a38'; c.lineWidth = 3; c.stroke();
-    c.strokeStyle = '#333'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(cx2, cy2); c.lineTo(cx2, cy2-9); c.moveTo(cx2, cy2); c.lineTo(cx2+6, cy2+2); c.stroke(); }
-  // chão de madeira + tapete
+  // chão de madeira
   const fg = c.createLinearGradient(0,fy,0,SH); fg.addColorStop(0,'#6a4a30'); fg.addColorStop(1,'#3e2a1a'); c.fillStyle = fg; c.fillRect(0,fy,SW,SH-fy);
   c.strokeStyle = 'rgba(0,0,0,.22)'; for(let i=-40;i<SW+40;i+=44){ c.beginPath(); c.moveTo(i,fy); c.lineTo(i-26,SH); c.stroke(); }
   c.fillStyle = '#121a21'; c.fillRect(0, fy-6, SW, 6);
-  c.fillStyle = 'rgba(160,60,70,.55)'; c.beginPath(); c.ellipse(SW/2, fy + (SH-fy)*.55, w*.7, (SH-fy)*.32, 0, 0, 7); c.fill();
-  // vaso de planta no chão, ao lado do móvel
-  const vx = x - 26 - 18; if(vx > 14){ const vy = fy + 2; c.fillStyle = '#c2673a'; c.beginPath(); c.moveTo(vx-13, vy-24); c.lineTo(vx+13, vy-24); c.lineTo(vx+9, vy); c.lineTo(vx-9, vy); c.fill(); c.fillStyle = '#a8542d'; c.fillRect(vx-14, vy-26, 28, 5);
-    c.strokeStyle = '#3fae48'; c.lineWidth = 2.6; c.lineCap = 'round'; for(const [dx,dy] of [[-10,-40],[0,-50],[10,-42],[-16,-30],[16,-30],[5,-56]]){ c.beginPath(); c.moveTo(vx, vy-26); c.quadraticCurveTo(vx+dx*.3, vy-26+dy*.6, vx+dx, vy-26+dy); c.stroke(); } }
   // móvel do aquário
   const mx0 = x - 14, mw = w + 28, my = y + h, mh = fy - my;
   c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(mx0 + mw/2, fy + 3, mw*.55, 7, 0, 0, 7); c.fill();
@@ -5319,7 +5331,7 @@ function drawFront(){   // moldura, vidro e luminária de LED (por cima do aquá
   c.strokeStyle = 'rgba(255,255,255,.1)'; c.lineWidth = 6; c.beginPath(); c.moveTo(x + w*.12, y + h - 6); c.lineTo(x + w*.32, y + 6); c.stroke();
   // luminária de LED com bracinhos na borda
   const LC = (typeof lightCol === 'function') ? lightCol() : '#fff8d6', on = S.light && S.light !== 'branca';
-  const lw = w*.86, lx = x + (w - lw)/2, ly = y - 16 - Math.round(B.k*6);
+  const lw = w*.5, lx = x + w*.24, ly = y - 16 - Math.round(B.k*6);
   c.strokeStyle = '#9aa5ad'; c.lineWidth = 2.5; c.lineCap = 'round';
   for(const ax of [lx + lw*.08, lx + lw*.92]){ c.beginPath(); c.moveTo(ax, ly + 4); c.lineTo(ax + (ax < x + w/2 ? -6 : 6), y + 1); c.stroke(); c.fillStyle = '#5d6870'; c.fillRect(ax + (ax < x + w/2 ? -10 : 2), y - 3, 8, 5); }
   const bg = c.createLinearGradient(0, ly, 0, ly + 7); bg.addColorStop(0, '#f2f5f7'); bg.addColorStop(1, '#9aa5ad'); c.fillStyle = bg; c.beginPath(); c.roundRect(lx, ly, lw, 7, 3.5); c.fill();
@@ -5327,11 +5339,37 @@ function drawFront(){   // moldura, vidro e luminária de LED (por cima do aquá
   c.globalAlpha = .28; const cg = c.createLinearGradient(0, ly + 6, 0, y + 10); cg.addColorStop(0, on ? LC : '#fffbe6'); cg.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = cg;
   c.beginPath(); c.moveTo(lx + 6, ly + 7); c.lineTo(lx + lw - 6, ly + 7); c.lineTo(x + w - 2, y + 10); c.lineTo(x + 2, y + 10); c.fill(); c.globalAlpha = 1;
   c.fillStyle = '#5d6870'; c.beginPath(); c.arc(lx + lw - 10, ly + 3.5, 1.6, 0, 7); c.fill();
+  // filtro e alimentador: a parte que fica para fora, acima da borda
+  const sv = ctx; ctx = c; c.save(); c.beginPath(); c.rect(x - 80, 0, w + 160, y + 1); c.clip(); c.translate(x, y);
+  try{ drawFilter(); drawFeeder(); }catch(e){} c.restore(); ctx = sv;
+  drawTPAFront();
+}
+function drawTPAFront(){   // balde e mangueira do lado de fora do aquário
+  const B = tankBox, c = frc; if(!B) return; const {x, y, w, h, SW, fy} = B;
+  const pail = (px, py, s, fill, col) => { c.save(); c.translate(px, py); c.scale(s, s);
+    c.fillStyle = col || '#3d7fb8'; c.beginPath(); c.moveTo(-20,-14); c.lineTo(20,-14); c.lineTo(15,16); c.lineTo(-15,16); c.closePath(); c.fill();
+    if(fill > 0){ c.save(); c.beginPath(); c.moveTo(-19,-13); c.lineTo(19,-13); c.lineTo(15,15); c.lineTo(-15,15); c.closePath(); c.clip(); c.fillStyle = 'rgba(120,110,60,.85)'; c.fillRect(-20, 16 - 30*fill, 40, 30*fill); c.restore(); }
+    c.fillStyle = shade(col || '#3d7fb8', .3); c.fillRect(-20,-14,40,5); c.strokeStyle = '#cfd8dc'; c.lineWidth = 2.5; c.beginPath(); c.arc(0,-14,15,Math.PI,0); c.stroke(); c.restore(); };
+  if(tpa.ph === 'bucket'){
+    const bx = x + (ptr ? Math.max(40, Math.min(W-10, ptr.x)) : W*.6), by = y - 30, tilt = tpa.pour ? -.8 : -.15;
+    c.save(); c.translate(bx, by); c.rotate(tilt); c.translate(-bx, -by); pail(bx, by, 1.05, 0, '#3d7fb8');
+    c.fillStyle = 'rgba(140,210,250,.9)'; c.beginPath(); c.ellipse(bx, by - 13, 16, 3, 0, 0, 7); c.fill(); c.restore();
+    if(tpa.pour && tpa.lv < 1){ c.strokeStyle = 'rgba(130,205,245,.85)'; c.lineWidth = 6; c.lineCap = 'round'; c.beginPath(); c.moveTo(bx - 22, by - 6); c.quadraticCurveTo(bx - 32, by + 4, bx - 33, y + 2); c.stroke(); }
+  }
+  if(tpa.ph === 'hose'){
+    const sx = x + W*.9, room = SW - (x + w) > 46, px = room ? Math.min(SW - 26, x + w + 30) : Math.min(SW - 24, x + w - 10), py = fy - 14;
+    const path = () => { c.beginPath(); c.moveTo(sx, y + 12); c.quadraticCurveTo(sx, y - 26, sx + 22, y - 22); c.quadraticCurveTo(Math.max(px, sx + 40), y - 14, px, py - 18); };
+    c.lineCap = 'round'; path(); c.strokeStyle = 'rgba(0,25,45,.35)'; c.lineWidth = 12; c.stroke(); path(); c.strokeStyle = 'rgba(214,236,248,.75)'; c.lineWidth = 10; c.stroke();
+    path(); c.strokeStyle = tpa.held ? 'rgba(110,120,60,.85)' : 'rgba(110,190,235,.45)'; c.lineWidth = 5; c.stroke();
+    if(tpa.held){ c.setLineDash([6,10]); c.lineDashOffset = -time*50; path(); c.strokeStyle = 'rgba(225,245,255,.8)'; c.lineWidth = 2; c.stroke(); c.setLineDash([]); }
+    pail(px, py, .95, Math.min(1, (1 - tpa.lv)*1.05), '#e0e3e6');
+    if(tpa.held){ c.fillStyle = 'rgba(120,110,60,.85)'; c.beginPath(); c.arc(px - 2, py - 16 + (time*60 % 10), 2, 0, 7); c.fill(); }
+  }
 }
 function tankWatch(){
   const st = document.getElementById('stage'), k = (S.up.tank||0) + ':' + st.clientWidth + 'x' + st.clientHeight + ':' + (S.furn||'') + ':' + (S.light||'') + ':' + document.body.className;
   if(k !== tankKey){ const oldL = tankKey ? +tankKey.split(':')[0] : null; tankKey = k; layoutTank(); resize(); if(oldL !== null && (S.up.tank||0) > oldL){ toast('🐠 Aquário maior!'); } }
-  const fk = (S.light === 'arco') ? Math.floor(time*8) : 0; if(fk !== frontKey){ frontKey = fk; drawFront(); if(S.light === 'arco' && fk % 6 === 0) drawRoom(); }
+  if(S.light === 'arco'){ const fk = Math.floor(time*2); if(fk !== frontKey){ frontKey = fk; drawRoom(); } }
 }
 setInterval(tankWatch, 120); try{ tankWatch(); }catch(e){}
 
