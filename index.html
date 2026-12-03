@@ -2737,7 +2737,8 @@ function drawPinA(){
 }
 
 // ===== ícones da Loja: pré-visualização de verdade de cada item =====
-function shopIcon(kind, k){
+function shopIcon(kind, k){ try{ return shopIcon0(kind, k); }catch(e){ console.error(e); return 'data:image/gif;base64,R0lGODlhAQABAAAAACw='; } }
+function shopIcon0(kind, k){
   const ca = window._shopIc || (window._shopIc = {}), key = kind + ':' + k; if(ca[key]) return ca[key];
   const cn = document.createElement('canvas'); cn.width = 112; cn.height = 112; const c = cn.getContext('2d');
   c.fillStyle = '#22303c'; c.fillRect(0,0,112,112);
@@ -4015,6 +4016,7 @@ $list.addEventListener('click', e => {
 
 function render(){
   let h = '';
+  try{
   if(tab==='bau'){
     const p = chestPrice(), pp = pchestPrice();
     h += `<div class="item chi"><img class="chico" src="${chestIcon(0)}" alt=""><div class="t"><b>Baú comum</b><span>Peixes Comuns ou Raros, com uma chance mínima de Lendário. Já abriu ${S.chests}.</span></div>
@@ -4124,6 +4126,7 @@ function render(){
         ${d.sp ? `<div class="dsp">${L.map(id => `<img src="${iconURL(spById(id),false,false,spKnown(id))}">`).join('')}</div>` : ''}</div></div>`; }
     h = dh + `<div class="lbx">Coleção</div><div class="small" style="margin:0 4px 8px">Descobertos: ${tot}/${SP.length*4}</div>` + h;
   }
+  }catch(err){ console.error(err); h += `<div class="small" style="margin:14px 4px;color:#ffb0a0">Ops, algo falhou ao montar esta aba (${String(err && err.message || err).slice(0,120)}). Mande um print para o Pedro corrigir.</div>`; }
   $list.innerHTML = h;
   affordable();
 }
