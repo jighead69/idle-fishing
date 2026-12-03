@@ -601,7 +601,7 @@ const SHR = [   // 4 espécies, mesma chance
 const SHR_MIG = {yellow:'amano', orange:'cherry', green:'bambu', blue:'bee'};
 const SHR_SHINY = 1/40, shrCap = () => 3 + S.up.tank;
 const shrimpBonus = () => S.shrimp.reduce((a,x)=>a+(x.shiny?.03:x.tier===2?.02:.01),0);
-const nice = n => { if(n < 10) return Math.ceil(n); const st = n < 100 ? 5 : n < 1000 ? 10 : n < 10000 ? 50 : Math.pow(10, Math.floor(Math.log10(n)) - 1); return Math.round(n/st)*st; };   // valores redondos (sem 191, 432...)
+const nice = n => { if(n < 10) return Math.ceil(n); const st = n < 100 ? 5 : Math.pow(10, Math.floor(Math.log10(n)))/2; return Math.max(st, Math.round(n/st)*st); };   // valores redondos: 779 → 800, 760k → 750k
 const schestPrice = () => 500;   // baú dos faxineiros: preço fixo
 const shrById = id => SHR.find(x=>x.id===id);
 const waterPen = () => 1 - .7*Math.min(1, S.wd);   // água 100% = moedas cheias; água verde = 30%
