@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b3d63">
-<title>[TESTE] Idle Fishing</title>
+<title>Idle Fishing</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
 html,body{margin:0;height:100%;background:#06233b;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden;overscroll-behavior:none}
@@ -38,8 +38,8 @@ html,body{margin:0;height:100%;background:#06233b;color:#fff;font-family:system-
 .pearl{display:inline-block;width:15px;height:15px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#f6dff0 45%,#cdb4db);vertical-align:-2px}
 .item button .pearl{width:13px;height:13px}
 #stage{flex:1;position:relative;min-height:0}
-canvas#c{width:100%;height:100%;display:block;touch-action:none;z-index:1}
-#room{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+canvas#c{width:100%;height:100%;display:block;touch-action:none;z-index:1;border-radius:2px}
+#room,#front{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#room{z-index:0}#front{z-index:2}
 #tools{position:absolute;left:10px;bottom:12px;display:flex;flex-direction:column;gap:6px;z-index:6}
 #tools button{width:38px;height:38px;border-radius:50%;border:2px solid #ffffff88;background:#0b3d63cc;font-size:17px;padding:0;display:flex;align-items:center;justify-content:center}
 #tools button.on{background:#ffc93c;border-color:#fff}
@@ -500,7 +500,7 @@ const HOSEM = [1, 1.25, 1.55, 1.9, 2.4, 3];  // velocidade da mangueira
 const BUCKM = [1, 1.25, 1.55, 1.9, 2.4, 3];  // vazão do balde
 const UP = [
   {id:'ration', ic:'🍽️', nome:'Ração nutritiva',    desc:l=>`Valor da moeda ×${(1+l*.15).toFixed(2)} → ×${(1+(l+1)*.15).toFixed(2)}`, base:90, k:1.42, max:30},
-  {id:'tank',   ic:'🏠', nome:'Aquário maior',      desc:l=>`${tankLiters(l)}L → ${tankLiters(l+1)}L · cabem ${3+l} peixes → ${4+l}` + ((Math.floor((l+1)/3) !== Math.floor(l/3)) ? ' · aquário NOVO!' : '') + (l+1 >= 17 ? ' (máximo: 20)' : ''),                base:170, k:1.55, max:17},
+  {id:'tank',   ic:'🏠', nome:'Aquário maior',      desc:l=>`Aquário e móvel maiores · cabem ${capAt(l)} peixes → ${capAt(l+1)}`,                base:170, k:2, max:10},
   {id:'filter', ic:'⚙️', nome:'Filtragem',     desc:l=>`Nível ${l}/10 · água suja ${filtT(l).toFixed(1)}× → ${filtT(Math.min(10,l+1)).toFixed(1)}× mais devagar`, base:250, k:2.7, max:10},
   {id:'auto',   ic:'⏱️', nome:'Alimentador automático', desc:l=>l==0?'Solta 3 bolinhas espalhadas a cada 25s':`A cada ${Math.round(autoInt(l))}s → ${Math.round(autoInt(l+1))}s · ${pelletN(l)} → ${pelletN(l+1)} bolinhas espalhadas · ${feederN(l)} alimentador(es)` + (l === 10 ? ' · 2º alimentador no próximo!' : ''), base:140, k:1.38, max:20},
   {id:'sponge', ic:'🧽', nome:'Esponja',            desc:l=>`Alcance da limpeza ${SPR[l]}px → ${SPR[l+1]}px`, costs:[400, 1200, 6000, 25000, 90000], max:5},
@@ -552,8 +552,7 @@ const collectDelay = l => Math.max(1, 8 - l);
 const spById = id => SP.find(s => s.id === id);
 
 // ============ ESTADO ============
-try{ for(const k of ['v2','glass','audio','dbg']){ if(!localStorage.getItem('idleFishingT.'+k) && localStorage.getItem('idleFishing.'+k)) localStorage.setItem('idleFishingT.'+k, localStorage.getItem('idleFishing.'+k)); } }catch(e){}
-const KEY = 'idleFishingT.v2';
+const KEY = 'idleFishing.v2';
 let S;
 function novo(){
   return {coins:20, pearls:0, chests:0, pchests:0, schests:0, shrimp:[], plants:[], plantSeen:{}, orns:[], up:{tank:0,filter:0,ration:0,auto:0,collect:0,sponge:0,hose:0,bucket:0}, fish:[], amp:[], seen:{}, sub:'sand', subOwn:{sand:1}, wd:0, poop:[], st:{}, ach:{}, achN:{}, tut:0, t:Date.now()};
@@ -568,7 +567,7 @@ function save(){ if(window._noSave) return; S.t = Date.now(); try{ localStorage.
 const PLANT_GROW = {musgo:3/60, elodea:3/60, cabomba:4/60, vallis:5/60, espada:7/60, anubia:8/60, rotala:8/60, ludwigia:9/60, hc:9/60, alternanthera:10/60};   // horas até ficar adulta (máx. 10 min)
 const DBG_DEF = {water:1, poop:1, algae:.5, coin:1, shell:1, shrimp:1, grow:1.5, eatCd:1, sick:1, death:300};
 const DBG = Object.assign({}, DBG_DEF);
-try{ Object.assign(DBG, JSON.parse(localStorage.getItem('idleFishingT.dbg')||'{}')); }catch(e){}
+try{ Object.assign(DBG, JSON.parse(localStorage.getItem('idleFishing.dbg')||'{}')); }catch(e){}
 if(!DBG.flt || !DBG.flt.on) DBG.flt = {sel:0, on:[1,1,1], lv:[-1,-1,-1], col:[3,1,0]};
 if(!DBG.flt.col) DBG.flt.col = [3,1,0];
 if(DBG.flt.v < 3){ DBG.flt.v = 3; DBG.flt.col[0] = 3; }
@@ -601,14 +600,15 @@ const SHR = [   // 4 espécies, mesma chance
   {id:'bambu',  nome:'Camarão Bambu',  cor:'#a0663a', p:.25, sz:1.25, pal:{a:'#9a6236', b:'#f0d9a8', c:'#5a3418'}},
 ];
 const SHR_MIG = {yellow:'amano', orange:'cherry', green:'bambu', blue:'bee'};
-const SHR_SHINY = 1/40, shrCap = () => 3 + S.up.tank;
+const SHR_SHINY = 1/40, shrCap = () => 3 + Math.round(S.up.tank*1.7);
 const shrimpBonus = () => S.shrimp.reduce((a,x)=>a+(x.shiny?.03:x.tier===2?.02:.01),0);
 const nice = n => { if(n < 10) return Math.ceil(n); const st = n < 100 ? 5 : Math.pow(10, Math.floor(Math.log10(n)))/2; return Math.max(st, Math.round(n/st)*st); };   // valores redondos: 779 → 800, 760k → 750k
 const schestPrice = () => 500;   // baú dos faxineiros: preço fixo
 const shrById = id => SHR.find(x=>x.id===id);
 const waterPen = () => 1 - .7*Math.min(1, S.wd);   // água 100% = moedas cheias; água verde = 30%
 const mult = () => (1 + plantBonus().coin + shrimpBonus()) * glassPen() * waterPen() * presMult() * evMult();
-const cap = () => Math.min(20, 3 + S.up.tank);   // limite de 20 peixes
+const capAt = l => Math.min(20, 4 + Math.round(Math.min(10, l)*1.6));   // 4 no começo → 20 no nível 10
+const cap = () => capAt(S.up.tank);
 const nFish = () => S.fish.filter(f => !f.fry).length;
 const costMul = () => 1 + S.up.ration*.08;   // upgrades acompanham (devagar) o valor da moeda
 const upCost = u => nice(upCost0(u));
@@ -957,10 +957,10 @@ function resize(){
   ctx.setTransform(DPR,0,0,DPR,0,0);
   glassResize(); initDecor();
 }
-window.addEventListener('resize', () => { tankKey = ''; });
+window.addEventListener('resize', () => { try{ tankKey = ''; }catch(e){ resize(); } });
 try{ if(matchMedia('(pointer:coarse)').matches && screen.orientation && screen.orientation.lock) screen.orientation.lock('portrait').catch(()=>{}); }catch(e){}
 // ===== vidro com algas =====
-const GKEY = 'idleFishingT.glass';
+const GKEY = 'idleFishing.glass';
 let gl = document.createElement('canvas'), gctx = gl.getContext('2d'), glassDirt = 0, algaeAcc = 0, dirtT = 0, sponge = false, wiping = false, lastW = null;
 const tiny = document.createElement('canvas'); tiny.width = 12; tiny.height = 24; const tctx = tiny.getContext('2d', {willReadFrequently:true});
 function glassResize(){
@@ -2766,11 +2766,7 @@ function drawLamps(){
     ctx.fillStyle = lc; ctx.beginPath(); ctx.roundRect(lx-7,5,14,3,1.5); ctx.fill();
   }
 }
-function drawTankFx(){
-  drawLamps();
-  const L = S.up.tank, t = tier(L,TT); if(!t) return;
-  ctx.strokeStyle='rgba(190,225,245,.55)'; ctx.lineWidth = 3+t; ctx.strokeRect(1.5,1.5,W-3,H-3);
-}
+function drawTankFx(){}   // luminária e moldura agora ficam por fora do aquário (sala)
 // ===== bolhas, correnteza e bomba de ar =====
 const PT = [1,5,10,15,20];
 const FW=[34,44,54,64,74,82,90], FH=[46,58,70,82,94,102,110], FTUBE=[90,110,130,150,170,180,190];
@@ -3671,8 +3667,8 @@ $ovok.addEventListener('click', () => { const wasShr = $ovbox.classList.contains
 
 // ============ ÁUDIO (gerado pelo jogo) ============
 const AU = {ctx:null, music:true, sfx:true, vs:.5, vm:.7, chest:0, mg:null, sg:null, lp:null, rev:null, nextT:0, step:0, timer:null, crackle:null, bub:0, last:{}};
-try{ Object.assign(AU, JSON.parse(localStorage.getItem('idleFishingT.audio')||'{}')); }catch(e){}
-function auSave(){ try{ localStorage.setItem('idleFishingT.audio', JSON.stringify({music:AU.music, sfx:AU.sfx, vs:AU.vs, vm:AU.vm, chest:AU.chest})); }catch(e){} }
+try{ Object.assign(AU, JSON.parse(localStorage.getItem('idleFishing.audio')||'{}')); }catch(e){}
+function auSave(){ try{ localStorage.setItem('idleFishing.audio', JSON.stringify({music:AU.music, sfx:AU.sfx, vs:AU.vs, vm:AU.vm, chest:AU.chest})); }catch(e){} }
 function noiseBuf(sec){ const c = AU.ctx, b = c.createBuffer(1, c.sampleRate*sec, c.sampleRate), d = b.getChannelData(0); for(let i=0;i<d.length;i++) d[i] = Math.random()*2-1; return b; }
 function auInit(){
   if(AU.ctx){ if(AU.ctx.state === 'suspended') AU.ctx.resume(); return; }
@@ -3879,6 +3875,8 @@ $list.addEventListener('click', e => {
   else if(a==='ach'){ achClaim(id); }
   else if(a==='bulk'){ S.bulk = +id; }
   else if(a==='edit'){ editMode = !editMode; if(!editMode){ selectOrn(null); toast('Tudo fixo'); } else toast('Toque num enfeite para mudar o tamanho'); }
+  else if(a==='furnuse'){ if(S.furnOwn[id]){ S.furn = id; sfx('coin'); } }
+  else if(a==='furnbuy'){ const F = FURN[id]; if(!F || S.coins < F.pr) return; S.coins -= F.pr; S.furnOwn[id] = 1; S.furn = id; sfx('coin'); toast('🪑 Novo móvel: ' + F.nome); }
   else if(a==='lightuse'){ if(S.lightOwn[id]){ S.light = id; sfx('coin'); } }
   else if(a==='lightbuy'){ const L = LIGHTS[id]; if(!L || S.coins < L.pr) return; S.coins -= L.pr; S.lightOwn[id] = 1; S.light = id; sfx('coin'); toast('💡 Nova luz: ' + L.nome); }
   else if(a==='subuse'){ if(S.subOwn[id]){ S.sub = id; sfx('coin'); } }
@@ -3949,7 +3947,13 @@ function render(){
       PLANTS.map(pl => { const k = S.plantSeen[pl.id]; return `<div${pl.hi?' class="hi"':''}><img src="${plantIconURL(pl.id,!!k)}"><br>${k?pl.nome:'???'}${pl.hi?'<br><small>High Tech</small>':''}</div>`; }).join('') + `</div>`;
   } else if(tab==='orn'){
     h += `<button class="editb ${editMode?'on':''}" data-a="edit">✏️ ${editMode ? 'Edição LIGADA: toque aqui para terminar' : 'Editar: mover, redimensionar ou remover'}</button>`;
-    h += `<div class="lbx">Luzes</div>`;
+    h += `<div class="lbx">Móveis</div>`;
+    for(const [k,v] of Object.entries(FURN)){
+      const own = !!S.furnOwn[k], cur = (S.furn||'madeira') === k;
+      h += `<div class="item"><i class="subic" style="background:linear-gradient(180deg,${v.a},${v.b});box-shadow:inset 0 0 0 2px #0003"></i><div class="t"><b>Móvel ${v.nome}</b><span>${cur ? 'Em uso' : 'Cresce junto com o aquário'}</span></div>
+      ${cur ? '<button class="max">✓</button>' : own ? `<button data-a="furnuse" data-id="${k}">Usar</button>` : `<button data-a="furnbuy" data-id="${k}" data-cost="${v.pr}">${fmt(v.pr)}</button>`}</div>`;
+    }
+    h += `<div class="lbx">Luminária</div>`;
     for(const [k,v] of Object.entries(LIGHTS)){
       const own = !!S.lightOwn[k], cur = (S.light||'branca') === k;
       h += `<div class="item"><i class="subic" style="background:${lightIcon(k)};border-radius:50%"></i><div class="t"><b>${v.nome}</b><span>${cur ? 'Em uso' : v.d}</span></div>
@@ -4119,7 +4123,7 @@ const DBG_CTRL = [
   {k:'death', nome:'Tempo até o doente morrer', min:30, max:1200, step:10, f:v=>v.toFixed(0)+'s'},
   {k:'grow', nome:'Velocidade de crescimento das plantas', min:.5, max:30, step:.5, f:v=>v.toFixed(1)+'×'}
 ];
-function dbgSave(){ try{ localStorage.setItem('idleFishingT.dbg', JSON.stringify(DBG)); }catch(e){} }
+function dbgSave(){ try{ localStorage.setItem('idleFishing.dbg', JSON.stringify(DBG)); }catch(e){} }
 let dbgTab = 'dev';
 const FDESC = [
   ['—','Esponja com tubo de ar','Caixa com mídias','Caixa + 3 camadas e LED','Cromado + detalhes','LED azul','Pré-filtro de esponja e brilho','Painel digital pro'],
@@ -4776,7 +4780,8 @@ fabSync();
 window._fresh = !(S = load()); if(window._fresh) S = novo();
 for(const k of ['tank','filter','ration','auto','collect','sponge','hose','bucket']) S.up[k] = S.up[k]||0;
 S.amp = S.amp || [];
-if(S.up.tank > 17) S.up.tank = 17;
+if(!S.tank10){ S.tank10 = 1; S.up.tank = Math.min(10, Math.round(S.up.tank*10/17)); }
+S.furnOwn = S.furnOwn || {}; S.furnOwn.madeira = 1; S.furn = S.furn || 'madeira';
 if(!S.upV3){ S.upV3 = 1; S.up.filter = Math.min(10, S.up.filter*2); S.up.auto = Math.min(20, S.up.auto); S.up.sponge = Math.min(5, S.up.sponge); }
 S.lightOwn = S.lightOwn || {}; S.lightOwn.branca = 1; S.light = S.light || 'branca';
 S.subOwn = S.subOwn || {}; S.subOwn.sand = 1; if(S.sub) S.subOwn[S.sub] = 1;
@@ -4849,7 +4854,7 @@ const ACH = [
   {id:'fuse',  ic:'✨', n:'Fusões',               v:()=>S.st.fuse||0,   t:[[1,1],[10,3],[40,6]]},
   {id:'birth', ic:'🐣', n:'Filhotes nascidos',    v:()=>S.st.birth||0,  t:[[1,2],[10,4],[30,8]]},
   {id:'tpa',   ic:'🪣', n:'Trocas de água',       v:()=>S.st.tpa||0,    t:[[3,1],[15,3],[50,6]]},
-  {id:'tank',  ic:'🏠', n:'Aquário maior',        v:()=>S.st.tankMax||0,t:[[5,1],[10,3],[17,6]]},
+  {id:'tank',  ic:'🏠', n:'Aquário maior',        v:()=>S.up.tank||0,t:[[3,1],[6,3],[10,6]]},
   {id:'flt',   ic:'⚙️', n:'Filtragem',            v:()=>Math.min(5, S.st.fltMax||0), t:[[2,2],[4,4],[5,8]]},
   {id:'shiny', ic:'🌟', n:'Platinas diferentes',   v:()=>SP.filter(sp => S.seen[sp.id+'*']).length, t:[[1,3],[5,8]]},
   {id:'lend',  ic:'👑', n:'Lendários diferentes', v:()=>SP.filter(sp => sp.r===3 && Object.keys(S.seen).some(k => k.startsWith(sp.id) && S.seen[k])).length, t:[[1,2],[2,5]]},
@@ -5235,74 +5240,100 @@ function drawGuide(){
 }
 
 
-// ===== TESTE: aquário de verdade numa sala, que cresce com o upgrade =====
-const TANKS = [
-  {L:20,  nome:'Cubo de mesa 20L', asp:1.0,  h:.58},
-  {L:40,  nome:'Aquário 40L', asp:1.3,  h:.66},
-  {L:60,  nome:'Aquário 60L', asp:1.5,  h:.74},
-  {L:100, nome:'Aquário 100L', asp:1.75, h:.82},
-  {L:200, nome:'Aquário 200L', asp:1.95, h:.91},
-  {L:400, nome:'Panorâmico 400L', asp:2.3, h:1.0},
-];
-const tankStage = () => Math.min(5, Math.floor((S.up.tank||0)/3));
-const tankLiters = l => { const st = Math.min(5, Math.floor(l/3)), a = TANKS[st].L, b = (TANKS[st+1]||{L:a*1.3}).L; return Math.round((a + (b - a)*((l%3)/3))/5)*5; };
+// ===== AQUÁRIO DE VERDADE: sala, móvel, luminária, e o aquário cresce com o upgrade =====
+const FURN = {
+  madeira:{nome:'Madeira', a:'#8a5e38', b:'#5a3a20', h:'#d9b27a', pr:0},
+  branco:{nome:'Branco', a:'#f2efe8', b:'#cdc7bb', h:'#9a9488', pr:1000},
+  preto:{nome:'Preto fosco', a:'#33363b', b:'#18191c', h:'#b8bcc2', pr:1500},
+  azul:{nome:'Azul', a:'#4a7cc4', b:'#2a4f88', h:'#e8eef8', pr:2500},
+  rosa:{nome:'Rosa', a:'#ec8db2', b:'#bf5f86', h:'#fff0f6', pr:2500},
+  menta:{nome:'Verde menta', a:'#8ddcbd', b:'#58a98a', h:'#f2fff9', pr:3500},
+};
 const $room = document.createElement('canvas'); $room.id = 'room'; document.getElementById('stage').prepend($room);
-const rc = $room.getContext('2d');
-let tankBox = null, tankKey = '';
+const $front = document.createElement('canvas'); $front.id = 'front'; cv.after($front);
+const rc = $room.getContext('2d'), frc = $front.getContext('2d');
+let tankBox = null, tankKey = '', frontKey = '';
+const tankK = () => Math.min(1, (S.up.tank||0)/10);
 function layoutTank(){
   const st = document.getElementById('stage'), SW = st.clientWidth, SH = st.clientHeight; if(!SW || !SH) return;
-  const T = TANKS[tankStage()], grow = 1 + ((S.up.tank||0)%3)*.025;
-  const maxW = SW*.96, maxH = SH*.68;
-  let h = Math.min(maxH, maxH*T.h*grow), w = Math.min(maxW, h*T.asp);   // na tela em pé, depois de ocupar a largura o aquário cresce em altura
-  const x = Math.round((SW - w)/2), floorTop = SH*.86, y = Math.round(Math.max(Math.max(14, h*.05 + 10), Math.min(floorTop - SH*.14 - h, (SH - h)/2 + SH*.02)));
-  tankBox = {x, y, w:Math.round(w), h:Math.round(h), SW, SH, T};
-  Object.assign(cv.style, {position:'absolute', left:x+'px', top:y+'px', width:tankBox.w+'px', height:tankBox.h+'px'});
-  const dpr = Math.min(2, devicePixelRatio||1); $room.width = SW*dpr; $room.height = SH*dpr; rc.setTransform(dpr,0,0,dpr,0,0);
-  drawRoom();
+  const k = tankK(), fy = Math.round(SH*.9);
+  const cabH = Math.round(SH*(.2 + .05*k));                       // móvel cresce junto
+  let w = Math.min(SW*(.42 + .42*k), SH*(.62 + 1.0*k), 900);    // do cubinho ao 200L
+  let h = w/(1 + .8*k); const maxH = fy - cabH - 34; if(h > maxH){ h = maxH; w = Math.min(w, h*(1 + .8*k)); }
+  w = Math.round(w); h = Math.round(h);
+  const x = Math.round((SW - w)/2), y = fy - cabH - h;
+  tankBox = {x, y, w, h, SW, SH, fy, cabH, k};
+  Object.assign(cv.style, {position:'absolute', left:x+'px', top:y+'px', width:w+'px', height:h+'px'});
+  const dpr = Math.min(2, devicePixelRatio||1);
+  for(const cn of [$room, $front]){ cn.width = SW*dpr; cn.height = SH*dpr; }
+  rc.setTransform(dpr,0,0,dpr,0,0); frc.setTransform(dpr,0,0,dpr,0,0);
+  drawRoom(); frontKey = '';
 }
 function drawRoom(){
-  const B = tankBox; if(!B) return; const {SW, SH, x, y, w, h} = B, c = rc;
+  const B = tankBox; if(!B) return; const {SW, SH, x, y, w, h, fy, cabH} = B, c = rc, F = FURN[S.furn] || FURN.madeira;
   c.clearRect(0,0,SW,SH);
-  // parede
-  const wg = c.createLinearGradient(0,0,0,SH); wg.addColorStop(0,'#2a3644'); wg.addColorStop(1,'#1b242e'); c.fillStyle = wg; c.fillRect(0,0,SW,SH);
-  c.fillStyle = 'rgba(255,255,255,.025)'; for(let i=0;i<SW;i+=28) c.fillRect(i,0,12,SH);
+  // parede com papel de parede e lambri
+  const wg = c.createLinearGradient(0,0,0,fy); wg.addColorStop(0,'#33475a'); wg.addColorStop(1,'#223241'); c.fillStyle = wg; c.fillRect(0,0,SW,fy);
+  c.fillStyle = 'rgba(255,255,255,.035)'; for(let yy=10; yy<fy*.62; yy+=22) for(let xx=(yy/22%2)*11; xx<SW; xx+=22){ c.beginPath(); c.arc(xx, yy, 1.6, 0, 7); c.fill(); }
+  const ly = Math.round(fy*.64); c.fillStyle = '#1d2a36'; c.fillRect(0, ly, SW, fy-ly); c.fillStyle = '#2d3e4e'; c.fillRect(0, ly, SW, 4);
+  c.strokeStyle = 'rgba(0,0,0,.22)'; c.lineWidth = 1; for(let xx=18; xx<SW; xx+=54) c.strokeRect(xx, ly+12, 40, fy-ly-22);
   // luz do aquário batendo na parede
-  const lg = c.createRadialGradient(x+w/2, y+h*.45, 10, x+w/2, y+h*.45, Math.max(w,h)*1.1); lg.addColorStop(0,'rgba(80,170,230,.28)'); lg.addColorStop(1,'rgba(80,170,230,0)'); c.fillStyle = lg; c.fillRect(0,0,SW,SH);
-  // chão de madeira
-  const fy = SH*.9; const fg = c.createLinearGradient(0,fy,0,SH); fg.addColorStop(0,'#4a3424'); fg.addColorStop(1,'#2e2016'); c.fillStyle = fg; c.fillRect(0,fy,SW,SH-fy);
-  c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 1; for(let i=0;i<SW;i+=46){ c.beginPath(); c.moveTo(i,fy); c.lineTo(i-20,SH); c.stroke(); }
-  c.fillStyle = '#151c23'; c.fillRect(0, fy-5, SW, 5);   // rodapé
-  // quadrinho na parede (só se couber)
-  if(x > 60){ const px = x*.5 - 22, py = y + 10; c.fillStyle = '#6b4a2f'; c.fillRect(px-3, py-3, 50, 40); c.fillStyle = '#9fd3ff'; c.fillRect(px, py, 44, 34); c.fillStyle = '#2fae48'; c.beginPath(); c.moveTo(px, py+34); c.lineTo(px+16, py+14); c.lineTo(px+30, py+34); c.fill(); c.fillStyle = '#ffd54f'; c.beginPath(); c.arc(px+34, py+9, 5, 0, 7); c.fill(); }
-  // móvel / rack
-  const cy = y + h + 8, cw = w + 24, cx = x - 12, ch = fy - cy;
-  if(ch > 6){ const g = c.createLinearGradient(0, cy, 0, fy); g.addColorStop(0,'#7a5434'); g.addColorStop(1,'#56391f'); c.fillStyle = g; c.fillRect(cx, cy, cw, ch);
-    c.fillStyle = '#8d6440'; c.fillRect(cx-4, cy-2, cw+8, 8);
-    if(ch > 30){ const nd = cw > 260 ? 3 : 2, dw = (cw - 16)/nd; c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 1.5;
-      for(let i=0;i<nd;i++){ c.strokeRect(cx + 8 + i*dw + 2, cy + 12, dw - 4, ch - 18); c.fillStyle = '#d9b27a'; c.fillRect(cx + 8 + i*dw + dw/2 - 6, cy + 18, 12, 3); } }
-    // plaquinha de litragem
-    const lab = tankLiters(S.up.tank||0) + ' L', tw = 46; c.fillStyle = '#e8e0cf'; c.beginPath(); c.roundRect(cx + cw - tw - 10, cy + 3, tw, 13, 3); c.fill();
-    c.fillStyle = '#3a2a18'; c.font = '800 10px system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(lab, cx + cw - tw/2 - 10, cy + 10); }
-  // vasinho de planta do lado do aquário (quando sobra espaço)
-  if(x > 44){ const px = x - 26, py = y + h + 6; c.fillStyle = '#c2673a'; c.beginPath(); c.moveTo(px-10, py-16); c.lineTo(px+10, py-16); c.lineTo(px+7, py); c.lineTo(px-7, py); c.fill();
-    c.strokeStyle = '#3fae48'; c.lineWidth = 2.4; for(const [dx,dy] of [[-8,-36],[0,-42],[8,-34],[-12,-28],[12,-26]]){ c.beginPath(); c.moveTo(px, py-16); c.quadraticCurveTo(px+dx*.4, py-16+dy*.5, px+dx, py-16+dy); c.stroke(); } }
-  // sombra do aquário
-  c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(x + w/2, y + h + 6, w*.52, 6, 0, 0, 7); c.fill();
-  // moldura do aquário (silicone preto), vidro e tampa com luminária
-  c.strokeStyle = '#0b1117'; c.lineWidth = 5; c.beginPath(); c.roundRect(x - 3, y - 3, w + 6, h + 6, 3); c.stroke();
-  c.fillStyle = '#0b1117'; c.fillRect(x - 5, y + h, w + 10, 6);
-  const lid = Math.max(8, h*.05); c.fillStyle = '#1a2128'; c.beginPath(); c.roundRect(x - 6, y - lid - 4, w + 12, lid, 3); c.fill();
-  c.fillStyle = '#2b343c'; c.fillRect(x - 6, y - lid - 4, w + 12, 2);
-  c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(x + w*.1, y - lid + 1, w*.8, 1.5);
-  c.strokeStyle = 'rgba(255,255,255,.18)'; c.lineWidth = 2; c.beginPath(); c.moveTo(x + 4, y + 6); c.lineTo(x + 4, y + h - 6); c.stroke();   // reflexo do vidro
+  const LC = (typeof lightCol === 'function' && S.light && S.light !== 'branca') ? lightCol() : '#5ab4ec';
+  const lg = c.createRadialGradient(x+w/2, y+h*.4, 10, x+w/2, y+h*.4, Math.max(w,h)*1.15); lg.addColorStop(0, hexA(LC.startsWith('#') ? LC : '#5ab4ec', .3)); lg.addColorStop(1, hexA(LC.startsWith('#') ? LC : '#5ab4ec', 0)); c.fillStyle = lg; c.fillRect(0,0,SW,fy);
+  // quadro de peixe na parede
+  const pw = Math.min(70, SW*.16), ph = pw*.75, px = Math.max(10, (x - pw)/2), py = Math.max(10, y*.35);
+  if(x > pw + 16){ c.fillStyle = '#c9a26b'; c.fillRect(px-4, py-4, pw+8, ph+8); const pg = c.createLinearGradient(0,py,0,py+ph); pg.addColorStop(0,'#7fc8f0'); pg.addColorStop(1,'#2f7fb8'); c.fillStyle = pg; c.fillRect(px, py, pw, ph);
+    c.save(); c.translate(px + pw*.5, py + ph*.52); c.scale(pw/60, pw/60); drawFishShape(c, spById('betta'), {s:spById('betta').tam, dir:1, ph:1, vy:0, t:0, noAura:true}); c.restore(); }
+  // relógio na outra parede
+  if(SW - x - w > 60){ const cx2 = x + w + (SW - x - w)/2, cy2 = Math.max(26, y*.4); c.fillStyle = '#e9e4da'; c.beginPath(); c.arc(cx2, cy2, 15, 0, 7); c.fill(); c.strokeStyle = '#5a4a38'; c.lineWidth = 3; c.stroke();
+    c.strokeStyle = '#333'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(cx2, cy2); c.lineTo(cx2, cy2-9); c.moveTo(cx2, cy2); c.lineTo(cx2+6, cy2+2); c.stroke(); }
+  // chão de madeira + tapete
+  const fg = c.createLinearGradient(0,fy,0,SH); fg.addColorStop(0,'#6a4a30'); fg.addColorStop(1,'#3e2a1a'); c.fillStyle = fg; c.fillRect(0,fy,SW,SH-fy);
+  c.strokeStyle = 'rgba(0,0,0,.22)'; for(let i=-40;i<SW+40;i+=44){ c.beginPath(); c.moveTo(i,fy); c.lineTo(i-26,SH); c.stroke(); }
+  c.fillStyle = '#121a21'; c.fillRect(0, fy-6, SW, 6);
+  c.fillStyle = 'rgba(160,60,70,.55)'; c.beginPath(); c.ellipse(SW/2, fy + (SH-fy)*.55, w*.7, (SH-fy)*.32, 0, 0, 7); c.fill();
+  // vaso de planta no chão, ao lado do móvel
+  const vx = x - 26 - 18; if(vx > 14){ const vy = fy + 2; c.fillStyle = '#c2673a'; c.beginPath(); c.moveTo(vx-13, vy-24); c.lineTo(vx+13, vy-24); c.lineTo(vx+9, vy); c.lineTo(vx-9, vy); c.fill(); c.fillStyle = '#a8542d'; c.fillRect(vx-14, vy-26, 28, 5);
+    c.strokeStyle = '#3fae48'; c.lineWidth = 2.6; c.lineCap = 'round'; for(const [dx,dy] of [[-10,-40],[0,-50],[10,-42],[-16,-30],[16,-30],[5,-56]]){ c.beginPath(); c.moveTo(vx, vy-26); c.quadraticCurveTo(vx+dx*.3, vy-26+dy*.6, vx+dx, vy-26+dy); c.stroke(); } }
+  // móvel do aquário
+  const mx0 = x - 14, mw = w + 28, my = y + h, mh = fy - my;
+  c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(mx0 + mw/2, fy + 3, mw*.55, 7, 0, 0, 7); c.fill();
+  const g = c.createLinearGradient(0, my, 0, fy); g.addColorStop(0, F.a); g.addColorStop(1, F.b); c.fillStyle = g; c.fillRect(mx0, my + 6, mw, mh - 10);
+  c.fillStyle = shade(F.a, .08); c.fillRect(mx0 - 5, my, mw + 10, 9); c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(mx0 - 5, my + 8, mw + 10, 2);
+  c.fillStyle = F.b; c.fillRect(mx0 + 4, fy - 6, 8, 6); c.fillRect(mx0 + mw - 12, fy - 6, 8, 6);   // pezinhos
+  const nd = mw > 300 ? 3 : 2, dw = (mw - 16)/nd, dy0 = my + 16, dh = mh - 30;
+  if(dh > 14) for(let i=0;i<nd;i++){ const dx = mx0 + 8 + i*dw;
+    c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = 1.5; c.strokeRect(dx + 3, dy0, dw - 6, dh);
+    c.strokeStyle = 'rgba(255,255,255,.12)'; c.strokeRect(dx + 7, dy0 + 4, dw - 14, dh - 8);
+    c.fillStyle = F.h; c.beginPath(); c.roundRect(dx + dw/2 - 9, dy0 + 7, 18, 4, 2); c.fill(); }
+  // sombra do vidro no tampo
+  c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(x - 4, my, w + 8, 4);
 }
-function tankWatch(){   // muda de tamanho quando sobe o upgrade
-  const st = document.getElementById('stage'), k = (S.up.tank||0) + ':' + st.clientWidth + 'x' + st.clientHeight;
-  if(k === tankKey) return; const oldSt = tankKey ? +tankKey.split(':')[0] : null; tankKey = k;
-  layoutTank(); resize();
-  if(oldSt !== null && Math.floor(oldSt/3) !== tankStage() && (S.up.tank||0) > oldSt){ const T = TANKS[tankStage()]; toast(`🐠 Aquário novo: ${T.nome}!`); sfx('fan', 2); }
+function drawFront(){   // moldura, vidro e luminária de LED (por cima do aquário)
+  const B = tankBox; if(!B) return; const {SW, SH, x, y, w, h} = B, c = frc;
+  c.clearRect(0,0,SW,SH);
+  // moldura de silicone preto + quinas
+  c.strokeStyle = '#0b1117'; c.lineWidth = 4; c.beginPath(); c.roundRect(x - 2, y - 2, w + 4, h + 4, 3); c.stroke();
+  c.fillStyle = '#0b1117'; c.fillRect(x - 4, y + h - 1, w + 8, 5);
+  c.strokeStyle = 'rgba(255,255,255,.22)'; c.lineWidth = 2; c.beginPath(); c.moveTo(x + 5, y + 8); c.lineTo(x + 5, y + h - 8); c.stroke();
+  c.strokeStyle = 'rgba(255,255,255,.1)'; c.lineWidth = 6; c.beginPath(); c.moveTo(x + w*.12, y + h - 6); c.lineTo(x + w*.32, y + 6); c.stroke();
+  // luminária de LED com bracinhos na borda
+  const LC = (typeof lightCol === 'function') ? lightCol() : '#fff8d6', on = S.light && S.light !== 'branca';
+  const lw = w*.86, lx = x + (w - lw)/2, ly = y - 16 - Math.round(B.k*6);
+  c.strokeStyle = '#9aa5ad'; c.lineWidth = 2.5; c.lineCap = 'round';
+  for(const ax of [lx + lw*.08, lx + lw*.92]){ c.beginPath(); c.moveTo(ax, ly + 4); c.lineTo(ax + (ax < x + w/2 ? -6 : 6), y + 1); c.stroke(); c.fillStyle = '#5d6870'; c.fillRect(ax + (ax < x + w/2 ? -10 : 2), y - 3, 8, 5); }
+  const bg = c.createLinearGradient(0, ly, 0, ly + 7); bg.addColorStop(0, '#f2f5f7'); bg.addColorStop(1, '#9aa5ad'); c.fillStyle = bg; c.beginPath(); c.roundRect(lx, ly, lw, 7, 3.5); c.fill();
+  c.fillStyle = on ? LC : '#fffbe6'; c.globalAlpha = .95; c.beginPath(); c.roundRect(lx + 4, ly + 5, lw - 8, 2.5, 1.2); c.fill();
+  c.globalAlpha = .28; const cg = c.createLinearGradient(0, ly + 6, 0, y + 10); cg.addColorStop(0, on ? LC : '#fffbe6'); cg.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = cg;
+  c.beginPath(); c.moveTo(lx + 6, ly + 7); c.lineTo(lx + lw - 6, ly + 7); c.lineTo(x + w - 2, y + 10); c.lineTo(x + 2, y + 10); c.fill(); c.globalAlpha = 1;
+  c.fillStyle = '#5d6870'; c.beginPath(); c.arc(lx + lw - 10, ly + 3.5, 1.6, 0, 7); c.fill();
 }
-setInterval(tankWatch, 300); try{ tankWatch(); }catch(e){}
+function tankWatch(){
+  const st = document.getElementById('stage'), k = (S.up.tank||0) + ':' + st.clientWidth + 'x' + st.clientHeight + ':' + (S.furn||'') + ':' + (S.light||'') + ':' + document.body.className;
+  if(k !== tankKey){ const oldL = tankKey ? +tankKey.split(':')[0] : null; tankKey = k; layoutTank(); resize(); if(oldL !== null && (S.up.tank||0) > oldL){ toast('🐠 Aquário maior!'); } }
+  const fk = (S.light === 'arco') ? Math.floor(time*8) : 0; if(fk !== frontKey){ frontKey = fk; drawFront(); if(S.light === 'arco' && fk % 6 === 0) drawRoom(); }
+}
+setInterval(tankWatch, 120); try{ tankWatch(); }catch(e){}
 
 // ============ MINIJOGOS (eventos a cada 5 min, com convite) ============
 const MG = [
@@ -5659,7 +5690,7 @@ const MGI = {
       if(cl && cl.S && cl.S.fish && (window._fresh || (cl.S.t||0) > (S.t||0) + 5000)){
         window._noSave = true;
         localStorage.setItem(KEY, JSON.stringify(cl.S));
-        try{ if(cl.dbg) localStorage.setItem('idleFishingT.dbg', JSON.stringify(cl.dbg)); if(cl.au) localStorage.setItem('idleFishingT.audio', JSON.stringify(cl.au)); }catch(e){}
+        try{ if(cl.dbg) localStorage.setItem('idleFishing.dbg', JSON.stringify(cl.dbg)); if(cl.au) localStorage.setItem('idleFishing.audio', JSON.stringify(cl.au)); }catch(e){}
         st('restaurando da nuvem...');
         location.reload(); return;
       }
