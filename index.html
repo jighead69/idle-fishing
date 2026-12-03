@@ -610,8 +610,8 @@ const cap = () => Math.min(20, 3 + S.up.tank);   // limite de 20 peixes
 const nFish = () => S.fish.filter(f => !f.fry).length;
 const costMul = () => 1 + S.up.ration*.08;   // upgrades acompanham (devagar) o valor da moeda
 const upCost = u => nice(upCost0(u));
-const upCost0 = u => u.costs ? Math.ceil(u.costs[Math.min(u.costs.length-1, S.up[u.id])]*costMul()) : u.id === 'ration' && S.up.ration === 0 ? 8 : Math.ceil(u.base * Math.pow(u.k, S.up[u.id]) * (u.id === 'ration' ? 1 : costMul()));   // proporcional ao valor da moeda que cai
-const chestPrice = () => (S.chests||0) < 3 ? 0 : 500;   // baú comum: os 3 primeiros grátis, depois 500 fixo
+const upCost0 = u => u.costs ? Math.ceil(u.costs[Math.min(u.costs.length-1, S.up[u.id])]*costMul()) : u.id === 'ration' && S.up.ration === 0 ? 0 : Math.ceil(u.base * Math.pow(u.k, S.up[u.id]) * (u.id === 'ration' ? 1 : costMul()));   // proporcional ao valor da moeda que cai
+const chestPrice = () => (S.chests||0) < 1 ? 0 : 500;   // baú comum: o primeiro grátis, depois 500 fixo
 const pchestPrice = () => Math.ceil(10 * Math.pow(1.15, S.pchests));
 const coinVal = f => (tpa.lv < .3 ? 0 : 1) * spById(f.sp).base * MEAL * TIERM[f.tier] * (f.shiny ? SHINY_MULT : 1) * foodQ() * mult() * DBG.coin;
 const income = () => S.fish.reduce((a,f)=>a+(f.dead||f.sick||f.fry ? 0 : coinVal(f)/6),0);
@@ -3910,7 +3910,7 @@ function render(){
   if(tab==='bau'){
     const p = chestPrice(), pp = pchestPrice();
     h += `<div class="item chi"><img class="chico" src="${chestIcon(0)}" alt=""><div class="t"><b>Baú comum</b><span>Peixes Comuns ou Raros, com uma chance mínima de Lendário. Já abriu ${S.chests}.</span></div>
-      <button data-a="chest" data-cost="${p}">${p ? fmt(p) : `Grátis (${3 - S.chests})`}</button></div>`;
+      <button data-a="chest" data-cost="${p}">${p ? fmt(p) : 'Grátis'}</button></div>`;
     h += `<div class="item chi prem"><img class="chico" src="${chestIcon(1)}" alt=""><div class="t"><b>Baú de pérolas</b><span>Peixes Épicos ou Lendários, com uma chance rara de Platina. Já abriu ${S.pchests}.</span></div>
       <button data-a="chest2" data-pcost="${pp}"><i class="pearl"></i> ${pp}</button></div>`;
     const sp3 = schestPrice();
@@ -3928,7 +3928,7 @@ function render(){
       const nv = (VIS[u.id]||[]).find(v => v[0] > l);
       const nx = nv ? `<br><span style="color:#ffd980">Nv ${nv[0]}: ${nv[1]}</span>` : '';
       h += `<div class="item upi"><img class="upico" src="${upIcon(u.id)}" alt=""><div class="t"><b>${u.nome} <span>Nv ${l}</span></b><span>${mx?'Nível máximo':u.desc(l)}${nx}</span></div>
-      ${mx?'<button class="max">MAX</button>':(bk => `<button data-a="up" data-id="${u.id}" data-cost="${bk.cost}">${fmt(bk.cost)}${bk.n>1?`<small class="bx">×${bk.n}</small>`:''}</button>`)(upBulk(u))}</div>`;
+      ${mx?'<button class="max">MAX</button>':(bk => `<button data-a="up" data-id="${u.id}" data-cost="${bk.cost}">${bk.cost ? fmt(bk.cost) : 'Grátis'}${bk.n>1?`<small class="bx">×${bk.n}</small>`:''}</button>`)(upBulk(u))}</div>`;
     }
   } else if(tab==='plant'){
     const bn = plantBonus();
@@ -4820,8 +4820,8 @@ function upBulk(u){
   const mode = S.bulk ?? 1, lvl = S.up[u.id], room = u.max - lvl;
   if(room <= 0) return {n:0, cost:0};
   let n = 0, cost = 0, c = S.coins, L = lvl;
-  const costAt = l => nice(u.costs ? Math.ceil(u.costs[Math.min(u.costs.length-1, l)]*costMul()) : Math.ceil(u.base * Math.pow(u.k, l) * (u.id === 'ration' ? 1 : costMul())));
-  if(u.id === 'ration' && lvl === 0 && mode === 1) return {n:1, cost:8};
+  const costAt = l => u.id === 'ration' && l === 0 ? 0 : nice(u.costs ? Math.ceil(u.costs[Math.min(u.costs.length-1, l)]*costMul()) : Math.ceil(u.base * Math.pow(u.k, l) * (u.id === 'ration' ? 1 : costMul())));
+  if(u.id === 'ration' && lvl === 0 && mode === 1) return {n:1, cost:0};
   if(mode === 1) return {n:1, cost:costAt(lvl)};
   const lim = mode === 0 ? room : Math.min(mode, room);
   while(n < lim){ const k = costAt(L); if(mode === 0 && cost + k > c) break; cost += k; n++; L++; }
