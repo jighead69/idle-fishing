@@ -641,7 +641,7 @@ const nFish = () => S.fish.length + (S.eggs||[]).length;   // filhotes e ovos oc
 const costMul = () => 1;   // upgrades acompanham (devagar) o valor da moeda
 const upCost = u => nice(upCost0(u));
 const upCost0 = u => u.costs ? Math.ceil(u.costs[Math.min(u.costs.length-1, S.up[u.id])]*costMul()) : u.id === 'ration' && S.up.ration === 0 ? 0 : Math.ceil(u.base * Math.pow(u.k, S.up[u.id]) * (u.id === 'ration' ? 1 : costMul()));   // proporcional ao valor da moeda que cai
-const chestPrice = () => (S.chests||0) < 1 ? 0 : 500;   // baú comum: o primeiro grátis, depois 500 fixo
+const chestPrice = () => (S.chests||0) < 4 ? 0 : 500;   // baú comum: 1 do tutorial + 3 grátis, depois 500 fixo
 const pchestPrice = () => 10;
 const coinVal = f => (tpa.lv < .3 ? 0 : 1) * stageMul(f) * spById(f.sp).base * MEAL * TIERM[f.tier] * (f.shiny ? SHINY_MULT : 1) * foodQ() * mult() * DBG.coin;
 const income = () => S.fish.reduce((a,f)=>a+(f.dead||f.sick ? 0 : coinVal(f)/6),0);
