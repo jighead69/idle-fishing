@@ -1527,9 +1527,7 @@ function step(dt){
         if(Math.random() < pc){
           shells.push({x:v.x, y:v.y, vy:15, age:0, gy:floorY()-8-Math.random()*10});
           if(!S.shellSeen){ S.shellSeen = 1; toast('Uma concha apareceu! Toque nela antes que suma.'); }
-        } else {
-          if(coinVal(f) > 0) coins.push({x:v.x, y:v.y, vy:-30, val:coinVal(f), age:0, gy: floorY()-6-Math.random()*10, fly:false});
-        }
+        }   // comer faz crescer; a moeda sai sozinha com o tempo (ver stepBreeding)
         dirty = true;
       }
     } else {
@@ -1719,7 +1717,8 @@ function drawFishCard(){
   for(const r of info.rows) vw = Math.max(vw, ctx.measureText(r[1]).width + lab - 10);
   w = Math.max(150, lab + 24 + vw - lab + 10);
   const h = 22 + info.rows.length*17 + 6;
-  let bx = clamp(v.x - w/2, 6, W - w - 6), by = v.y - sz*1.8 - h - 8; if(by < 8) by = v.y + sz*1.8 + 8;
+  const k = Math.min(1, (H - 12)/h, (W - 12)/w); if(k < 1){ ctx.translate(W/2, H/2); ctx.scale(k, k); ctx.translate(-W/2, -H/2); }
+  let bx = clamp(v.x - w/2, 6, W - w - 6), by = v.y - sz*1.8 - h - 8; if(by < 8) by = v.y + sz*1.8 + 8; by = clamp(by, 6, H - h - 6); if(k < 1){ bx = (W - w)/2; by = (H - h)/2; }   // nunca sai do aquário
   ctx.fillStyle = 'rgba(6,24,40,.9)'; ctx.strokeStyle = 'rgba(160,215,255,.55)'; ctx.lineWidth = 1.2;
   ctx.beginPath(); ctx.roundRect(bx,by,w,h,10); ctx.fill(); ctx.stroke();
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
@@ -3546,6 +3545,10 @@ function stepBreeding(dt){
       dirty = true; save(); endLove(r, true);
     }
   }
+  for(const f of S.fish){   // moedas passivas: cada peixe solta uma a cada ~6 s (filhote rende menos)
+    if(f.dead || f.sick) continue; const v = V(f); if(v.net || v.flop) continue;
+    v.ct = (v.ct === undefined ? Math.random()*6 : v.ct) - dt;
+    if(v.ct <= 0){ v.ct = 4.5 + Math.random()*3; const val = coinVal(f); if(val > 0) coins.push({x:v.x, y:v.y + 4, vy:-20, val, age:0, gy:floorY()-6-Math.random()*10, fly:false}); } }
   const gm = growMul();
   for(const f of S.fish){ if(f.fry){ const v = V(f); v.fed = Math.max(0, (v.fed||0) - dt); f.age = (f.age||0) + dt*gm*(v.fed ? 1.6 : 1)/GROW_T;
     if(f.age >= 1){ delete f.fry; delete f.age; fx.push({k:'txt', x:v.x, y:v.y-18, t:0, s:'adulto!', c:'#c8ffd0'}); sfx('collect'); qc('grow'); dirty = true; save(); } } }
@@ -5055,8 +5058,8 @@ function achWatch(){
 // ---- primeiros passos (tutorial) ----
 const TUT = [
   {t:'Abra seu primeiro baú', d:'Toque no botão amarelo do baú comum', ok:()=>S.chests + S.pchests > 0, hi:['#tabs button[data-t="bau"]','#list button[data-a="chest"]']},
-  {t:'Alimente os peixes', d:'Toque na água para soltar ração', ok:()=>(S.st.feed||0) >= 1, hi:['#cv']},
-  {t:'Colete uma moeda', d:'Toque na moeda que cair', ok:()=>(S.st.coin||0) >= 1, hi:['#cv']},
+  {t:'Alimente os peixes', d:'Toque na água para soltar ração: comendo, eles crescem mais rápido', ok:()=>(S.st.feed||0) >= 1, hi:['#cv']},
+  {t:'Colete uma moeda', d:'Os peixes soltam moedas sozinhos com o tempo: toque numa', ok:()=>(S.st.coin||0) >= 1, hi:['#cv']},
   {t:'Compre uma melhoria', d:'Aba Upgrade: a ração nutritiva faz os filhotes crescerem mais rápido', ok:()=>(S.st.up||0) >= 1, cv:1, hi:['#tabs button[data-t="up"]','#list button[data-a="up"][data-id="ration"]']},
   {t:'Veja as missões do dia', d:'Prêmios todo dia e conquistas com pérolas', ok:()=>!!S.tutQ, hi:['#tabs button[data-t="qst"]']},
   {t:'Conheça as ferramentas', d:'Toque na vassoura no canto de cima: esponja, mangueira, balde e foto', ok:()=>!!S.tutF, hi:['#fab']},
