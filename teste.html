@@ -1070,7 +1070,8 @@ function stepWater(dt){
     if(v.pt <= 0){ v.pt = (40 + Math.random()*50) / DBG.poop; if(S.poop.length < 24) S.poop.push({nx:v.x/W, o:Math.random(), y:v.y+4, vy:0, landed:false}); }
   }
   for(const p of S.poop){
-    const gy = floorY()-3-p.o*7;
+    p.nx = Math.min(.97, Math.max(.03, p.nx));
+    const gy = poopY(p);
     if(p.sucked !== undefined){ p.sucked += dt*4; continue; }
     if(!p.landed){ p.vy = Math.min(p.vy+60*dt, 40); p.y += p.vy*dt; if(p.y >= gy){ p.y = gy; p.landed = true; } }
     else p.y = gy;
@@ -1081,15 +1082,16 @@ function cleanAt(x,y){
   const r = tpa.ph==='hose' ? 34 : 26;
   for(const p of S.poop){
     if(p.sucked !== undefined) continue;
-    if(Math.hypot(p.nx*W-x, p.y-y) < r){ p.sucked = 0; qc('poop'); if(typeof snd === 'function') snd('slurp'); p.sx = p.nx*W; p.sy = p.y; p.tx = x; p.ty = y; fx.push({k:'txt', x:p.sx, y:p.sy-8, t:0, s:'+limpo', c:'#b8f5c0'}); }
+    if(Math.hypot(p.nx*W-x, Math.min(p.y, floorY()-6)-y) < r){ p.sucked = 0; qc('poop'); if(typeof snd === 'function') snd('slurp'); p.sx = p.nx*W; p.sy = p.y; p.tx = x; p.ty = y; fx.push({k:'txt', x:p.sx, y:p.sy-8, t:0, s:'+limpo', c:'#b8f5c0'}); }
   }
 }
+const poopY = p => floorY() + 3 + Math.sin(p.nx*W*.05)*3 + p.o*Math.max(4, (H - floorY())*.45);   // em cima da areia, mais para a frente
 function drawPoops(){
   for(const p of S.poop){
     let x = p.nx*W, y = p.y, sc = 1;
     if(p.sucked !== undefined){ const k = Math.min(1,p.sucked); x = p.sx+(p.tx-p.sx)*k; y = p.sy+(p.ty-p.sy)*k; sc = 1-k*.8; }
     if(p.bite) sc *= 1 - p.bite*.75;
-    ctx.save(); ctx.translate(x,y); ctx.scale(sc,sc);
+    ctx.save(); ctx.translate(x,y); ctx.scale(sc*.85,sc*.85);
     ctx.fillStyle = '#5b3a1e'; ctx.beginPath(); ctx.ellipse(0,0,5,3,.2,0,7); ctx.fill();
     ctx.fillStyle = '#7a5230'; ctx.beginPath(); ctx.ellipse(-1,-1.4,3,1.5,.2,0,7); ctx.fill();
     ctx.restore();
@@ -1601,8 +1603,8 @@ function drawBG(){
   { const sg = ctx.createLinearGradient(0,floorY()-4,0,H); sg.addColorStop(0, sb.light||sb.fill); sg.addColorStop(.25, sb.fill); sg.addColorStop(1, sb.dark); ctx.fillStyle = sg; }
   ctx.beginPath(); ctx.moveTo(0,H);
   ctx.lineTo(0,floorY());
-  for(let x=0;x<=W;x+=20) ctx.lineTo(x, floorY()+Math.sin(x*.05)*3);
-  ctx.lineTo(W,H); ctx.fill();
+  for(let x=0;x<W;x+=20) ctx.lineTo(x, floorY()+Math.sin(x*.05)*3);
+  ctx.lineTo(W, floorY()+Math.sin(W*.05)*3); ctx.lineTo(W,H); ctx.fill();
   for(let i=0;i<26;i++){
     ctx.fillStyle = i%3 ? sb.dark : sb.light;
     ctx.beginPath(); ctx.arc((i*97+i*i*7)%W, floorY()+6+((i*13)%(H-floorY()-8>8?H-floorY()-8:8)), 1.6+(i%3)*.6, 0, 7); ctx.fill();
@@ -1611,7 +1613,7 @@ function drawBG(){
   drawCaustics();
   // linha de sombra onde a água encontra a areia
   ctx.strokeStyle = 'rgba(0,25,45,.25)'; ctx.lineWidth = 3; ctx.beginPath();
-  for(let x=0;x<=W;x+=20){ const y = floorY()+Math.sin(x*.05)*3-1; x ? ctx.lineTo(x,y) : ctx.moveTo(x,y); } ctx.stroke();
+  for(let x=0;x<W+20;x+=20){ const xx = Math.min(x, W), y = floorY()+Math.sin(xx*.05)*3-1; x ? ctx.lineTo(xx,y) : ctx.moveTo(xx,y); } ctx.stroke();
   for(const b of bubbles) if(b.y > waterTop()) drawBubSprite(b.x+Math.sin(time+b.y*.05)*4, b.y, b.r*1.4, .6);
 }
 
@@ -3404,7 +3406,7 @@ function drawShell(q){
 }
 function draw(){
   drawBG();
-  drawParts(); drawTankFx(); drawSchool(); drawEvents(); drawFilter(); drawFeeder(); drawShrimp(); drawWorld(); drawPoops(); drawEggs(); drawBubbles(); drawTools();
+  drawParts(); drawTankFx(); drawSchool(); drawEvents(); drawFilter(); drawFeeder(); drawShrimp(); drawWorld(); drawEggs(); drawBubbles(); drawTools();
   for(const fd of foods){
     const rc = rationColor(), rs = 3.2 + Math.min(S.up.ration,16)*.04;
     ctx.fillStyle=rc; ctx.beginPath(); ctx.arc(fd.x,fd.y,rs,0,7); ctx.fill();
@@ -3413,6 +3415,7 @@ function draw(){
 
   const order = [...S.fish].sort((a,b)=>V(a).y-V(b).y);
   for(const f of order){ if(netA && netA.T.m === f && netA.ph !== 'down') continue; drawFish(f); }
+  drawPoops();
   drawNetA(); drawPinA();
   drawNight(); drawLightTint();
   drawHandNet(); drawFishCard();
@@ -5497,7 +5500,7 @@ const MG = [
   {id:'conchas', ic:'🐚', n:'Jogo das conchas',     d:'Siga a concha com a pérola!'},
   {id:'pesca',   ic:'🎣', n:'Pescaria',             d:'Uma chance: fisgue na hora e recolha sem estourar a linha'},
   {id:'bolhas',  ic:'🫧', n:'Estoura-bolhas',       d:'Estoure as douradas, evite as roxas (20 s)'},
-  {id:'corrida', ic:'🏁', n:'Corrida de peixes',    d:'Toque para nadar para cima e passe entre os canos sem bater'},
+  {id:'corrida', ic:'🏁', n:'Corrida de peixes',    d:'Toque para nadar entre os canos. Fica cada vez mais estreito e rápido: quanto mais longe, mais moedas'},
   {id:'labirinto', ic:'🧭', n:'Labirinto submarino', d:'Arraste o peixinho até a saída. Encostou no tubarão, acabou!'},
   {id:'arpao',   ic:'🔱', n:'Pesca de arpão',       d:'São 3 arpões: mire e fisgue peixes e pérolas. Tubarão e lixo fazem você perder o lançamento'},
 ];
@@ -5585,6 +5588,10 @@ function mgStart(id, fromInv){
   $mgC.onpointermove = e => { if(!mg || mg.done || mg.intro > 0) return; const b = $mgC.getBoundingClientRect(); MGI[mg.id].move && MGI[mg.id].move(mg, e.clientX-b.left, e.clientY-b.top); };
   $mgC.onpointerdown = e => { if(!mg || mg.done || mg.intro > 0) return; try{ $mgC.setPointerCapture(e.pointerId); }catch(_){} const b = $mgC.getBoundingClientRect(); MGI[mg.id].tap && MGI[mg.id].tap(mg, e.clientX-b.left, e.clientY-b.top); };
 }
+// peixe do jogador nos minigames: o mais raro do aquário (lendário > épico > raro > comum, depois nível e platina)
+function mgFish(){ const L = S.fish.filter(f => !f.dead && spById(f.sp)); if(!L.length) return {sp:spById('guppy'), shiny:false, tier:1};
+  L.sort((a, b) => (spById(b.sp).r - spById(a.sp).r) || ((b.tier||1) - (a.tier||1)) || ((b.shiny?1:0) - (a.shiny?1:0)) || (a.fry?1:0) - (b.fry?1:0));
+  const f = L[0]; return {sp:spById(f.sp), shiny:!!f.shiny, tier:f.tier||1}; }
 function drawShark(c, x, y, dir, len, t){   // tubarão cinza visto de lado
   c.save(); c.translate(x, y); c.scale(dir*len/100, len/100); const sw = Math.sin(t*8)*6;
   c.fillStyle = '#6f8494'; c.beginPath(); c.moveTo(-44, 0); c.lineTo(-62, -18 + sw*.4); c.lineTo(-56, 0); c.lineTo(-62, 16 + sw*.4); c.closePath(); c.fill();
@@ -5825,19 +5832,19 @@ const MGI = {
   corrida:{
     intro:1,
     init(g){
-      g.sp = S.fish.length ? spById(S.fish[0].sp) : spById('guppy');
+      g.pf = mgFish(); g.sp = g.pf.sp;
       g.b = {x:g.W*.3, y:g.H*.45, vy:0}; g.pipes = []; g.next = 0; g.score = 0; g.dead = 0; g.cam = 0; g.started = false;
       $mg.querySelector('.mgb').innerHTML = ''; mgInfo('Toque para nadar');
     },
     tap(g){ if(g.dead) return; g.started = true; g.b.vy = -250; mgS('bpop'); },
-    gapH(g){ return Math.max(118, 160 - g.score*2.5); },
+    gapH(g){ return Math.max(40, 165 - g.score*5); },   // vai fechando até ficar quase impossível
     step(g, dt){
-      const b = g.b, top = 0, bot = g.H - 16, spd = 120 + Math.min(70, g.score*3);
-      if(g.dead){ g.dead += dt; b.vy += 700*dt; b.y = Math.min(bot - 8, b.y + b.vy*dt); if(g.dead > 1.2){ const sc = g.score; mgEnd(sc >= 10 ? `🏆 ${sc} canos!` : `🐟 ${sc} cano${sc === 1 ? '' : 's'}`, sc ? mgCoins(Math.min(200, 8*sc)) : 0, sc >= 15 ? 1 : 0); } return; }
+      const b = g.b, top = 0, bot = g.H - 16, spd = Math.min(380, 120 + g.score*8);
+      if(g.dead){ g.dead += dt; b.vy += 700*dt; b.y = Math.min(bot - 8, b.y + b.vy*dt); if(g.dead > 1.2){ const sc = g.score; mgEnd(sc >= 10 ? `🏆 ${sc} canos!` : `🐟 ${sc} cano${sc === 1 ? '' : 's'}`, sc ? mgCoins(6*sc + Math.round(.6*sc*sc)) : 0, sc >= 20 ? 1 : 0); } return; }
       if(!g.started){ b.y = g.H*.45 + Math.sin(g.t*3)*6; return; }
       b.vy += 720*dt; b.vy = Math.min(b.vy, 380); b.y += b.vy*dt;
       g.cam += spd*dt;
-      if(g.cam >= g.next){ const gh = this.gapH(g), gy = 40 + Math.random()*(bot - 80 - gh); g.pipes.push({x:g.W + 40, gy, gh, ok:false}); g.next = g.cam + Math.max(170, 230 - g.score*3); }
+      if(g.cam >= g.next){ const gh = this.gapH(g), gy = 40 + Math.random()*(bot - 80 - gh); g.pipes.push({x:g.W + 40, gy, gh, ok:false}); g.next = g.cam + Math.max(150, 240 - g.score*4); }
       for(const p of g.pipes){ p.x -= spd*dt; if(!p.ok && p.x + 26 < b.x){ p.ok = true; g.score++; mgS('collect'); } }
       g.pipes = g.pipes.filter(p => p.x > -60);
       const r = 10, hit = b.y < top + r || b.y > bot - r || g.pipes.some(p => b.x + r > p.x - 26 && b.x - r < p.x + 26 && (b.y - r < p.gy || b.y + r > p.gy + p.gh));
@@ -5853,8 +5860,8 @@ const MGI = {
       mx.fillStyle = 'rgba(20,90,60,.35)'; for(let i=0;i<12;i++){ const x = ((i*97 - g.cam*.3) % (W + 60) + W + 60) % (W + 60) - 30, hh = 50 + (i*41)%70; mx.beginPath(); mx.moveTo(x - 5, H); mx.quadraticCurveTo(x + Math.sin(g.t + i)*8, H - hh*.6, x, H - hh); mx.quadraticCurveTo(x + 6 + Math.sin(g.t + i)*8, H - hh*.5, x + 5, H); mx.fill(); }
       mx.fillStyle = '#d9c08a'; mx.fillRect(0, H - 16, W, 16); mx.fillStyle = 'rgba(0,0,0,.14)'; for(let i=0;i<26;i++){ const x = ((i*53 - g.cam) % W + W) % W; mx.beginPath(); mx.arc(x, H - 9 + (i%3)*3, 2, 0, 7); mx.fill(); }
       for(const p of g.pipes){ this.pipe(p.x, 0, p.gy, 'down'); this.pipe(p.x, p.gy + p.gh, H - 16, 'up'); }
-      mx.save(); mx.translate(b.x, b.y); mx.rotate(Math.max(-.5, Math.min(g.dead ? 1.4 : .7, b.vy/500))); mx.scale(1.3, 1.3);
-      drawFishShape(mx, g.sp, {s:g.sp.tam, dir:1, ph:g.t*(g.b.vy < 0 ? 30 : 12), vy:0, t:g.t, noAura:true}); mx.restore();
+      mx.save(); mx.translate(b.x, b.y); mx.rotate(Math.max(-.5, Math.min(g.dead ? 1.4 : .7, b.vy/500))); { const k = Math.min(1.3, 19/g.sp.tam); mx.scale(k, k); }
+      drawFishShape(mx, g.sp, {s:g.sp.tam, dir:1, ph:g.t*(g.b.vy < 0 ? 30 : 12), vy:0, t:g.t, noAura:true, final:g.pf.tier>=2, big:g.pf.tier===3, shiny:g.pf.shiny}); mx.restore();
       if(g.dead){ mx.font = '20px system-ui'; mx.textAlign = 'center'; mx.fillText('😵', b.x, b.y - 24); }
       mx.fillStyle = '#fff'; mx.font = '900 34px system-ui'; mx.textAlign = 'center'; mx.textBaseline = 'top'; mx.strokeStyle = 'rgba(0,30,60,.6)'; mx.lineWidth = 5; mx.strokeText(g.score, W/2, 14); mx.fillText(g.score, W/2, 14);
       if(!g.started){ mx.font = '900 16px system-ui'; mx.textBaseline = 'middle'; mx.strokeText('Toque para nadar!', W/2, H*.62); mx.fillText('Toque para nadar!', W/2, H*.62); }
@@ -5892,7 +5899,7 @@ const MGI = {
       const guards = []; for(let i=path.length-1; i>=2 && guards.length < 1; i--){ const sd = side(path[i][0], path[i][1]); if(sd) guards.push({i, sd}); }   // perto da saída
       const mi = Math.floor(path.length*.45); for(let d=0; d<path.length && guards.length < 2; d++) for(const i of [mi + d, mi - d]){ if(i < 2 || i >= path.length || guards.some(q => Math.abs(q.i - i) < 3)) continue; const sd = side(path[i][0], path[i][1]); if(sd){ guards.push({i, sd}); break; } }
       g.pred = guards.map((q, k) => { const B = C(path[q.i][0], path[q.i][1]), Sd = C(q.sd[0], q.sd[1]); return {bx:B[0], by:B[1], sx:Sd[0], sy:Sd[1], x:B[0], y:B[1], ph:'block', pt:1.2 + k*1.4, dir:1, k:0}; });
-      g.f = {x:X(0) + cs/2, y:Y(0) + cs/2, a:0, r:Math.min(9, cs*.22)}; g.tgt = null; g.time = 30; g.dead = 0;
+      g.f = {x:X(0) + cs/2, y:Y(0) + cs/2, a:0, r:Math.min(9, cs*.22)}; g.tgt = null; g.time = 30; g.dead = 0; g.pf = mgFish();
       g.trail = []; mgInfo('⏱ 30s');
     },
     tap(g, x, y){ g.tgt = {x, y}; g.drag = true; },
@@ -5944,8 +5951,8 @@ const MGI = {
       for(const q of g.trail){ mx.fillStyle = `rgba(230,248,255,${.5 - q.t*.7})`; mx.beginPath(); mx.arc(q.x, q.y, 2, 0, 7); mx.fill(); }
       const f = g.f; mx.save(); mx.translate(f.x, f.y);
       if(g.dead){ mx.translate(Math.sin(g.t*60)*2, -g.dead*10); mx.rotate(Math.min(Math.PI, g.dead*4)); mx.globalAlpha = Math.max(0, 1 - g.dead/1.5); }
-      const d = Math.cos(f.a) >= 0 ? 1 : -1; mx.scale(.85, .85);
-      drawFishShape(mx, spById('neon'), {s:spById('neon').tam, dir:d, ph:g.t*(g.dead ? 40 : 16), vy:0, t:g.t, noAura:true}); mx.restore();
+      const d = Math.cos(f.a) >= 0 ? 1 : -1, sp = g.pf.sp, k = Math.min(.85, g.cs*.19/sp.tam); mx.scale(k, k);
+      drawFishShape(mx, sp, {s:sp.tam, dir:d, ph:g.t*(g.dead ? 40 : 16), vy:0, t:g.t, noAura:true, final:g.pf.tier>=2, big:g.pf.tier===3, shiny:g.pf.shiny}); mx.restore();
       if(g.dead){ mx.font = '22px system-ui'; mx.textAlign = 'center'; mx.fillText('😱', f.x, f.y - 22 - g.dead*8); }
       for(const p of g.pred){ if(p.ph === 'away' && p.pt < .6 && Math.floor(g.t*8)%2){ mx.fillStyle = '#ff5252'; mx.font = '900 14px system-ui'; mx.textAlign = 'center'; mx.fillText('!', p.x, p.y - g.cs*.35); } drawShark(mx, p.x, p.y, p.dir, g.cs*.9, g.t); }
       if(g.tgt){ mx.strokeStyle = 'rgba(255,255,255,.35)'; mx.setLineDash([3,4]); mx.beginPath(); mx.moveTo(f.x, f.y); mx.lineTo(g.tgt.x, g.tgt.y); mx.stroke(); mx.setLineDash([]); }
