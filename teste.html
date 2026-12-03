@@ -1391,7 +1391,7 @@ function endDrag(e){
       if(p.inside) colocar(drag.type, drag.id, p.x, p.y, drag.paid);
       else { drag.carry = true; drag.inside = false; placeUI(); return; }   // tocou no botão: agora toca no aquário
     } else if(p.inside){
-      drag.ref.nx = clamp(p.x,10,W-10)/W; drag.ref.ny = plantY(p.y)/H; save();
+      drag.ref.nx = clamp(p.x,10,W-10)/W; setObjY(drag.ref, plantY(p.y)); save();
       if(drag.type === 'orn') selectOrn(drag.ref);
     } else { if(selOrn === drag.ref) selectOrn(null); remover(drag.type, drag.ref); }
     drag = null; down = null; return;
@@ -1407,11 +1407,11 @@ function colocar(type, id, x, y, paid){
   if(type==='plant'){
     const pl = plantById(id);
     if(!paid){ const pp = plantPrice(id); if(S.coins < pp){ toast('Moedas insuficientes.'); return; } S.coins -= pp; }
-    S.plants.push({sp:id, nx:x/W, ny:y/H, born:Date.now(), seed});
+    { const o = {sp:id, nx:x/W, born:Date.now(), seed}; setObjY(o, y); S.plants.push(o); }
     if(!S.plantSeen[id]){ S.plantSeen[id] = 1; toast(`Nova espécie na biodiversidade: ${pl.nome}!`); }
   } else {
     const pr = ornPrice(id); if(S.coins < pr){ toast('Moedas insuficientes.'); return; }
-    S.coins -= pr; S.orns.push({t:id, nx:x/W, ny:y/H, seed});
+    S.coins -= pr; { const o = {t:id, nx:x/W, seed}; setObjY(o, y); S.orns.push(o); }
     if(!S.ornTip) setTimeout(ornTip, 500);
   }
   fx.push({k:'burst', x, y:y-10, t:0}); qc('place');
@@ -1793,6 +1793,8 @@ const ornCount = id => S.orns.filter(o => o.t === id).length;
 const ornPrice = id => Math.ceil(ornById(id).preco * Math.pow(1.12, ornCount(id)));
 const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
 const plantY = y => clamp(y, floorY()+4, H-6);   // plantas só fixam na faixa do solo
+const objY = o => { if(o.sy === undefined) o.sy = clamp((o.ny*H - floorY())/Math.max(1, H - floorY()), 0, 1); return floorY() + o.sy*(H - floorY()); };   // posição relativa ao substrato
+const setObjY = (o, y) => { o.ny = y/H; o.sy = clamp((y - floorY())/Math.max(1, H - floorY()), 0, 1); };
 function rnd(seed){ let s = (seed*9301+49297) % 233280; return () => (s = (s*9301+49297) % 233280) / 233280; }
 
 function drawRock(c,w,h,R){
@@ -2199,13 +2201,13 @@ function drawPlant(c, id, g, t, seed, h, roots){
 // ----- mundo: enfeites + plantas ordenados por profundidade -----
 function worldObjs(){
   const a = [];
-  for(const o of S.orns) if(!(drag && drag.ref===o)) a.push({k:'o', o, y:o.ny*H});
-  for(const p of S.plants) if(!(drag && drag.ref===p)) a.push({k:'p', o:p, y:p.ny*H});
+  for(const o of S.orns) if(!(drag && drag.ref===o)) a.push({k:'o', o, y:objY(o)});
+  for(const p of S.plants) if(!(drag && drag.ref===p)) a.push({k:'p', o:p, y:objY(p)});
   a.sort((u,v)=>u.y-v.y);
   return a;
 }
 function objBox(it){
-  const o = it.o, x = o.nx*W, y = o.ny*H;
+  const o = it.o, x = o.nx*W, y = objY(o);
   if(it.k==='o'){ const d = ornById(o.t), k = ORN_SCALE*(o.sc||1); return {x,y,w:d.w*k,h:d.h*k}; }
   const h = Math.max(PLANT_GEO[o.sp].hf*H*plantGrowth(o), 30);
   return {x,y,w:Math.max(40,h*.3),h};
@@ -2217,7 +2219,7 @@ function hitObj(px,py){
 }
 function drawWorld(){
   for(const it of worldObjs()){
-    const o = it.o; ctx.save(); ctx.translate(o.nx*W, o.ny*H);
+    const o = it.o; ctx.save(); ctx.translate(o.nx*W, objY(o));
     { const sw = it.k==='o' ? ornById(o.t).w*ORN_SCALE*(o.sc||1)*.52 : 16; const sg = ctx.createRadialGradient(0,1,1,0,1,sw); sg.addColorStop(0,'rgba(0,0,0,.34)'); sg.addColorStop(1,'rgba(0,0,0,0)'); ctx.save(); ctx.scale(1,.22); ctx.fillStyle=sg; ctx.beginPath(); ctx.arc(0,4,sw,0,7); ctx.fill(); ctx.restore(); }
     if(it.k==='o'){ drawOrn(ctx, o.t, o.seed||1, o.sc||1);
       if(editMode && selOrn === o){ const d = ornById(o.t), k = ORN_SCALE*(o.sc||1); ctx.save(); ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 3; ctx.strokeRect(-d.w*k/2-4, -d.h*k-4, d.w*k+8, d.h*k+8); ctx.restore(); } }
@@ -2262,6 +2264,7 @@ function shrimpDrop(m, q){
     coins.push({x:q.x, y:q.y-4, vy:-25, val:3*(t2?2.5:1)*(m.shiny?3:1)*mult(), age:0, gy:floorY()-6-Math.random()*8, fly:false});
   }
 }
+const shrY = q => floorY() + 1 + Math.sin(q.x*.05)*3 + (q.d||0)*Math.max(4, (H - floorY())*.5);   // pisando na areia, mais à frente ou mais ao fundo
 function stepShrimp(dt){
   while(shr.length < S.shrimp.length) shr.push({x:Math.random()*W, y:floorY()-2, gy:Math.random()*5, tx:Math.random()*W, ty:0, w:Math.random()*6, pause:0, dir:1});
   shr.length = S.shrimp.length;
@@ -2280,11 +2283,12 @@ function stepShrimp(dt){
       else if(!q.up && q.cl <= 0){ q.cl = 0; q.climb = 0; q.pause = .5; }
       q.y = floorY() - 1 - (q.gy||0) - q.cl; continue;
     }
-    q.y = floorY() - 1 - (q.gy||0);
+    q.climb = 0; q.cl = 0; if(q.td === undefined){ q.d = Math.random(); q.td = q.d; }
+    q.d = (q.d||0) + clamp(q.td - q.d, -dt*.22, dt*.22); q.y = shrY(q);
     if(netA && netA.T.kind === 's' && shr[S.shrimp.indexOf(netA.T.m)] === q) continue;
     // concha quase sumindo: larga tudo e corre buscar
     if(q.shell && !shells.includes(q.shell)) q.shell = null;
-    if(!q.shell){ const sh = shells.find(z => z.y >= z.gy - .5 && z.age > TUNE.shellLife - 7 && !shr.some(o => o !== q && (o.shell === z || (!o.shell && !o.climb && Math.abs(o.x - z.x) < Math.abs(q.x - z.x))))); if(sh){ q.shell = sh; q.coin = null; q.food = null; q.poop = null; q.pause = 0; q.tx = sh.x; fx.push({k:'txt', x:q.x, y:q.y-16, t:0, s:'!', c:'#ffe27a'}); } }
+    if(!q.shell){ const sh = shells.find(z => z.y >= z.gy - .5 && z.age > TUNE.shellLife - 7 && !shr.some(o => o !== q && (o.shell === z || (!o.shell && !o.climb && Math.abs(o.x - z.x) < Math.abs(q.x - z.x))))); if(sh){ q.shell = sh; q.coin = null; q.food = null; q.poop = null; q.pause = 0; q.tx = sh.x; q.td = 0; fx.push({k:'txt', x:q.x, y:q.y-16, t:0, s:'!', c:'#ffe27a'}); } }
     if(q.shell){ const dxs = q.shell.x - q.x; q.dir = dxs > 0 ? 1 : -1;
       if(Math.abs(dxs) < 5){ const z = q.shell; q.shell = null; abrirConcha(z); fx.push({k:'txt', x:q.x, y:q.y-26, t:0, s:'🦐 pegou!', c:'#ffb3a0'}); q.pause = .8; }
       else { q.x += Math.sign(dxs)*Math.min(Math.abs(dxs), 58*dt); q.w += dt*30; }
@@ -2292,7 +2296,7 @@ function stepShrimp(dt){
     // moedas paradas no fundo: busca de vez em quando, sem pressa
     if(q.coin && (q.coin.fly || !coins.includes(q.coin))) q.coin = null;
     q.ccd = (q.ccd ?? 8 + Math.random()*12) - dt;
-    if(!q.coin && !q.food && !q.poop && q.pause <= 0 && q.ccd <= 0){ q.ccd = 12 + Math.random()*14; const c = coins.find(z => z.landed && !z.fly && z.age > 6 && Math.abs(z.x - q.x) < 170 && !shr.some(o => o !== q && o.coin === z)); if(c){ q.coin = c; q.tx = c.x; } }
+    if(!q.coin && !q.food && !q.poop && q.pause <= 0 && q.ccd <= 0){ q.ccd = 12 + Math.random()*14; const c = coins.find(z => z.landed && !z.fly && z.age > 6 && Math.abs(z.x - q.x) < 170 && !shr.some(o => o !== q && o.coin === z)); if(c){ q.coin = c; q.tx = c.x; q.td = 0; } }
     if(q.coin && q.pause <= 0){ const dxc = q.coin.x - q.x;
       if(Math.abs(dxc) < 4){ const c = q.coin; q.coin = null; pegar(c); q.pause = 1.2; }
       else { q.x += Math.sign(dxc)*Math.min(Math.abs(dxc), 13*dt); q.w += dt*8; q.dir = dxc > 0 ? 1 : -1; }
@@ -2304,21 +2308,18 @@ function stepShrimp(dt){
       continue; }
     // procura ração parada no fundo
     q.pcd = (q.pcd ?? 6 + Math.random()*10) - dt;
-    if(!q.food && (!q.poop || !S.poop.includes(q.poop)) && q.pcd <= 0){ q.poop = null; const pp = S.poop.find(pp => pp.landed && pp.sucked === undefined && Math.abs(pp.nx*W - q.x) < 150 && !shr.some(o => o !== q && o.poop === pp)); if(pp){ q.poop = pp; q.tx = pp.nx*W; q.toPlant = false; } }
-    if(!q.food || q.food.gone){ q.food = null; const f = foods.find(fd => !fd.gone && (fd.ft||0) > 2.5 && Math.abs(fd.x - q.x) < 140 && !shr.some(o => o !== q && o.food === fd)); if(f){ q.food = f; q.tx = f.x; } }
+    if(!q.food && (!q.poop || !S.poop.includes(q.poop)) && q.pcd <= 0){ q.poop = null; const pp = S.poop.find(pp => pp.landed && pp.sucked === undefined && Math.abs(pp.nx*W - q.x) < 150 && !shr.some(o => o !== q && o.poop === pp)); if(pp){ q.poop = pp; q.tx = pp.nx*W; q.td = (pp.o||0)*.9; q.toPlant = false; } }
+    if(!q.food || q.food.gone){ q.food = null; const f = foods.find(fd => !fd.gone && (fd.ft||0) > 2.5 && Math.abs(fd.x - q.x) < 140 && !shr.some(o => o !== q && o.food === fd)); if(f){ q.food = f; q.tx = f.x; q.td = 0; } }
     const dx = q.tx-q.x;
     if(Math.abs(dx) < 3){
       if(q.food){ q.pause = 1.6; continue; }
       if(q.poop){ q.pause = 5.5; continue; }
       q.pause = 1 + Math.random()*3;    // para e cisca o chão
-      const pl = S.plants && S.plants.length && Math.random() < .3 ? S.plants[Math.floor(Math.random()*S.plants.length)] : null;
-      if(pl){ q.tx = clamp(pl.nx*W + (Math.random()-.5)*8, 10, W-10); q.toPlant = true; }
-      else { q.tx = Math.max(10, Math.min(W-10, q.x + (Math.random()-.5)*160)); q.toPlant = false; }
+      q.tx = Math.max(10, Math.min(W-10, q.x + (Math.random()-.5)*160)); q.toPlant = false; q.td = Math.random();   // passeia pela areia: lados, frente e fundo
       q.gy = Math.random()*5;
       if(q.wasPlant){ q.wasPlant = false; }
     } else {
       q.x += Math.sign(dx)*16*dt; q.w += dt*9; q.dir = dx>0 ? 1 : -1;
-      if(q.toPlant && Math.abs(q.tx - q.x) < 3){ q.toPlant = false; q.up = true; q.climb = 14 + Math.random()*26; q.x = q.tx; }
     }
   }
 }
@@ -2389,7 +2390,7 @@ function drawShrimpShape(ctx, sp, w, tier, shiny, pick, tilt){
 function drawShrimp(){
   S.shrimp.forEach((m,i) => {
     const q = shr[i]; if(!q) return; const sp = shrById(m.c); if(!sp) return;
-    const sz = m.tier === 2 ? 1.45 : 1.12;
+    const sz = (m.tier === 2 ? 1.45 : 1.12)*.5*(.85 + .3*(q.d||0));   // 50% menor; mais à frente parece um pouco maior
     ctx.save(); ctx.translate(q.x, q.y); ctx.scale(q.dir*sz, sz);
     drawShrimpShape(ctx, sp, q.w, m.tier, m.shiny, q.pause > 0, q.cl ? -.9*Math.min(1, q.cl/8) : 0);
     ctx.restore();
@@ -2700,7 +2701,7 @@ function stepPinA(dt){
   pinParts = pinParts.filter(q => q.t < 1.4 && q.y < floorY() + 6);
   const A = pinA; if(!A) return;
   if(!S.plants.includes(A.p)){ pinA = null; return; }
-  A.t += dt; const bx = A.p.nx*W, by = A.p.ny*H;
+  A.t += dt; const bx = A.p.nx*W, by = objY(A.p);
   if(A.ph === 'down'){ if(A.t > 1.5){ A.ph = 'grip'; A.t = 0; mgS('tick'); } }
   else if(A.ph === 'grip'){ A.open = Math.max(0, 1 - A.t/.35); if(A.t > .45){ A.ph = 'pull'; A.t = 0; mgS('lift');
       for(let i=0;i<22;i++) pinParts.push({x:bx + (Math.random()-.5)*26, y:by - 2, vx:(Math.random()-.5)*70, vy:-30 - Math.random()*60, t:0, sand:1}); } }
@@ -2716,7 +2717,7 @@ function drawPinA(){
   for(const q of pinParts){ ctx.globalAlpha = Math.max(0, 1 - q.t/1.4); ctx.fillStyle = q.sand ? '#d9c08a' : '#cfefff'; ctx.beginPath(); ctx.arc(q.x, q.y, q.sand ? 1.6 : 1.4, 0, 7); ctx.fill(); }
   ctx.globalAlpha = 1;
   const A = pinA; if(!A) return;
-  const bx = A.p.nx*W, by = A.p.ny*H;
+  const bx = A.p.nx*W, by = objY(A.p);
   let gy = by - 10 - A.lift;
   if(A.ph === 'down'){ const k = Math.min(1, A.t/1.5), e = 1 - Math.pow(1 - k, 3); gy = -60 + (by - 10 + 60)*e; }
   const sp = 4 + A.open*10, top = gy - 150, ang = A.wob || 0;
