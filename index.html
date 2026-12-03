@@ -299,7 +299,7 @@ body.photo #tut{display:none!important}
 .spdrow{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:6px}.spdrow .cbtn{justify-content:center;text-align:center;padding:9px 0;margin:0}
 .editb{width:100%;border:0;border-radius:12px;padding:10px;margin:0 0 10px;font-weight:700;font-size:13px;background:#0b3d63;color:#cfe6f7}
 .editb.on{background:linear-gradient(180deg,#ffd54f,#f0a500);color:#3a2600}
-.subic{display:block;width:42px;height:42px;border-radius:10px;flex:0 0 42px;margin-right:4px;border:1px solid #ffffff30}
+.subic{display:block;width:56px;height:56px;border-radius:12px;flex:0 0 56px;margin-right:4px;border:1px solid #ffffff30;object-fit:cover}
 .lbx{font-size:11px;text-transform:uppercase;letter-spacing:.6px;opacity:.7;font-weight:800;margin:6px 4px 8px}
 #guide{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:6;display:none;width:min(88%,330px);background:linear-gradient(180deg,#0f4b7aee,#0a3456ee);border:1px solid #ffe27aaa;border-radius:14px;padding:8px 12px 9px;box-shadow:0 4px 16px #0008;font-size:12px}
 #guide.show{display:block}#guide.pop{animation:tpop .45s ease-out}
@@ -395,6 +395,7 @@ i.gcoin{display:inline-block;width:1em;height:1em;border-radius:50%;vertical-ali
 body.hudbusy #hint{opacity:0!important;transition:opacity .2s}
 #hint{top:3px!important;z-index:6}#toast{top:3px!important;z-index:10}#pop,#pop.sm{top:3px!important;z-index:9}
 #evchip{top:auto!important;bottom:4px!important;left:6px!important;opacity:.85!important;z-index:5}
+.fbar{height:8px;border-radius:5px;background:#0006;margin-top:6px;overflow:hidden}.fbar i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#4fc3f7,#7fe6a0)}
 </style>
 </head>
 <body>
@@ -2711,6 +2712,55 @@ function drawPinA(){
     ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.beginPath(); ctx.roundRect(bx + 14, y - 12, w, 20, 9); ctx.fill(); ctx.fillStyle = '#163a5a'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(txt, bx + 21, y - 2); }
 }
 
+// ===== ícones da Loja: pré-visualização de verdade de cada item =====
+function shopIcon(kind, k){
+  const ca = window._shopIc || (window._shopIc = {}), key = kind + ':' + k; if(ca[key]) return ca[key];
+  const cn = document.createElement('canvas'); cn.width = 112; cn.height = 112; const c = cn.getContext('2d');
+  c.fillStyle = '#22303c'; c.fillRect(0,0,112,112);
+  const miniTank = (bgG, motif, sub) => {   // aquariozinho de vitrine
+    const x = 14, y = 18, w = 84, h = 64, g = c.createLinearGradient(0,y,0,y+h); bgG.forEach((col,i) => g.addColorStop(i/(bgG.length-1), col));
+    c.fillStyle = g; c.fillRect(x,y,w,h);
+    if(motif) { c.save(); c.beginPath(); c.rect(x,y,w,h); c.clip(); motif(x,y,w,h); c.restore(); }
+    const sb = sub || SUBS[S.sub] || SUBS.sand; c.fillStyle = sb.fill; c.beginPath(); c.moveTo(x, y+h); c.lineTo(x, y+h-11); for(let i=0;i<=w;i+=12) c.lineTo(x+i, y+h-11+Math.sin(i*.2)*2); c.lineTo(x+w, y+h); c.fill();
+    c.fillStyle = sb.dark; for(let i=0;i<9;i++){ c.beginPath(); c.arc(x+6+i*9, y+h-4-(i%2)*3, 1.4, 0, 7); c.fill(); }
+    c.save(); c.translate(x+w*.45, y+h*.45); c.scale(.85,.85); drawFishShape(c, spById('neon'), {s:spById('neon').tam, dir:1, ph:1, vy:0, t:0, noAura:true}); c.restore();
+    c.strokeStyle = '#0b1117'; c.lineWidth = 3; c.strokeRect(x-1, y-1, w+2, h+2);
+    c.strokeStyle = 'rgba(255,255,255,.25)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x+4, y+4); c.lineTo(x+4, y+h-4); c.stroke();
+  };
+  if(kind === 'bg'){
+    const B = BGS[k], R = rnd(5);
+    miniTank(B.g, (x,y,w,h) => {
+      if(B.k === 'lago'){ c.filter = 'blur(1px)'; c.strokeStyle = 'rgba(30,110,70,.7)'; c.lineCap = 'round'; for(let i=0;i<8;i++){ const px = x + R()*w; c.lineWidth = 2 + R()*2; c.beginPath(); c.moveTo(px, y+h); c.quadraticCurveTo(px + 6, y+h*.5, px - 2, y+h*.15 + R()*20); c.stroke(); } c.filter = 'none'; }
+      else if(B.k === 'rio'){ c.fillStyle = 'rgba(50,40,28,.6)'; c.save(); c.translate(x+w*.55, y+h*.55); c.rotate(-.35); c.fillRect(-30,-4,60,8); c.restore(); for(let i=0;i<12;i++){ c.fillStyle = 'rgba(120,100,70,.6)'; c.beginPath(); c.ellipse(x + R()*w, y+h-14 - R()*6, 3, 2, 0, 0, 7); c.fill(); } }
+      else if(B.k === 'amazon'){ c.strokeStyle = 'rgba(40,25,10,.7)'; c.lineCap = 'round'; for(let i=0;i<4;i++){ let px = x + R()*w, py = y; c.lineWidth = 2.5; c.beginPath(); c.moveTo(px, py); for(let q=0;q<4;q++){ px += (R()-.5)*16; py += h*.18; c.lineTo(px, py); } c.stroke(); } }
+      c.fillStyle = 'rgba(255,255,255,.08)'; c.beginPath(); c.moveTo(x+w*.3, y); c.lineTo(x+w*.42, y); c.lineTo(x+w*.6, y+h); c.lineTo(x+w*.4, y+h); c.fill();
+    });
+  } else if(kind === 'furn'){
+    const F = FURN[k];
+    miniTank(BGS.azul.g, null);
+    const g = c.createLinearGradient(0,82,0,104); g.addColorStop(0,F.a); g.addColorStop(1,F.b); c.fillStyle = g; c.fillRect(8,82,96,22);
+    c.fillStyle = shade(F.a,.08); c.fillRect(6,81,100,5); c.strokeStyle = 'rgba(0,0,0,.3)'; c.lineWidth = 1.5; c.strokeRect(13,89,40,12); c.strokeRect(59,89,40,12);
+    c.fillStyle = F.h; c.fillRect(28,92,10,2.5); c.fillRect(74,92,10,2.5);
+    c.fillStyle = F.b; c.fillRect(10,104,6,4); c.fillRect(96,104,6,4);
+  } else if(kind === 'light'){
+    const L = LIGHTS[k], col = L.rb ? null : (L.col || '#fffbe6');
+    miniTank(BGS.azul.g, (x,y,w,h) => {
+      if(L.rb){ const g = c.createLinearGradient(x,0,x+w,0); ['#ff5f5f','#ffd54f','#5fff8a','#4fc3f7','#8a4dff','#ff5fb0'].forEach((cc,i) => g.addColorStop(i/5, cc)); c.globalAlpha = .4; c.fillStyle = g; c.fillRect(x,y,w,h); c.globalAlpha = 1; }
+      else if(L.col){ c.globalAlpha = .32; c.fillStyle = L.col; c.fillRect(x,y,w,h); c.globalAlpha = 1; }
+      const cg = c.createLinearGradient(0,y,0,y+h); cg.addColorStop(0, L.rb ? 'rgba(255,255,255,.4)' : hexA(col, .55)); cg.addColorStop(1,'rgba(255,255,255,0)');
+      c.fillStyle = cg; c.beginPath(); c.moveTo(x+w*.25, y); c.lineTo(x+w*.75, y); c.lineTo(x+w, y+h); c.lineTo(x, y+h); c.fill();
+    });
+    const bg = c.createLinearGradient(0,6,0,12); bg.addColorStop(0,'#f2f5f7'); bg.addColorStop(1,'#9aa5ad'); c.fillStyle = bg; c.beginPath(); c.roundRect(30,6,52,7,3.5); c.fill();
+    if(L.rb){ const g = c.createLinearGradient(32,0,80,0); ['#ff5f5f','#ffd54f','#5fff8a','#4fc3f7','#8a4dff'].forEach((cc,i) => g.addColorStop(i/4, cc)); c.fillStyle = g; } else c.fillStyle = col;
+    c.fillRect(33,11,46,3); c.strokeStyle = '#9aa5ad'; c.lineWidth = 2; c.beginPath(); c.moveTo(34,12); c.lineTo(30,18); c.moveTo(78,12); c.lineTo(82,18); c.stroke();
+  } else if(kind === 'sub'){
+    miniTank(BGS.azul.g, null, SUBS[k]);
+    const sb = SUBS[k]; c.fillStyle = sb.fill; c.fillRect(14,70,84,12); c.fillStyle = sb.dark; for(let i=0;i<22;i++){ c.beginPath(); c.arc(16 + (i*37)%80, 72 + (i*13)%9, 1.6, 0, 7); c.fill(); }
+    if(sb.shine){ c.fillStyle = sb.shine; for(let i=0;i<6;i++) c.fillRect(18 + i*13, 74 + (i%2)*3, 3, 1.4); }
+  }
+  return ca[key] = cn.toDataURL();
+}
+
 function ornTip(){   // primeira vez que coloca um enfeite
   if(S.ornTip) return; S.ornTip = 1; save();
   const m = document.createElement('div'); m.id = 'devpw';
@@ -3968,25 +4018,25 @@ function render(){
     h += `<div class="lbx">Móveis</div>`;
     for(const [k,v] of Object.entries(FURN)){
       const own = !!S.furnOwn[k], cur = (S.furn||'madeira') === k;
-      h += `<div class="item"><i class="subic" style="background:linear-gradient(180deg,${v.a},${v.b});box-shadow:inset 0 0 0 2px #0003"></i><div class="t"><b>Móvel ${v.nome}</b><span>${cur ? 'Em uso' : 'Cresce junto com o aquário'}</span></div>
+      h += `<div class="item"><img class="subic" src="${shopIcon('furn',k)}"><div class="t"><b>Móvel ${v.nome}</b><span>${cur ? 'Em uso' : 'Cresce junto com o aquário'}</span></div>
       ${cur ? '<button class="max">✓</button>' : own ? `<button data-a="furnuse" data-id="${k}">Usar</button>` : `<button data-a="furnbuy" data-id="${k}" data-cost="${v.pr}">${fmt(v.pr)}</button>`}</div>`;
     }
     h += `<div class="lbx">Fundo do aquário</div>`;
     for(const [k,v] of Object.entries(BGS)){
       const own = !!S.bgOwn[k], cur = (S.bg||'azul') === k;
-      h += `<div class="item"><i class="subic" style="background:linear-gradient(180deg,${v.g[0]},${v.g[2]})"></i><div class="t"><b>${v.nome}</b><span>${cur ? 'Em uso' : v.d}</span></div>
+      h += `<div class="item"><img class="subic" src="${shopIcon('bg',k)}"><div class="t"><b>${v.nome}</b><span>${cur ? 'Em uso' : v.d}</span></div>
       ${cur ? '<button class="max">✓</button>' : own ? `<button data-a="bguse" data-id="${k}">Usar</button>` : `<button data-a="bgbuy" data-id="${k}" data-cost="${v.pr}">${fmt(v.pr)}</button>`}</div>`;
     }
     h += `<div class="lbx">Luminária</div>`;
     for(const [k,v] of Object.entries(LIGHTS)){
       const own = !!S.lightOwn[k], cur = (S.light||'branca') === k;
-      h += `<div class="item"><i class="subic" style="background:${lightIcon(k)};border-radius:50%"></i><div class="t"><b>${v.nome}</b><span>${cur ? 'Em uso' : v.d}</span></div>
+      h += `<div class="item"><img class="subic" src="${shopIcon('light',k)}"><div class="t"><b>${v.nome}</b><span>${cur ? 'Em uso' : v.d}</span></div>
       ${cur ? '<button class="max">✓</button>' : own ? `<button data-a="lightuse" data-id="${k}">Usar</button>` : `<button data-a="lightbuy" data-id="${k}" data-cost="${v.pr}">${fmt(v.pr)}</button>`}</div>`;
     }
     h += `<div class="lbx">Substratos</div>`;
     for(const [k,v] of Object.entries(SUBS)){
       const own = !!S.subOwn[k], cur = S.sub === k, pr = SUB_PRICE[k]||0;
-      h += `<div class="item"><i class="subic" style="background:${v.fill};box-shadow:inset 0 -9px 0 ${v.dark}"></i><div class="t"><b>${v.nome}</b><span>${cur ? 'Em uso' : own ? 'Comprado' : 'Fundo do aquário'}</span></div>
+      h += `<div class="item"><img class="subic" src="${shopIcon('sub',k)}"><div class="t"><b>${v.nome}</b><span>${cur ? 'Em uso' : own ? 'Comprado' : 'Fundo do aquário'}</span></div>
       ${cur ? '<button class="max">✓</button>' : own ? `<button data-a="subuse" data-id="${k}">Usar</button>` : `<button data-a="subbuy" data-id="${k}" data-cost="${pr}">${fmt(pr)}</button>`}</div>`;
     }
     h += `<div class="lbx">Enfeites</div>`;
@@ -4009,7 +4059,7 @@ function render(){
     const near = Object.keys(all).filter(k => (ok[k]||[]).length < fusNeed(k)).sort((a,b) => ((ok[b]||[]).length/fusNeed(b)) - ((ok[a]||[]).length/fusNeed(a)));
     if(near.length){ h += `<div class="lbx">Quase lá</div>`;
       for(const k of near){ const [id, tr] = k.split(':'), sp = spById(id), n = (ok[k]||[]).length, need = fusNeed(k), wait = all[k].length - n;
-        h += `<div class="item"><img class="icon" src="${iconURL(sp,false,+tr>1?+tr:false,true)}"><div class="t"><b>${tierName(sp,+tr)}</b><span>Tem ${n} de ${need} · falta${need-n>1?'m':''} ${need-n}${wait ? ` · ${wait} doente/filhote ainda não conta` : ''}</span></div></div>`; } }
+        h += `<div class="item"><img class="icon" src="${iconURL(sp,false,+tr>1?+tr:false,true)}"><div class="t"><b>${tierName(sp,+tr)} <small style="opacity:.75">${n}/${need}</small></b><div class="fbar"><i style="width:${Math.round(n/need*100)}%"></i></div>${wait ? `<span>${wait} doente/filhote ainda não conta</span>` : ''}</div></div>`; } }
   } else {
     let tot = 0;
     for(const sp of SP){
