@@ -5499,7 +5499,7 @@ const MG = [
   {id:'bolhas',  ic:'🫧', n:'Estoura-bolhas',       d:'Estoure as douradas, evite as roxas (20 s)'},
   {id:'corrida', ic:'🏁', n:'Corrida de peixes',    d:'Toque para nadar para cima e passe entre os canos sem bater'},
   {id:'labirinto', ic:'🧭', n:'Labirinto submarino', d:'Arraste o peixinho até a saída. Encostou no tubarão, acabou!'},
-  {id:'arpao',   ic:'🔱', n:'Pesca de arpão',       d:'Fisgue peixes e pérolas. Tubarão, lixo ou demorar 10 s para lançar tira 1 de 3 vidas'},
+  {id:'arpao',   ic:'🔱', n:'Pesca de arpão',       d:'São 3 arpões: mire e fisgue peixes e pérolas. Tubarão e lixo fazem você perder o lançamento'},
 ];
 const MG_EVERY = 120, MG_WAIT = 60;
 let mg = null, mgInv = null, mgRaf = 0;
@@ -5967,11 +5967,12 @@ const MGI = {
       g.ents.push({k, sp, t:['bota','lata','pneu','garrafa'][Math.floor(Math.random()*4)], len:95 + Math.random()*25, y:y0 + Math.random()*(y1 - y0), ph:Math.random()*6,
         x:any ? Math.random()*W : (dir > 0 ? -60 : W + 60), vx:dir*v});
     },
-    info(g){ mgInfo(`${'❤️'.repeat(Math.max(0, g.lives))} · 🐟 ${g.fishN} · ⏱ ${Math.ceil(g.turn)}s`); },
-    tap(g){ if(g.h || g.msg || g.done || g.lives <= 0) return; const a = g.ang; g.h = {x:g.px, y:g.py, dx:Math.sin(a), dy:Math.cos(a), st:'down', got:null}; mgS('cast'); },
+    info(g){ mgInfo(`🔱 ${Math.max(0, g.lives)} de 3 · 🐟 ${g.fishN} · ⏱ ${Math.ceil(g.turn)}s`); },
+    tap(g){ if(g.h || g.msg || g.done || g.lives <= 0) return; g.lives--; const a = g.ang; g.h = {x:g.px, y:g.py, dx:Math.sin(a), dy:Math.cos(a), st:'down', got:null}; mgS('cast'); this.info(g); },
+    after(g){ if(g.lives <= 0) this.end(g); else { g.turn = 10; this.info(g); } },
     hitEnt(g, x, y){ for(const e of g.ents){ if(e.caught) continue; const dx = x - e.x, dy = y - e.y;
       if(e.k === 'shark' ? Math.abs(dx) < e.len*.45 && Math.abs(dy) < e.len*.13 : e.k === 'fish' ? Math.hypot(dx, dy*1.4) < e.sp.tam*1.3 : Math.hypot(dx, dy) < 15) return e; } return null; },
-    lose(g, s){ g.lives--; mgS('bad'); buzz([60,30,90]); g.msg = {s, t:1.2, then:() => { if(g.lives <= 0) this.end(g); else { g.turn = 10; this.info(g); } }}; this.info(g); },
+    lose(g, s, use){ if(use) g.lives--; mgS('bad'); buzz([60,30,90]); g.msg = {s, t:1.2, then:() => { if(!g.h) this.after(g); }}; this.info(g); },
     end(g){ mgEnd(g.fishN ? `🔱 ${g.fishN} peixe${g.fishN > 1 ? 's' : ''} fisgado${g.fishN > 1 ? 's' : ''}!` : '🔱 Fim da pescaria', g.coins, g.pearls); },
     step(g, dt){
       const W = g.W;
@@ -5979,22 +5980,22 @@ const MGI = {
       g.ents = g.ents.filter(e => e.caught || (e.x > -90 && e.x < W + 90)); if(Math.random() < dt*3) this.spawn(g, false);
       if(g.msg){ g.msg.t -= dt; if(g.msg.t <= 0){ const m = g.msg; g.msg = null; m.then && m.then(); } return; }
       if(!g.h){ g.ang = Math.sin(g.t*1.6)*1.1; g.turn -= dt; this.info(g);
-        if(g.turn <= 0) this.lose(g, '⏰ Demorou para lançar! −1 vida'); return; }
+        if(g.turn <= 0) this.lose(g, '⏰ Demorou! Perdeu a tentativa', 1); return; }
       const h = g.h;
       if(h.st === 'down'){
         h.x += h.dx*540*dt; h.y += h.dy*540*dt;
         const e = this.hitEnt(g, h.x, h.y);
         if(e){ h.st = 'up';
-          if(e.k === 'shark'){ h.cut = 1; this.lose(g, '🦈 Tubarão! Cortou a linha −1 vida'); return; }
-          h.got = e; e.caught = 1; if(e.k === 'trash'){ this.lose(g, '🗑️ Lixo! −1 vida'); } else mgS('collect'); return; }
+          if(e.k === 'shark'){ h.cut = 1; this.lose(g, '🦈 Tubarão! Cortou a linha'); return; }
+          h.got = e; e.caught = 1; if(e.k === 'trash'){ this.lose(g, '🗑️ Pescou lixo!'); } else mgS('collect'); return; }
         if(h.x < 0 || h.x > W || h.y > g.H - 10) h.st = 'up';
       } else {
         const dx = g.px - h.x, dy = g.py - h.y, d = Math.hypot(dx, dy), sp = 420*dt;
-        if(d <= sp){ const got = h.got; g.h = null; g.turn = 10;
+        if(d <= sp){ const got = h.got; g.h = null;
           if(got){ g.ents.splice(g.ents.indexOf(got), 1);
             if(got.k === 'pearl'){ g.pearls++; fx2(g, '⚪ +1 pérola'); }
-            else if(got.k === 'fish'){ const c = mgCoins(12 + 6*got.sp.r); g.coins += c; g.fishN++; g.lvl++; fx2(g, `🐟 ${got.sp.nome} +${fmt(c)}`); } }
-          this.info(g); return; }
+            else if(got.k === 'fish'){ const c = mgCoins(30 + 15*got.sp.r); g.coins += c; g.fishN++; g.lvl++; fx2(g, `🐟 ${got.sp.nome} +${fmt(c)}`); } }
+          if(!g.msg) this.after(g); return; }
         h.x += dx/d*sp; h.y += dy/d*sp; if(h.got){ h.got.x = h.x; h.got.y = h.y + 10; }
       }
       function fx2(g, s){ g.pop = {s, t:1}; }
@@ -6028,7 +6029,7 @@ const MGI = {
       mx.fillStyle = '#e8e8e8'; mx.beginPath(); mx.moveTo(-34, -12); mx.lineTo(34, -12); mx.lineTo(26, 4); mx.lineTo(-28, 4); mx.closePath(); mx.fill();
       mx.fillStyle = '#c0392b'; mx.beginPath(); mx.moveTo(-31, -6); mx.lineTo(31, -6); mx.lineTo(28, 0); mx.lineTo(-29, 0); mx.closePath(); mx.fill(); mx.restore();
       // HUD: vidas, peixes e tempo do lançamento
-      mx.font = '15px system-ui'; mx.textAlign = 'left'; mx.textBaseline = 'top'; mx.fillText('❤️'.repeat(Math.max(0, g.lives)), 10, s + 10);
+      mx.font = '15px system-ui'; mx.textAlign = 'left'; mx.textBaseline = 'top'; mx.fillText('🔱'.repeat(Math.max(0, g.lives)), 10, s + 10);
       if(!g.h && !g.msg){ const k = Math.max(0, g.turn)/10; mx.fillStyle = 'rgba(0,0,0,.35)'; mx.fillRect(W - 110, s + 14, 100, 8); mx.fillStyle = k < .3 ? '#ff6b6b' : '#ffe27a'; mx.fillRect(W - 110, s + 14, 100*k, 8);
         mx.fillStyle = '#fff'; mx.font = '900 11px system-ui'; mx.textAlign = 'right'; mx.fillText(`Lançar: ${Math.ceil(g.turn)}s`, W - 10, s + 26); }
       if(g.pop){ g.pop.t -= 1/60; if(g.pop.t > 0){ mx.globalAlpha = Math.min(1, g.pop.t*2); mx.fillStyle = '#ffe27a'; mx.font = '900 15px system-ui'; mx.textAlign = 'center'; mx.textBaseline = 'middle'; mx.fillText(g.pop.s, W/2, s + 34); mx.globalAlpha = 1; } }
