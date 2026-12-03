@@ -396,6 +396,7 @@ body.hudbusy #hint{opacity:0!important;transition:opacity .2s}
 #hint{top:3px!important;z-index:6}#toast{top:3px!important;z-index:10}#pop,#pop.sm{top:3px!important;z-index:9}
 #evchip{top:auto!important;bottom:4px!important;left:6px!important;opacity:.85!important;z-index:5}
 .fbar{height:8px;border-radius:5px;background:#0006;margin-top:6px;overflow:hidden}.fbar i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#4fc3f7,#7fe6a0)}
+.dsp{display:flex;gap:4px;margin-top:4px}.dsp img{width:40px;height:30px;object-fit:contain}
 </style>
 </head>
 <body>
@@ -461,7 +462,29 @@ body.hudbusy #hint{opacity:0!important;transition:opacity .2s}
 // ============ DADOS ============
 const TIERM = [0,1,2,4];          // valor da moeda por nível (1,2,3)
 const MEAL = 3;                   // moedas base por refeição
-const foodQ = () => 1 + S.up.ration*.15;
+const foodQ = () => 1;   // a ração não mexe mais no valor da moeda: acelera o crescimento
+const GROW_T = 600;      // filhote -> adulto em no máximo 10 min (sem bônus)
+const EGG_T = 120, REST_T = 300;   // ovos chocam em 2 min · casal descansa 5 min
+const growMul = () => (1 + S.up.ration*.1) * (1 + .1*(S.pres||0)) * (1 + discBonus().grow);
+const stageMul = f => f.fry ? .25 + .6*(f.age||0) : 1;   // filhote rende pouco, adulto rende tudo
+const stageName = f => !f.fry ? 'Adulto' : (f.age||0) < .4 ? 'Filhote' : 'Jovem';
+const growLeft = f => Math.max(0, (1 - (f.age||0)) * GROW_T / growMul());
+// ---- descobertas: completar grupos de espécies dá bônus permanente ----
+const DISC = [
+  {id:'cardume', ic:'🐟', n:'Peixes de cardume',   sp:['guppy','neon','platy','molly'], b:{coin:.10}, d:'+10% moedas'},
+  {id:'cores',   ic:'🌈', n:'Coloridos',           sp:['betta','kinguio','barbo','ramirezi'], b:{grow:.15}, d:'Crescem 15% mais rápido'},
+  {id:'fundo',   ic:'🪨', n:'Fundo do rio',        sp:['cory','cascudo'], b:{water:.15}, d:'Água suja 15% mais devagar'},
+  {id:'acaras',  ic:'🐠', n:'Acarás',              sp:['bandeira','disco'], b:{slot:1}, d:'+1 vaga no aquário'},
+  {id:'gigantes',ic:'👑', n:'Gigantes amazônicos', sp:['tucunare','flowerhorn'], b:{coin:.15}, d:'+15% moedas'},
+  {id:'mestre',  ic:'🏆', n:'Mestre aquarista',    sp:null, b:{coin:.20, grow:.10}, d:'Todas as espécies: +20% moedas e +10% crescimento'},
+];
+const spKnown = id => !!(S.seen && (S.seen[id] || S.seen[id+'*'] || S.seen[id+'+2'] || S.seen[id+'+3']));
+const discList = d => d.sp || SP.map(x => x.id);
+const discDone = d => discList(d).every(spKnown);
+let _dbC = 0, _dbV = null;
+function discBonus(){ if(_dbV && _dbC === Object.keys(S.seen||{}).length) return _dbV; const o = {coin:0, grow:0, water:0, slot:0};
+  for(const d of DISC) if(discDone(d)) for(const k in d.b) o[k] += d.b[k]; _dbC = Object.keys(S.seen||{}).length; return _dbV = o; }
+function discCheck(){ S.discOk = S.discOk || {}; for(const d of DISC) if(!S.discOk[d.id] && discDone(d)){ S.discOk[d.id] = 1; setTimeout(() => popup('🏅', 'Descoberta: ' + d.n, d.d + ' para sempre!', '#ffc94a'), 900); } }
 const SHINY_PREMIUM = 1/60;      // shiny só no baú de pérolas
 const TUNE = {shell:0.025, shellLife:16}; // chance base de concha por refeição / vida da concha (s)
 // chances por raridade [comum, raro, épico, lendário]
@@ -504,7 +527,7 @@ const SPR = [23, 29, 35, 45, 57, 72];        // raio da esponja por nível (0-5)
 const HOSEM = [1, 1.25, 1.55, 1.9, 2.4, 3];  // velocidade da mangueira
 const BUCKM = [1, 1.25, 1.55, 1.9, 2.4, 3];  // vazão do balde
 const UP = [
-  {id:'ration', ic:'🍽️', nome:'Ração nutritiva',    desc:l=>`Valor da moeda ×${(1+l*.15).toFixed(2)} → ×${(1+(l+1)*.15).toFixed(2)}`, base:90, k:1.42, max:30},
+  {id:'ration', ic:'🍽️', nome:'Ração nutritiva',    desc:l=>`Filhotes crescem ${(1+l*.1).toFixed(1)}× → ${(1+(l+1)*.1).toFixed(1)}× mais rápido`, base:90, k:1.42, max:30},
   {id:'tank',   ic:'🏠', nome:'Aquário maior',      desc:l=>`Aquário e móvel maiores · cabem ${capAt(l)} peixes → ${capAt(l+1)}`,                base:170, k:2, max:10},
   {id:'filter', ic:'⚙️', nome:'Filtragem',     desc:l=>`Nível ${l}/10 · água suja ${filtT(l).toFixed(1)}× → ${filtT(Math.min(10,l+1)).toFixed(1)}× mais devagar`, base:250, k:2.7, max:10},
   {id:'auto',   ic:'⏱️', nome:'Alimentador automático', desc:l=>l==0?'Solta 3 bolinhas espalhadas a cada 25s':`A cada ${Math.round(autoInt(l))}s → ${Math.round(autoInt(l+1))}s · ${pelletN(l)} → ${pelletN(l+1)} bolinhas espalhadas · ${feederN(l)} alimentador(es)` + (l === 10 ? ' · 2º alimentador no próximo!' : ''), base:140, k:1.38, max:20},
@@ -611,17 +634,17 @@ const nice = n => { if(n < 10) return Math.ceil(n); const st = n < 100 ? 5 : Mat
 const schestPrice = () => 500;   // baú dos faxineiros: preço fixo
 const shrById = id => SHR.find(x=>x.id===id);
 const waterPen = () => 1 - .7*Math.min(1, S.wd);   // água 100% = moedas cheias; água verde = 30%
-const mult = () => (1 + plantBonus().coin + shrimpBonus()) * glassPen() * waterPen() * presMult() * evMult();
+const mult = () => (1 + plantBonus().coin + shrimpBonus() + discBonus().coin) * glassPen() * waterPen() * presMult() * evMult();
 const capAt = l => Math.min(20, 4 + Math.round(Math.min(10, l)*1.6));   // 4 no começo → 20 no nível 10
-const cap = () => capAt(S.up.tank);
-const nFish = () => S.fish.filter(f => !f.fry).length;
-const costMul = () => 1 + S.up.ration*.08;   // upgrades acompanham (devagar) o valor da moeda
+const cap = () => capAt(S.up.tank) + discBonus().slot;
+const nFish = () => S.fish.length + (S.eggs||[]).length;   // filhotes e ovos ocupam vaga
+const costMul = () => 1;   // upgrades acompanham (devagar) o valor da moeda
 const upCost = u => nice(upCost0(u));
 const upCost0 = u => u.costs ? Math.ceil(u.costs[Math.min(u.costs.length-1, S.up[u.id])]*costMul()) : u.id === 'ration' && S.up.ration === 0 ? 0 : Math.ceil(u.base * Math.pow(u.k, S.up[u.id]) * (u.id === 'ration' ? 1 : costMul()));   // proporcional ao valor da moeda que cai
 const chestPrice = () => (S.chests||0) < 1 ? 0 : 500;   // baú comum: o primeiro grátis, depois 500 fixo
 const pchestPrice = () => Math.ceil(10 * Math.pow(1.15, S.pchests));
-const coinVal = f => (tpa.lv < .3 ? 0 : 1) * spById(f.sp).base * MEAL * TIERM[f.tier] * (f.shiny ? SHINY_MULT : 1) * foodQ() * mult() * DBG.coin;
-const income = () => S.fish.reduce((a,f)=>a+(f.dead||f.sick||f.fry ? 0 : coinVal(f)/6),0);
+const coinVal = f => (tpa.lv < .3 ? 0 : 1) * stageMul(f) * spById(f.sp).base * MEAL * TIERM[f.tier] * (f.shiny ? SHINY_MULT : 1) * foodQ() * mult() * DBG.coin;
+const income = () => S.fish.reduce((a,f)=>a+(f.dead||f.sick ? 0 : coinVal(f)/6),0);
 const seenKey = f => f.sp + (f.shiny?'*':'') + (f.tier>1?'+'+f.tier:'');
 const tierName = (sp, tier) => tier===3 ? sp.fin.nome : tier===2 ? sp.nome+' II' : sp.nome;
 const fishName = f => tierName(spById(f.sp), f.tier);
@@ -1024,7 +1047,7 @@ const tpa = {ph:'idle', lv:1, held:false, pour:false, nx:0, ny:0, said:false};
 let tool2 = null, cleaning = false, ptr = null;
 const TOPGAP = 12;   // água quase até o topo do aquário
 const waterTop = () => TOPGAP + (1-tpa.lv)*(floorY()-TOPGAP);
-const poopRate = () => (1/1800 + S.poop.length*.00004 + S.fish.filter(f=>f.dead).length*.0003) / filtT(S.up.filter) * DBG.water;
+const poopRate = () => (1/1800 + S.poop.length*.00004 + S.fish.filter(f=>f.dead).length*.0003) / filtT(S.up.filter) * DBG.water * (1 - discBonus().water);
 function stepWater(dt){
   let busy = false;
   if(tpa.ph==='hose' && tpa.held){
@@ -1488,7 +1511,7 @@ function step(dt){
     if(v.wig > 0){ v.wig -= dt; v.ph += dt*12; }
     if(v.scare > 0){ v.scare -= dt; const dx = v.tx-v.x, dy = v.ty-v.y, d = Math.hypot(dx,dy)||1; if(d > 2){ v.x += dx/d*v.spd*3.4*dt; v.y += dy/d*v.spd*3.4*dt; v.dir = dx>0?1:-1; v.vy = dy/d; } v.x = Math.max(14, Math.min(W-14, v.x)); v.y = Math.max(46, waterTop()+12, Math.min(floorY()-8, v.y)); continue; }
     let target = null;
-    if(v.cd <= 0 && !f.sick && !f.fry){
+    if(v.cd <= 0 && !f.sick){
       let bd = 1e9;
       for(const fd of foods){ if(fd.gone) continue; const d=Math.hypot(fd.x-v.x, fd.y-v.y); if(d<bd){bd=d;target=fd;} }
     }
@@ -1497,7 +1520,7 @@ function step(dt){
       v.tx = target.x; v.ty = target.y; speed = Math.max(v.spd*2.2, 95); v.wait = 0; v.glass = false; v.gl = 0;
       if(Math.hypot(target.x-v.x, target.y-v.y) < sz*3) v.eat = Math.max(v.eat, .35);
       if(Math.hypot(target.x-v.x, target.y-v.y) < sz*0.9){
-        target.gone = true; v.eat = .9; v.cd = DBG.eatCd; sfx('eat');
+        target.gone = true; v.eat = .9; v.cd = DBG.eatCd; sfx('eat'); if(f.fry) v.fed = 25;
         const pc = DBG.shell * TUNE.shell * (1 + .25*sp.r) * (f.shiny?1.5:1) * (1 + plantBonus().shell);
         if(Math.random() < pc){
           shells.push({x:v.x, y:v.y, vy:15, age:0, gy:floorY()-8-Math.random()*10});
@@ -1670,12 +1693,13 @@ const spdName = v => v < 29 ? 'Lenta' : v < 39 ? 'Média' : v < 50 ? 'Rápida' :
 function fishInfoRows(f){
   const sp = spById(f.sp);
   const nome = (f.shiny ? '✦ ' : '') + fishName(f);
-  const nivel = f.fry ? `Filhote · ${Math.floor((f.age||0)*100)}% crescido` : `Nível ${f.tier}` + (f.shiny ? ' · Platina' : '');
+  const nivel = `Nível ${f.tier}` + (f.shiny ? ' · Platina' : '');
+  const fase = f.fry ? `${stageName(f)} · ${Math.floor((f.age||0)*100)}% · adulto em ${fmtT(growLeft(f)).replace(' 00min','')}` : ((f.rest||0) > Date.now() ? 'Adulto · descansando' : 'Adulto');
   let saude, sc = '#8ff0a4';
   if(f.dead){ saude = 'Morto'; sc = '#b0b8b2'; }
   else if(f.sick){ const p = Math.min(1,(f.sickT||0)/DBG.death); saude = (S.wd <= .5 ? 'Doente · se curando' : 'Doente · piorando') + ` (${Math.round(p*100)}%)`; sc = '#c6e35a'; }
   else saude = 'Saudável';
-  return {nome, rows:[['Espécie', sp.nome], ['Nível', nivel], ['Sexo', f.sex==='M' ? 'Macho' : 'Fêmea'], ['Velocidade', spdName(V(f).spd)], ['Saúde', saude, sc]]};
+  return {nome, rows:[['Espécie', sp.nome], ['Nível', nivel], ['Fase', fase, f.fry ? '#ffd980' : '#8ff0a4'], ['Sexo', f.sex==='M' ? 'Macho' : 'Fêmea'], ['Velocidade', spdName(V(f).spd)], ['Saúde', saude, sc]]};
 }
 function drawFishCard(){
   let f = null;
@@ -3379,7 +3403,7 @@ function drawShell(q){
 }
 function draw(){
   drawBG();
-  drawParts(); drawTankFx(); drawSchool(); drawEvents(); drawFilter(); drawFeeder(); drawShrimp(); drawWorld(); drawPoops(); drawBubbles(); drawTools();
+  drawParts(); drawTankFx(); drawSchool(); drawEvents(); drawFilter(); drawFeeder(); drawShrimp(); drawWorld(); drawPoops(); drawEggs(); drawBubbles(); drawTools();
   for(const fd of foods){
     const rc = rationColor(), rs = 3.2 + Math.min(S.up.ration,16)*.04;
     ctx.fillStyle=rc; ctx.beginPath(); ctx.arc(fd.x,fd.y,rs,0,7); ctx.fill();
@@ -3427,7 +3451,7 @@ function rollFish(type){
   return {sp:sp.id, shiny: type==='premium' && Math.random() < SHINY_PREMIUM};
 }
 function addFish(o){
-  const f = {sp:o.sp, tier:o.tier||1, shiny:!!o.shiny, sex:Math.random()<.5?'M':'F'};
+  const f = {sp:o.sp, tier:o.tier||1, shiny:!!o.shiny, sex:Math.random()<.5?'M':'F'}; if(o.fry){ f.fry = true; f.age = 0; }
   S.fish.push(f);
   const k = seenKey(f); S.seen[k] = (S.seen[k]||0)+1;
   const v = V(f); v.x = W/2; v.y = 70; v.tx = v.x; v.ty = 130;
@@ -3441,7 +3465,7 @@ function abrirBau(type){
   if(prem){ S.pearls -= p; S.pchests++; } else { S.coins -= p; S.chests++; }
   const got = rollFish(type);
   const novoTipo = !S.seen[got.sp + (got.shiny?'*':'')];
-  addFish(got); qc('chest'); buzz(30); save();
+  addFish(Object.assign(got, {fry:true, age:0})); qc('chest'); buzz(30); discCheck(); save();
   mostrar({sp:spById(got.sp), shiny:got.shiny, tier:1, bau:true, premium:prem, novoTipo});
 }
 
@@ -3451,7 +3475,7 @@ function breedPairs(){
   const m = {}, out = [];
   for(const f of S.fish){
     const v = V(f);
-    if(f.fry || f.dead || f.sick || v.net || v.love) continue;
+    if(f.fry || f.dead || f.sick || v.net || v.love || (f.rest||0) > Date.now()) continue;
     (m[f.sp] = m[f.sp] || {M:[],F:[]})[f.sex].push(f);
   }
   for(const k in m){ const g = m[k]; g.M.sort(()=>Math.random()-.5); g.F.sort(()=>Math.random()-.5);
@@ -3469,13 +3493,27 @@ function endLove(r, ok){
   for(const f of [r.a, r.b]){ const v = V(f); v.love = null; v.tx = clamp(v.x+(Math.random()-.5)*120,24,W-24); v.ty = clamp(v.y+(Math.random()-.5)*60, waterTop()+40, floorY()-30); v.wait = 0; }
   rom = rom.filter(q => q !== r);
 }
+function breedSp(id){
+  if(nFish() >= cap()){ toast('Sem vaga para os ovos! Aumente o aquário.'); return; }
+  const p = breedPairs().find(q => q[0].sp === id); if(!p){ toast('Precisa de 1 macho e 1 fêmea adultos e descansados.'); return; }
+  startLove(p[0], p[1]); p[0].rest = p[1].rest = Date.now() + REST_T*1000; toast('💕 Casal se relacionando!'); save();
+}
+function hatch(e){
+  const kid = {sp:e.sp, tier:1, shiny:false, sex:Math.random()<.5?'M':'F', fry:true, age:0};
+  S.fish.push(kid); const vk = V(kid); vk.x = e.nx*W; vk.y = floorY()-14; vk.tx = vk.x+(Math.random()-.5)*60; vk.ty = vk.y-50; vk.wait = 0; return kid;
+}
+function stepEggs(dt){
+  S.eggs = S.eggs || [];
+  for(const e of S.eggs.slice()){ e.t -= dt; if(e.t <= 0){ S.eggs.splice(S.eggs.indexOf(e), 1); hatch(e); sfx('birth'); qc('birth'); fx.push({k:'txt', x:e.nx*W, y:floorY()-30, t:0, s:'nasceu!', c:'#ffd0e6'}); fx.push({k:'burst', x:e.nx*W, y:floorY()-10, t:0}); dirty = true; save(); } }
+}
+function drawEggs(){
+  for(const e of S.eggs||[]){ const x = e.nx*W, y = floorY()-5, k = 1 - Math.max(0, e.t)/EGG_T, wob = e.t < 15 ? Math.sin(time*20)*1.2 : 0;
+    for(let i=0;i<7;i++){ const ex = x + wob + ((i*37)%11 - 5)*1.6, ey = y - (i%3)*3.2; ctx.fillStyle = `rgba(255,${200-60*k|0},${150-60*k|0},.9)`; ctx.beginPath(); ctx.arc(ex, ey, 2.4, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(40,20,20,.8)'; ctx.beginPath(); ctx.arc(ex+.4, ey, .7*k + .2, 0, 7); ctx.fill(); }
+    ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(x-14, y-16, 28, 4); ctx.fillStyle = '#ff9ec4'; ctx.fillRect(x-14, y-16, 28*k, 4); }
+}
 function stepBreeding(dt){
-  S.breedT = (S.breedT === undefined ? 300+Math.random()*180 : S.breedT) - dt;
-  if(S.breedT <= 0){
-    S.breedT = 300 + Math.random()*180;
-    const kids = S.fish.filter(f => f.fry).length;
-    if(nFish() + kids < cap()){ const ps = breedPairs(); if(ps.length){ const p = ps[Math.floor(Math.random()*ps.length)]; startLove(p[0], p[1]); } }
-  }
+  stepEggs(dt);
+  if(!S.gdGrow && S.fish.some(f => f.fry) && !$ov.classList.contains('show') && !mg && S.tut >= 99){ S.gdGrow = 1; popup('🐣', 'Peixes chegam filhotes', 'Crescem com o tempo e comendo. A ração (Upgrade) acelera. Adultos rendem mais, fundem e reproduzem.', '#7fd6ff'); }
   for(const r of rom.slice()){
     const A = r.a, B = r.b, va = V(A), vb = V(B);
     if(!S.fish.includes(A) || !S.fish.includes(B) || A.dead || B.dead || A.sick || B.sick || va.net || vb.net){ endLove(r); continue; }
@@ -3499,13 +3537,14 @@ function stepBreeding(dt){
       if(ph > .5 && r.k <= idx){ r.k = idx+1; va.eat = vb.eat = .22; sfx('kiss'); fx.push({k:'txt', x:r.mx+(Math.random()-.5)*10, y:r.my-gap*.6, t:0, s:'❤', c:'#ff5c8a'}); }
       if(r.kt >= per*3){ r.ph = 'done'; r.t = 0; }
     } else {
-      const kid = {sp:A.sp, tier:1, shiny:false, sex:Math.random()<.5?'M':'F', fry:true, age:0};
-      S.fish.push(kid); const vk = V(kid); vk.x = r.mx; vk.y = r.my; vk.tx = r.mx+(Math.random()-.5)*60; vk.ty = r.my+30; vk.wait = 0;
-      sfx('birth'); qc('birth'); fx.push({k:'txt', x:r.mx, y:r.my-gap, t:0, s:'alevino!', c:'#ffd0e6'}); fx.push({k:'burst', x:r.mx, y:r.my, t:0});
+      (S.eggs = S.eggs || []).push({sp:A.sp, nx:clamp(r.mx/W, .08, .92), t:EGG_T});
+      sfx('kiss'); fx.push({k:'txt', x:r.mx, y:r.my-gap, t:0, s:'ovos!', c:'#ffd0e6'}); fx.push({k:'burst', x:r.mx, y:r.my, t:0});
       dirty = true; save(); endLove(r, true);
     }
   }
-  for(const f of S.fish){ if(f.fry){ f.age = (f.age||0) + dt/360; if(f.age >= 1){ delete f.fry; delete f.age; const v = V(f); fx.push({k:'txt', x:v.x, y:v.y-18, t:0, s:'cresceu!', c:'#c8ffd0'}); dirty = true; } } }
+  const gm = growMul();
+  for(const f of S.fish){ if(f.fry){ const v = V(f); v.fed = Math.max(0, (v.fed||0) - dt); f.age = (f.age||0) + dt*gm*(v.fed ? 1.6 : 1)/GROW_T;
+    if(f.age >= 1){ delete f.fry; delete f.age; fx.push({k:'txt', x:v.x, y:v.y-18, t:0, s:'adulto!', c:'#c8ffd0'}); sfx('collect'); dirty = true; save(); } } }
 }
 function forceBreed(){
   const ps = breedPairs();
@@ -3523,7 +3562,7 @@ function fundir(key){
   const need = fusNeed(key), g = fusGroups()[key]; if(!g || g.length < need) return;
   const take = g.slice(0,need), sp = spById(take[0].sp), tier = take[0].tier + 1;
   S.fish = S.fish.filter(f => !take.includes(f));
-  addFish({sp:sp.id, tier}); qc('fuse'); buzz([30,40,60]); save();
+  addFish({sp:sp.id, tier}); qc('fuse'); buzz([30,40,60]); discCheck(); save();
   mostrar({sp, shiny:false, tier, bau:false});
 }
 
@@ -3956,6 +3995,7 @@ $list.addEventListener('click', e => {
     for(let k=0;k<bk.n;k++){ const c = upCost(u); if(S.coins < c || S.up[id] >= u.max) break; S.coins -= c; S.up[id]++; qc('up'); }
     upFx(id, l0);
   } else if(a==='fuse'){ fundir(id); }
+  else if(a==='breed'){ breedSp(id); }
   else if(a==='fuseauto'){ const b = fusBest(); if(b) fusAnimate(b); }
   else if(a==='fuseS'){
     let n = 0; S.shrimp = S.shrimp.filter(x => { if(n<3 && x.c===id && !x.shiny && (x.tier||1)===1){ n++; return false; } return true; });
@@ -3998,6 +4038,7 @@ function render(){
       h += `<div class="item upi"><img class="upico" src="${upIcon(u.id)}" alt=""><div class="t"><b>${u.nome} <span>Nv ${l}</span></b><span>${mx?'Nível máximo':u.desc(l)}${nx}</span></div>
       ${mx?'<button class="max">MAX</button>':(bk => `<button data-a="up" data-id="${u.id}" data-cost="${bk.cost}">${bk.cost ? fmt(bk.cost) : 'Grátis'}${bk.n>1?`<small class="bx">×${bk.n}</small>`:''}</button>`)(upBulk(u))}</div>`;
     }
+    h += presCard();
   } else if(tab==='plant'){
     const bn = plantBonus();
     h += `<button class="editb ${editMode?'on':''}" data-a="edit">✏️ ${editMode ? 'Edição LIGADA: toque aqui para terminar' : 'Editar: mover, redimensionar ou remover'}</button>`;
@@ -4047,7 +4088,14 @@ function render(){
     }
   } else if(tab==='fus'){
     const b = fusBest();
-    h += `<div class="small" style="margin:0 4px 8px">Junte 3 peixes iguais do mesmo nível e eles viram 1 do nível seguinte (1 → 2 → 3). Épicos, Lendários e qualquer peixe de nível 2 precisam de só 2. O resultado é surpresa! Quanto maior o nível, mais a moeda vale. Platina não funde.</div>`;
+    { const sps = {}; for(const f of S.fish){ if(f.dead || f.sick) continue; const o = sps[f.sp] = sps[f.sp] || {M:0, F:0, rM:0, rF:0, fry:0}; if(f.fry){ o.fry++; continue; } o[f.sex]++; if((f.rest||0) > Date.now()) o['r'+f.sex]++; }
+      const ids = Object.keys(sps).filter(id => sps[id].M + sps[id].F >= 1);
+      h += `<div class="lbx">💕 Reprodução</div><div class="small" style="margin:0 4px 8px">1 macho + 1 fêmea adultos da mesma espécie botam ovos, que chocam em 2 min. O casal descansa 5 min. Ovos ocupam vaga.${S.eggs && S.eggs.length ? ` Ovos no aquário: <b>${S.eggs.length}</b>.` : ''}</div>`;
+      for(const id of ids){ const o = sps[id], sp = spById(id), okM = o.M - o.rM, okF = o.F - o.rF, can = okM > 0 && okF > 0 && nFish() < cap();
+        const why = !o.M ? 'Falta um macho adulto' : !o.F ? 'Falta uma fêmea adulta' : (okM <= 0 || okF <= 0) ? 'Casal descansando' : nFish() >= cap() ? 'Aquário cheio' : 'Pronto para reproduzir';
+        h += `<div class="item"><img class="icon" src="${iconURL(sp,false,false,true)}"><div class="t"><b>${sp.nome} <small style="opacity:.75">♂${o.M} ♀${o.F}${o.fry ? ` · 🐣${o.fry}` : ''}</small></b><span>${why}</span></div><button data-a="breed" data-id="${id}" class="${can?'':'no'}">Reproduzir</button></div>`; }
+      h += `<div class="lbx">✨ Fusão</div>`; }
+    h += `<div class="small" style="margin:0 4px 8px">Junte 3 peixes adultos iguais do mesmo nível e eles viram 1 do nível seguinte (1 → 2 → 3). Épicos, Lendários e qualquer peixe de nível 2 precisam de só 2. O resultado é surpresa! Quanto maior o nível, mais a moeda vale. Platina não funde.</div>`;
     if(b){
       const nm = b.kind === 'f' ? tierName(b.sp, b.tier) : b.sp.nome;
       const ic = b.kind === 'f' ? `<img src="${iconURL(b.sp,false,b.tier>1?b.tier:false,true)}">` : '🦐';
@@ -4070,7 +4118,11 @@ function render(){
       h += `<div class="col"><div class="row"><b>${kn?sp.nome:'???'}</b><span class="rar" style="color:${r.cor};font-size:12px">${r.nome}</span></div>
         <div class="imgs">${cell('Nível 1',false,false,kn)}${cell('Nível 2',false,2,k2)}${cell('Nível 3',false,3,k3)}${cell('Platina',true,false,ks)}</div></div>`;
     }
-    h = `<div class="small" style="margin:0 4px 8px">Descobertos: ${tot}/${SP.length*4}</div>` + h;
+    let dh = `<div class="lbx">🏅 Descobertas</div><div class="small" style="margin:0 4px 8px">Descubra todas as espécies de um grupo e ganhe bônus permanente (vale também depois do prestígio).</div>`;
+    for(const d of DISC){ const L = discList(d), n = L.filter(spKnown).length, ok = n === L.length;
+      dh += `<div class="item${ok?' prem':''}"><div class="t"><b>${d.ic} ${d.n} <small style="opacity:.75">${n}/${L.length}</small></b><div class="fbar"><i style="width:${Math.round(n/L.length*100)}%"></i></div><span>${ok ? '✓ ' : ''}${d.d}</span>
+        ${d.sp ? `<div class="dsp">${L.map(id => `<img src="${iconURL(spById(id),false,false,spKnown(id))}">`).join('')}</div>` : ''}</div></div>`; }
+    h = dh + `<div class="lbx">Coleção</div><div class="small" style="margin:0 4px 8px">Descobertos: ${tot}/${SP.length*4}</div>` + h;
   }
   $list.innerHTML = h;
   affordable();
@@ -4152,16 +4204,17 @@ function offline(){
   const wd0 = S.wd, poop0 = S.poop.length;
   let g = 0;
   if(secs > 60 && S.fish.length){
-    g = income()*secs*(S.up.auto > 0 ? .25 : .1);
+    g = income()*secs*(S.up.auto > 0 ? .08 : .04);
     if(g >= 1){ S.coins += g; S.life = (S.life||0) + g; } else g = 0;
   }
-  addAlga(Math.min(80, Math.floor(secs/(algaeEvery()*1.5)))); measureGlass();
-  S.wd = Math.min(Math.max(S.wd,.55), S.wd + secs*poopRate());
-  for(let i=0, n=Math.min(10, Math.floor(secs/240)*Math.min(S.fish.length,3)); i<n && S.poop.length<24; i++) S.poop.push({nx:Math.random(), o:Math.random(), y:0, vy:0, landed:true});
+  addAlga(Math.min(120, Math.floor(secs/(algaeEvery()*.8)))); measureGlass();
+  if(secs > 60) S.wd = Math.min(.95, Math.max(S.wd + secs*poopRate()*3, .35 + .6*Math.min(1, secs/(3*3600))));   // fora do jogo a água suja bastante
+  for(let i=0, n=Math.min(20, Math.floor(secs/150)*Math.min(S.fish.length,4)); i<n && S.poop.length<28; i++) S.poop.push({nx:Math.random(), o:Math.random(), y:0, vy:0, landed:true});
   let grew = 0;
-  for(const f of S.fish){ if(f.fry){ f.age = (f.age||0) + secs/360; if(f.age >= 1){ delete f.fry; delete f.age; grew++; } } }
+  for(const f of S.fish){ if(f.fry){ f.age = (f.age||0) + secs*growMul()/GROW_T; if(f.age >= 1){ delete f.fry; delete f.age; grew++; } } }
+  let hat = 0; for(const e of (S.eggs||[]).slice()){ e.t -= secs; if(e.t <= 0){ S.eggs.splice(S.eggs.indexOf(e), 1); const k = hatch(e); k.age = Math.min(.99, -e.t*growMul()/GROW_T); hat++; } }
   S.t = Date.now();
-  if(raw > 120 && S.fish.length) offReport({raw, secs, g, wd0, wd1:S.wd, poop:S.poop.length-poop0, grew});
+  if(raw > 120 && S.fish.length) offReport({raw, secs, g, wd0, wd1:S.wd, poop:S.poop.length-poop0, grew, hat});
 }
 document.addEventListener('visibilitychange', () => {
   if(document.hidden){ save(); schedNotif(); } else { clearNotif(); offline(); last = performance.now(); }
@@ -4282,7 +4335,7 @@ function dbgInfo(){
     ['Multiplicador total', '×'+mult().toFixed(2)],
     ['· vidro / água', `×${glassPen().toFixed(2)} / ×${waterPen().toFixed(2)}`],
     ['· bônus camarões', '+'+(shrimpBonus()*100).toFixed(0)+'%'],
-    ['· qualidade da ração', '×'+foodQ().toFixed(2)],
+    ['· crescimento', '×'+growMul().toFixed(2)],
     ['Renda estimada', fmt(income())+'/s'],
     ['Moedas / pérolas', S.test ? '∞' : `${fmt(S.coins)} / ${S.pearls}`]
   ];
@@ -4543,11 +4596,11 @@ function loopsStep(dt){
 }
 
 // ============ EXTRAS: offline, missões, prestígio, eventos, foto, avisos, backup ============
-const OFF_MAX = 8*3600;
+const OFF_MAX = 4*3600;
 const fmtT = sec => { const h = Math.floor(sec/3600), m = Math.floor(sec%3600/60); return h ? `${h}h ${String(m).padStart(2,'0')}min` : `${m} min`; };
 const presMult = () => 1 + .15*(S.pres||0);
 const PRES_MIN = 15000000;
-const presGain = () => Math.floor(Math.sqrt((S.life||0)/PRES_MIN));
+const presGain = () => S.up.tank >= 10 ? Math.max(1, Math.floor(Math.sqrt((S.life||0)/PRES_MIN))) : 0;
 const evMult = () => EV.mare ? DBG.ev.mare.mult : 1;
 const EV = {mare:0, school:null, rain:null, flash:0};
 if(DBG.ev && DBG.ev.mare && DBG.ev.mare.dur > 60) DBG.ev.mare.dur = 45;   // eventos no máximo 60 s
@@ -4562,9 +4615,10 @@ function offReport(r){
   if(r.g > 0) rows += `<div class="orow"><i>💰</i><span>Moedas rendidas</span><b>+${fmt(r.g)}</b></div>`;
   rows += `<div class="orow"><i>💧</i><span>Água</span><b>${h0}% → ${h}%</b></div>`;
   if(r.poop > 0) rows += `<div class="orow"><i>💩</i><span>Cocôs novos</span><b>+${r.poop}</b></div>`;
-  if(r.grew > 0) rows += `<div class="orow"><i>🐟</i><span>Alevinos que cresceram</span><b>${r.grew}</b></div>`;
+  if(r.grew > 0) rows += `<div class="orow"><i>🐟</i><span>Filhotes que viraram adultos</span><b>${r.grew}</b></div>`;
+  if(r.hat > 0) rows += `<div class="orow"><i>🥚</i><span>Ovos que chocaram</span><b>${r.hat}</b></div>`;
   rows += `<div class="orow"><i>🧽</i><span>Vidro</span><b>${glassDirt > .25 ? 'com algas' : 'quase limpo'}</b></div>`;
-  $offbox.innerHTML = `<h3>Bem-vindo de volta!</h3><div class="osub">Você ficou fora ${fmtT(r.raw)}${r.raw > OFF_MAX ? ` <span>(rende no máximo ${OFF_MAX/3600}h)</span>` : ''}</div>${rows}
+  $offbox.innerHTML = `<h3>Bem-vindo de volta!</h3><div class="osub">Você ficou fora ${fmtT(r.raw)}${r.raw > OFF_MAX ? ` <span>(rende no máximo ${OFF_MAX/3600}h)</span>` : ''}</div>${rows}<div class="osub" style="margin-top:8px">Sem você por perto o aquário rende pouco e a água suja bastante. ${h < 70 ? 'Faça uma TPA!' : ''}</div>
     <button class="big" id="offok">${r.g > 0 ? 'Coletar' : 'Continuar'}</button>`;
   $offm.classList.add('show');
 }
@@ -4634,17 +4688,18 @@ function renderQuests(){
 // ---- prestígio ----
 function presCard(){
   const g = presGain(), ok = g >= 1;
-  return `<div class="lbx">Prestígio</div><div class="item upi"><img class="upico" src="${upIcon('pres')}" alt=""><div class="t"><b>Novo aquário <span>Marés: ${S.pres||0} (+${(S.pres||0)*15}% moedas)</span></b>
-    <span>${ok ? `Recomeça do zero e ganha <b style="color:#ffd980">+${g} Maré${g>1?'s':''}</b> (+${g*15}% de moedas para sempre). Mantém pérolas, coleção, biodiversidade e missões.` : `Precisa de ${fmt(PRES_MIN)} moedas coletadas nesta partida (você tem ${fmt(S.life||0)}).`}</span></div>
+  const p = S.pres||0;
+  return `<div class="lbx">Prestígio</div><div class="item upi"><img class="upico" src="${upIcon('pres')}" alt=""><div class="t"><b>Novo aquário <span>Escamas de Ouro: ${p} (+${p*15}% moedas, +${p*10}% crescimento)</span></b>
+    <span>${ok ? `Recomeça moedas, upgrades e peixes e ganha <b style="color:#ffd980">+${g} Escama${g>1?'s':''} de Ouro</b> (+${g*15}% moedas e +${g*10}% crescimento para sempre). Mantém pérolas, coleção, descobertas, plantas, enfeites e loja.` : `Libera no Aquário nível 10 (você está no ${S.up.tank}). Quanto mais moedas coletar antes, mais escamas.`}</span></div>
     <button data-a="prest" class="${ok?'':'no'}">${window._pr ? 'Confirmar?' : 'Reiniciar'}</button></div>`;
 }
 function prestige(){
   const g = presGain(); if(g < 1) return;
   if(!window._pr){ window._pr = true; toast('Toque de novo em Confirmar para começar um novo aquário.'); setTimeout(()=>{ window._pr = false; if(tab==='up') render(); }, 4000); return; }
   window._pr = false;
-  const keep = {pearls:S.pearls, seen:S.seen, plantSeen:S.plantSeen, sub:S.sub, q:S.q, streak:S.streak, lastAll:S.lastAll, pres:(S.pres||0)+g, presN:(S.presN||0)+1, notif:S.notif, shellHint:1, sickSeen:1, gdDone:S.gdDone, sub:S.sub, subOwn:S.subOwn, st:S.st, ach:S.ach, achN:S.achN, tut:99, bulk:S.bulk, dn:S.dn, vibOff:S.vibOff};
+  const n0 = novo(), keep = Object.assign({}, S, {pres:(S.pres||0)+g, presN:(S.presN||0)+1, tut:99, coins:20 + 300*((S.pres||0)+g), life:0, up:n0.up, fish:[], amp:[], shrimp:[], eggs:[], poop:[], wd:0, chests:0, t:Date.now()});
   try{ localStorage.removeItem(GKEY); }catch(e){}
-  S = Object.assign(novo(), keep); S.coins = 20 + 300*S.pres; S.life = 0; S.t = Date.now();
+  S = keep;
   save(); location.reload();
 }
 
@@ -4878,7 +4933,8 @@ S.sub = SUBS[S.sub] ? S.sub : 'sand'; for(const f of S.fish){
 for(const k of Object.keys(S.seen||{})){ if(k.endsWith('+') ){ S.seen[k+'3'] = (S.seen[k+'3']||0) + S.seen[k]; delete S.seen[k]; } }
 S.wd = S.wd || 0; S.poop = (S.poop||[]).filter(p=>!p.sucked); S.poop.forEach(p=>{ p.landed = true; });
 S.seen = S.seen || {}; S.chests = S.chests || 0; S.pearls = S.pearls || 0; S.pchests = S.pchests || 0; S.schests = S.schests || 0; S.shrimp = S.shrimp || []; S.shrimp.forEach(x => { if(SHR_MIG[x.c]) x.c = SHR_MIG[x.c]; }); S.shrimp.forEach(x => { x.tier = x.tier||1; });
-S.life = S.life||0; qRoll();
+S.life = S.life||0; qRoll(); S.eggs = S.eggs || [];
+if(!S.growV){ S.growV = 1; delete S.breedT; }   // peixes antigos ficam adultos; ração passa a acelerar o crescimento
 resize(); glassLoad();
 net.x = W/2; net.y = 40;
 offline();
@@ -4974,7 +5030,7 @@ const TUT = [
   {t:'Abra seu primeiro baú', d:'Toque no botão amarelo do baú comum', ok:()=>S.chests + S.pchests > 0, hi:['#tabs button[data-t="bau"]','#list button[data-a="chest"]']},
   {t:'Alimente os peixes', d:'Toque na água para soltar ração', ok:()=>(S.st.feed||0) >= 1, hi:['#cv']},
   {t:'Colete as moedas', d:'Toque nas moedas que caírem (3 vezes)', ok:()=>(S.st.coin||0) >= 3, hi:['#cv']},
-  {t:'Compre uma melhoria', d:'Aba Upgrade: a ração nutritiva aumenta o valor das moedas', ok:()=>(S.st.up||0) >= 1, cv:1, hi:['#tabs button[data-t="up"]','#list button[data-a="up"][data-id="ration"]']},
+  {t:'Compre uma melhoria', d:'Aba Upgrade: a ração nutritiva faz os filhotes crescerem mais rápido', ok:()=>(S.st.up||0) >= 1, cv:1, hi:['#tabs button[data-t="up"]','#list button[data-a="up"][data-id="ration"]']},
   {t:'Veja as missões do dia', d:'Prêmios todo dia e conquistas com pérolas', ok:()=>!!S.tutQ, hi:['#tabs button[data-t="qst"]']},
   {t:'Conheça as ferramentas', d:'Toque na vassoura no canto de cima: esponja, mangueira, balde e foto', ok:()=>!!S.tutF, hi:['#fab']},
 ];
@@ -5439,7 +5495,8 @@ const MG = [
   {id:'pesca',   ic:'🎣', n:'Pescaria',             d:'Uma chance: fisgue na hora e recolha sem estourar a linha'},
   {id:'bolhas',  ic:'🫧', n:'Estoura-bolhas',       d:'Estoure as douradas, evite as roxas (20 s)'},
   {id:'corrida', ic:'🏁', n:'Corrida de peixes',    d:'Segure para subir, desvie e use o ⚡ Turbo'},
-  {id:'labirinto', ic:'🧭', n:'Labirinto submarino', d:'Arraste o peixinho até a saída, fuja dos predadores'},
+  {id:'labirinto', ic:'🧭', n:'Labirinto submarino', d:'Arraste o peixinho até a saída. Encostou no tubarão, acabou!'},
+  {id:'arpao',   ic:'🔱', n:'Pesca de arpão',       d:'Atire na hora certa e fisgue só o alvo. Errou o peixe, vem o tubarão!'},
 ];
 const MG_EVERY = 120, MG_WAIT = 60;
 let mg = null, mgInv = null, mgRaf = 0;
@@ -5524,6 +5581,19 @@ function mgStart(id, fromInv){
   $mgC.onpointerup = $mgC.onpointerleave = $mgC.onpointercancel = () => { if(mg){ mg.hold = false; MGI[mg.id].up && MGI[mg.id].up(mg); } };
   $mgC.onpointermove = e => { if(!mg || mg.done || mg.intro > 0) return; const b = $mgC.getBoundingClientRect(); MGI[mg.id].move && MGI[mg.id].move(mg, e.clientX-b.left, e.clientY-b.top); };
   $mgC.onpointerdown = e => { if(!mg || mg.done || mg.intro > 0) return; try{ $mgC.setPointerCapture(e.pointerId); }catch(_){} const b = $mgC.getBoundingClientRect(); MGI[mg.id].tap && MGI[mg.id].tap(mg, e.clientX-b.left, e.clientY-b.top); };
+}
+function drawShark(c, x, y, dir, len, t){   // tubarão cinza visto de lado
+  c.save(); c.translate(x, y); c.scale(dir*len/100, len/100); const sw = Math.sin(t*8)*6;
+  c.fillStyle = '#6f8494'; c.beginPath(); c.moveTo(-44, 0); c.lineTo(-62, -18 + sw*.4); c.lineTo(-56, 0); c.lineTo(-62, 16 + sw*.4); c.closePath(); c.fill();
+  c.beginPath(); c.moveTo(-4, -12); c.lineTo(8, -30); c.lineTo(16, -11); c.fill();
+  const g = c.createLinearGradient(0, -14, 0, 14); g.addColorStop(0, '#7f95a6'); g.addColorStop(.55, '#9fb2c0'); g.addColorStop(.6, '#eef3f6'); g.addColorStop(1, '#dfe7ec');
+  c.fillStyle = g; c.beginPath(); c.moveTo(48, 2); c.quadraticCurveTo(34, -15, 0, -14); c.quadraticCurveTo(-34, -11, -48, 0); c.quadraticCurveTo(-30, 12, 0, 13); c.quadraticCurveTo(34, 13, 48, 2); c.fill();
+  c.fillStyle = '#6f8494'; c.beginPath(); c.moveTo(4, 6); c.lineTo(-10, 22); c.lineTo(14, 9); c.fill();
+  c.strokeStyle = 'rgba(40,60,75,.6)'; c.lineWidth = 1.2; for(let i=0;i<3;i++){ c.beginPath(); c.moveTo(18 - i*4, -6); c.lineTo(16 - i*4, 4); c.stroke(); }
+  c.fillStyle = '#10161b'; c.beginPath(); c.arc(34, -4, 2.4, 0, 7); c.fill();
+  c.strokeStyle = '#2b3a45'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(46, 5); c.quadraticCurveTo(38, 9, 30, 7); c.stroke();
+  c.fillStyle = '#fff'; for(let i=0;i<3;i++){ c.beginPath(); c.moveTo(42 - i*4, 6); c.lineTo(40 - i*4, 9); c.lineTo(38 - i*4, 6.5); c.fill(); }
+  c.restore();
 }
 function mgLoop(now){
   if(!mg) return;
@@ -5807,62 +5877,126 @@ const MGI = {
       const cols = g.W > g.H ? 9 : 6, rows = g.W > g.H ? 6 : Math.max(7, Math.round(6*g.H/g.W)), cs = Math.min((g.W - 16)/cols, (g.H - 16)/rows);
       g.cols = cols; g.rows = rows; g.cs = cs; g.ox = (g.W - cs*cols)/2; g.oy = (g.H - cs*rows)/2;
       const cell = Array.from({length:rows}, () => Array.from({length:cols}, () => ({r:1, b:1, v:0})));
-      const st = [[0,0]]; cell[0][0].v = 1;   // labirinto por busca em profundidade (caminho único) + alguns atalhos
+      const st = [[0,0]]; cell[0][0].v = 1;   // labirinto de caminho único (busca em profundidade)
       while(st.length){ const [cx, cy] = st[st.length-1], nb = [[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy]) => [cx+dx, cy+dy]).filter(([x,y]) => x>=0 && y>=0 && x<cols && y<rows && !cell[y][x].v);
         if(!nb.length){ st.pop(); continue; } const [nx, ny] = nb[Math.floor(Math.random()*nb.length)];
         if(nx > cx) cell[cy][cx].r = 0; else if(nx < cx) cell[ny][nx].r = 0; else if(ny > cy) cell[cy][cx].b = 0; else cell[ny][nx].b = 0;
         cell[ny][nx].v = 1; st.push([nx, ny]); }
-      for(let i=0;i<Math.round(cols*rows*.08);i++){ const x = Math.floor(Math.random()*(cols-1)), y = Math.floor(Math.random()*rows); cell[y][x].r = 0; }
       g.cell = cell; g.walls = [];
-      const T = Math.max(5, cs*.16), X = c => g.ox + c*cs, Y = r => g.oy + r*cs;
+      const T = Math.max(5, cs*.16), X = c => g.ox + c*cs, Y = r => g.oy + r*cs, C = (c, r) => [X(c) + cs/2, Y(r) + cs/2];
       g.walls.push({x:X(0)-T/2, y:Y(0)-T/2, w:cs*cols+T, h:T}, {x:X(0)-T/2, y:Y(rows)-T/2, w:cs*(cols-1)+T, h:T}, {x:X(0)-T/2, y:Y(0)-T/2, w:T, h:cs*rows+T}, {x:X(cols)-T/2, y:Y(0)-T/2, w:T, h:cs*rows+T});
       for(let r=0;r<rows;r++) for(let c=0;c<cols;c++){ const q = cell[r][c]; if(q.r && c < cols-1) g.walls.push({x:X(c+1)-T/2, y:Y(r)-T/2, w:T, h:cs+T}); if(q.b && r < rows-1) g.walls.push({x:X(c)-T/2, y:Y(r+1)-T/2, w:cs+T, h:T}); }
-      g.exit = {x:X(cols-1) + cs/2, y:Y(rows) + T};   // saída: abertura no fundo, canto direito
-      g.f = {x:X(0) + cs/2, y:Y(0) + cs/2, a:0, r:Math.min(9, cs*.22)}; g.tgt = null; g.lives = 3; g.inv = 0; g.time = 45;
-      g.cur = []; for(let i=0;i<3;i++){ const c = 1 + Math.floor(Math.random()*(cols-2)), r = 1 + Math.floor(Math.random()*(rows-2)), d = [[1,0],[-1,0],[0,1],[0,-1]][Math.floor(Math.random()*4)]; g.cur.push({x:X(c), y:Y(r), d}); }
-      g.pred = []; const path = []; for(let r=0;r<rows;r++) for(let c=0;c<cols-1;c++) if(!cell[r][c].r) path.push([c, r]);
-      for(let i=0;i<2 && path.length;i++){ const [c, r] = path.splice(Math.floor(Math.random()*path.length), 1)[0]; if(c + r < 2) continue; g.pred.push({x0:X(c) + cs/2, x1:X(c+1) + cs/2, y:Y(r) + cs/2, t:Math.random()*6, sp:i ? 'tucunare' : 'flowerhorn'}); }
-      g.trail = []; mgInfo('❤️❤️❤️ · 45s');
+      g.exit = {x:X(cols-1) + cs/2, y:Y(rows) + T};
+      // caminho da solução: os tubarões patrulham em cima dele
+      const open = (c, r, dc, dr) => dc === 1 ? c < cols-1 && !cell[r][c].r : dc === -1 ? c > 0 && !cell[r][c-1].r : dr === 1 ? r < rows-1 && !cell[r][c].b : r > 0 && !cell[r-1][c].b;
+      const prev = {'0,0':null}, q = [[0,0]];
+      while(q.length){ const [c, r] = q.shift(); for(const [dc, dr] of [[1,0],[-1,0],[0,1],[0,-1]]) if(open(c, r, dc, dr)){ const k = (c+dc)+','+(r+dr); if(!(k in prev)){ prev[k] = c+','+r; q.push([c+dc, r+dr]); } } }
+      const path = []; for(let k = (cols-1)+','+(rows-1); k; k = prev[k]) path.unshift(k.split(',').map(Number));
+      const run = (c, r) => { let best = null;
+        for(const [dc, dr] of [[1,0],[0,1]]){ let a = 0, b = 0; while(a < 2 && open(c - dc*a, r - dr*a, -dc, -dr)) a++; while(b < 2 && open(c + dc*b, r + dr*b, dc, dr)) b++;
+          if(!best || a + b > best.n) best = {n:a + b, p0:C(c - dc*a, r - dr*a), p1:C(c + dc*b, r + dr*b)}; }
+        if(best.n === 0) best.p1 = [best.p0[0], best.p0[1] + cs*.45];   // beco: ao menos sobe e desce dentro da casa
+        return best; };
+      const mid = path[Math.max(2, Math.floor(path.length*.5))] || path[path.length-1], end = path[path.length-1];
+      g.pred = [mid, end].map((cr, i) => { const R0 = run(cr[0], cr[1]); return {x0:R0.p0[0], y0:R0.p0[1], x1:R0.p1[0], y1:R0.p1[1], t:i*1.7, w:1.6 + i*.25, x:R0.p0[0], y:R0.p0[1], dir:1}; });
+      g.f = {x:X(0) + cs/2, y:Y(0) + cs/2, a:0, r:Math.min(9, cs*.22)}; g.tgt = null; g.time = 25; g.dead = 0;
+      g.trail = []; mgInfo('⏱ 25s');
     },
     tap(g, x, y){ g.tgt = {x, y}; g.drag = true; },
     move(g, x, y){ if(g.drag) g.tgt = {x, y}; },
     up(g){ g.drag = false; g.tgt = null; },
     hitWall(g, x, y, r){ for(const w of g.walls){ const cx = Math.max(w.x, Math.min(x, w.x + w.w)), cy = Math.max(w.y, Math.min(y, w.y + w.h)); if((x - cx)**2 + (y - cy)**2 < r*r) return true; } return false; },
     step(g, dt){
-      g.time -= dt; g.inv = Math.max(0, g.inv - dt); mgCount(g, g.time);
+      for(const p of g.pred){ p.t += dt; const k = (Math.sin(p.t*p.w) + 1)/2, ox = p.x; p.x = p.x0 + (p.x1 - p.x0)*k; p.y = p.y0 + (p.y1 - p.y0)*k; if(Math.abs(p.x - ox) > .01) p.dir = p.x > ox ? 1 : -1; }
+      if(g.dead){ g.dead += dt; if(g.dead > 1.5){ mgEnd('🦈 O tubarão pegou o peixinho!', mgCoins(8), 0); } return; }
+      g.time -= dt; mgCount(g, g.time);
       const f = g.f; let vx = 0, vy = 0;
-      if(g.tgt){ const dx = g.tgt.x - f.x, dy = g.tgt.y - f.y, d = Math.hypot(dx, dy); if(d > 4){ const sp = Math.min(150, Math.max(80, d*5)); vx = dx/d*sp; vy = dy/d*sp; f.a = Math.atan2(dy, dx); } }
-      for(const c of g.cur){ if(f.x > c.x && f.x < c.x + g.cs && f.y > c.y && f.y < c.y + g.cs){ vx += c.d[0]*55; vy += c.d[1]*55; } }
+      if(g.tgt){ const dx = g.tgt.x - f.x, dy = g.tgt.y - f.y, d = Math.hypot(dx, dy); if(d > 4){ const sp = Math.min(160, Math.max(80, d*5)); vx = dx/d*sp; vy = dy/d*sp; f.a = Math.atan2(dy, dx); } }
       const nx = f.x + vx*dt, ny = f.y + vy*dt;
       if(!this.hitWall(g, nx, f.y, f.r)) f.x = nx; if(!this.hitWall(g, f.x, ny, f.r)) f.y = ny;
       if(Math.random() < .5) g.trail.push({x:f.x, y:f.y, t:0}); g.trail = g.trail.filter(q => (q.t += dt) < .7);
-      for(const p of g.pred){ p.t += dt; const k = (Math.sin(p.t*1.3) + 1)/2; p.x = p.x0 + (p.x1 - p.x0)*k; p.dir = Math.cos(p.t*1.3) > 0 ? 1 : -1;
-        if(!g.inv && Math.hypot(p.x - f.x, p.y - f.y) < f.r + g.cs*.18){ g.lives--; g.inv = 1.6; mgS('bad'); f.x += (f.x - p.x) > 0 ? 18 : -18; if(this.hitWall(g, f.x, f.y, f.r)) f.x -= (f.x - p.x) > 0 ? 18 : -18;
-          if(g.lives <= 0){ mgEnd('🦈 Pego pelo predador!', mgCoins(10), 0); return; } } }
-      if(f.y > g.exit.y - g.cs*.35 && Math.abs(f.x - g.exit.x) < g.cs*.45){ mgEnd('🏁 Achou a saída!', mgCoins(90 + Math.round(g.time)), g.time >= 15 ? 1 : 0); return; }
-      if(g.time <= 0){ mgEnd('⏰ O tempo acabou!', mgCoins(10), 0); return; }
-      mgInfo('❤️'.repeat(g.lives) + ` · ${Math.ceil(g.time)}s`);
+      for(const p of g.pred) if(Math.hypot(p.x - f.x, p.y - f.y) < f.r + g.cs*.24){ g.dead = .01; g.tgt = null; mgS('bad'); buzz([60,40,120]); mgInfo('😱 Pego!'); return; }
+      if(f.y > g.exit.y - g.cs*.35 && Math.abs(f.x - g.exit.x) < g.cs*.45){ mgEnd('🏁 Escapou dos tubarões!', mgCoins(60 + Math.round(g.time*4)), g.time >= 8 ? 1 : 0); return; }
+      if(g.time <= 0){ mgEnd('⏰ O tempo acabou!', mgCoins(8), 0); return; }
+      mgInfo(`⏱ ${Math.ceil(g.time)}s`);
     },
     draw(g){
-      // areia no fundo + luz
       mx.fillStyle = 'rgba(217,192,138,.18)'; mx.fillRect(g.ox, g.oy, g.cs*g.cols, g.cs*g.rows);
-      // correntes
-      for(const c of g.cur){ mx.fillStyle = 'rgba(120,200,255,.16)'; mx.fillRect(c.x, c.y, g.cs, g.cs); mx.strokeStyle = 'rgba(200,240,255,.7)'; mx.lineWidth = 2;
-        for(let k=0;k<3;k++){ const ph = ((g.t*1.2 + k/3) % 1), cx = c.x + g.cs/2 + c.d[0]*(ph - .5)*g.cs*.8, cy = c.y + g.cs/2 + c.d[1]*(ph - .5)*g.cs*.8, a = Math.atan2(c.d[1], c.d[0]);
-          mx.save(); mx.translate(cx, cy); mx.rotate(a); mx.globalAlpha = Math.sin(ph*Math.PI); mx.beginPath(); mx.moveTo(-5, -4); mx.lineTo(0, 0); mx.lineTo(-5, 4); mx.stroke(); mx.restore(); } mx.globalAlpha = 1; }
-      // paredes: pedras e corais
       for(const w of g.walls){ const gr = mx.createLinearGradient(w.x, w.y, w.x + w.w, w.y + w.h); gr.addColorStop(0, '#6d7a84'); gr.addColorStop(1, '#3f4a52'); mx.fillStyle = gr; mx.beginPath(); mx.roundRect(w.x, w.y, w.w, w.h, Math.min(w.w, w.h)/2); mx.fill();
         if(w.w * w.h > 600 && ((w.x*7 + w.y*3) | 0) % 5 === 0){ mx.fillStyle = '#ff7aa2'; mx.beginPath(); mx.arc(w.x + w.w/2, w.y + w.h/2, Math.min(w.w, w.h)*.45, 0, 7); mx.fill(); } }
-      // saída
       const pu = .6 + .4*Math.sin(g.t*4), gl = mx.createRadialGradient(g.exit.x, g.exit.y, 2, g.exit.x, g.exit.y, g.cs*.7); gl.addColorStop(0, `rgba(255,226,122,${.8*pu})`); gl.addColorStop(1, 'rgba(255,226,122,0)');
-      mx.fillStyle = gl; mx.beginPath(); mx.arc(g.exit.x, g.exit.y, g.cs*.7, 0, 7); mx.fill(); mx.fillStyle = '#fff'; mx.font = '900 11px system-ui'; mx.textAlign = 'center'; mx.fillText('SAÍDA', g.exit.x, g.exit.y - g.cs*.3);
-      // predadores
-      for(const p of g.pred){ mx.save(); mx.translate(p.x, p.y); mx.scale(g.cs/75, g.cs/75); drawFishShape(mx, spById(p.sp), {s:spById(p.sp).tam, dir:p.dir, ph:g.t*10, vy:0, t:g.t, noAura:true}); mx.restore(); mx.fillStyle = '#ff5252'; mx.font = '900 10px system-ui'; mx.fillText('!', p.x, p.y - 16); }
-      // rastro e peixinho
+      mx.fillStyle = gl; mx.beginPath(); mx.arc(g.exit.x, g.exit.y, g.cs*.7, 0, 7); mx.fill(); mx.fillStyle = '#fff'; mx.font = '900 11px system-ui'; mx.textAlign = 'center'; mx.textBaseline = 'middle'; mx.fillText('SAÍDA', g.exit.x, g.exit.y - g.cs*.3);
       for(const q of g.trail){ mx.fillStyle = `rgba(230,248,255,${.5 - q.t*.7})`; mx.beginPath(); mx.arc(q.x, q.y, 2, 0, 7); mx.fill(); }
-      const f = g.f; mx.save(); mx.translate(f.x, f.y); if(g.inv && Math.floor(g.t*12)%2) mx.globalAlpha = .35; const d = Math.cos(f.a) >= 0 ? 1 : -1; mx.scale(.85, .85);
-      drawFishShape(mx, spById('neon'), {s:spById('neon').tam, dir:d, ph:g.t*16, vy:0, t:g.t, noAura:true}); mx.restore();
+      const f = g.f; mx.save(); mx.translate(f.x, f.y);
+      if(g.dead){ mx.translate(Math.sin(g.t*60)*2, -g.dead*10); mx.rotate(Math.min(Math.PI, g.dead*4)); mx.globalAlpha = Math.max(0, 1 - g.dead/1.5); }
+      const d = Math.cos(f.a) >= 0 ? 1 : -1; mx.scale(.85, .85);
+      drawFishShape(mx, spById('neon'), {s:spById('neon').tam, dir:d, ph:g.t*(g.dead ? 40 : 16), vy:0, t:g.t, noAura:true}); mx.restore();
+      if(g.dead){ mx.font = '22px system-ui'; mx.textAlign = 'center'; mx.fillText('😱', f.x, f.y - 22 - g.dead*8); }
+      for(const p of g.pred) drawShark(mx, p.x, p.y, p.dir, g.cs*.95, g.t);
       if(g.tgt){ mx.strokeStyle = 'rgba(255,255,255,.35)'; mx.setLineDash([3,4]); mx.beginPath(); mx.moveTo(f.x, f.y); mx.lineTo(g.tgt.x, g.tgt.y); mx.stroke(); mx.setLineDash([]); }
+    }
+  },
+  // ---------- ARPÃO ----------
+  arpao:{
+    intro:1,
+    init(g){ g.round = 1; g.shots = 3; g.coins = 0; g.pearls = 0; g.st = 'aim'; g.msg = null; this.setup(g);
+      $mg.querySelector('.mgb').innerHTML = ''; },
+    setup(g){
+      const R = g.round, W = g.W, H = g.H;
+      g.rows = [{y:H*.64, dir:1, sp:55 + R*14}, {y:H*.44, dir:-1, sp:70 + R*16}].map((r, i) => Object.assign(r, {off:Math.random()*W, gap:W*(.62 - R*.03), bw:W*(.16 + R*.012), k:i}));
+      const gem = R % 2 === 0, pool = SP.filter(x => x.r <= 2).sort(() => Math.random() - .5);
+      g.want = gem ? {gem:1} : {sp:pool[0]};
+      const others = pool.slice(1, 5).map(sp => ({sp})); if(!gem) others.push({gem:1});
+      const it = [g.want, others[0], others[1], g.want, others[2], others[3]].map(o => Object.assign({}, o));
+      g.items = {y:H*.17, list:it, step:W*.3, off:Math.random()*W, sp:(45 + R*12)*(R % 2 ? 1 : -1)};
+      g.h = null; g.st = 'aim';
+      mgInfo(`Alvo: ${gem ? '💎 Joia' : g.want.sp.nome} · 🔱×${g.shots} · ${R}/5`);
+    },
+    tap(g){ if(g.st !== 'aim') return; g.st = 'fly'; g.h = {y:g.H - 44}; mgS('cast'); },
+    blocks(g, r){ const out = [], per = r.gap + r.bw; let x0 = ((r.off % per) + per) % per - per; for(let x = x0; x < g.W + per; x += per) out.push(x); return out; },
+    itemX(g, i){ const L = g.items.list.length*g.items.step; return ((g.items.off + i*g.items.step) % L + L) % L - g.items.step*.5; },
+    step(g, dt){
+      for(const r of g.rows) r.off += r.dir*r.sp*dt;
+      g.items.off += g.items.sp*dt;
+      if(g.msg){ g.msg.t -= dt; if(g.msg.t <= 0){ const m = g.msg; g.msg = null; m.then(); } }
+      if(g.st === 'shark'){ g.sk.x += 260*dt; return; }
+      if(g.st !== 'fly') return;
+      const h = g.h, py = h.y; h.y -= 600*dt; const x = g.W/2;
+      for(const r of g.rows) if(py >= r.y && h.y < r.y){ for(const bx of this.blocks(g, r)) if(x > bx - 4 && x < bx + r.bw + 4){ g.st = 'hit'; h.y = r.y + 8; g.shots--; mgS('bad'); this.say(g, '💥 Bateu no tronco!'); return; } }
+      if(h.y <= g.items.y){
+        let hit = -1; g.items.list.forEach((o, i) => { if(Math.abs(this.itemX(g, i) - x) < 24) hit = i; });
+        if(hit < 0){ g.st = 'hit'; g.shots--; mgS('bad'); this.say(g, '💨 Passou longe!'); return; }
+        const o = g.items.list[hit], ok = g.want.gem ? !!o.gem : (!o.gem && o.sp.id === g.want.sp.id);
+        g.cat = {o, x:this.itemX(g, hit)}; g.items.list[hit] = {gone:1};
+        if(ok){ g.st = 'got'; mgS('collect'); if(o.gem){ g.pearls++; this.say(g, '💎 Joia fisgada! +1 pérola', () => this.next(g)); } else { const c = mgCoins(30 + 10*g.round); g.coins += c; this.say(g, `🎯 Acertou! +${fmt(c)}`, () => this.next(g)); } }
+        else { g.st = 'shark'; g.sk = {x:-80}; mgS('bad'); buzz([80,40,160]); mgInfo('🦈 Errou o alvo!'); g.msg = {s:o.gem ? 'Era peixe, não joia!' : 'Peixe errado! O tubarão chegou!', t:1.8, then:() => mgEnd('🦈 Peixe errado! O tubarão espantou tudo', g.coins, g.pearls)}; }
+      }
+    },
+    say(g, s, then){ g.msg = {s, t:1.1, then: then || (() => { if(g.shots <= 0) mgEnd(g.coins || g.pearls ? '🔱 Acabaram os arpões' : '🔱 Sem arpões!', g.coins, g.pearls); else { g.st = 'aim'; g.h = null; mgInfo(`Alvo: ${g.want.gem ? '💎 Joia' : g.want.sp.nome} · 🔱×${g.shots} · ${g.round}/5`); } })}; },
+    next(g){ g.round++; g.cat = null; if(g.round > 5){ g.coins += mgCoins(40); mgEnd('🔱 Mestre do arpão!', g.coins, g.pearls + 1); } else this.setup(g); },
+    drawGem(x, y, s){ mx.save(); mx.translate(x, y); mx.fillStyle = '#4fe3ff'; mx.beginPath(); mx.moveTo(0, s); mx.lineTo(-s, -s*.2); mx.lineTo(-s*.55, -s*.7); mx.lineTo(s*.55, -s*.7); mx.lineTo(s, -s*.2); mx.closePath(); mx.fill();
+      mx.fillStyle = 'rgba(255,255,255,.7)'; mx.beginPath(); mx.moveTo(-s*.55, -s*.7); mx.lineTo(-s*.15, -s*.2); mx.lineTo(0, s); mx.lineTo(-s, -s*.2); mx.closePath(); mx.globalAlpha = .45; mx.fill(); mx.restore(); },
+    draw(g){ const W = g.W, H = g.H, x = W/2;
+      mx.fillStyle = '#d9c08a'; mx.fillRect(0, H - 14, W, 14);
+      // alvo destacado no topo
+      g.items.list.forEach((o, i) => { if(o.gone) return; const ix = this.itemX(g, i), iy = g.items.y + Math.sin(g.t*3 + i)*4; if(ix < -40 || ix > W + 40) return;
+        if(o.gem) this.drawGem(ix, iy, 11); else { mx.save(); mx.translate(ix, iy); drawFishShape(mx, o.sp, {s:o.sp.tam, dir:g.items.sp > 0 ? 1 : -1, ph:g.t*10 + i, vy:0, t:g.t, noAura:true}); mx.restore(); } });
+      // troncos flutuantes
+      for(const r of g.rows) for(const bx of this.blocks(g, r)){ const gr = mx.createLinearGradient(0, r.y - 8, 0, r.y + 8); gr.addColorStop(0, '#8a5a32'); gr.addColorStop(1, '#4e3018'); mx.fillStyle = gr; mx.beginPath(); mx.roundRect(bx, r.y - 8, r.bw, 16, 8); mx.fill();
+        mx.strokeStyle = 'rgba(0,0,0,.25)'; mx.lineWidth = 1; mx.beginPath(); mx.moveTo(bx + 8, r.y - 2); mx.lineTo(bx + r.bw - 8, r.y - 2); mx.stroke(); }
+      // mira
+      if(g.st === 'aim'){ mx.strokeStyle = 'rgba(255,255,255,.25)'; mx.setLineDash([4,6]); mx.beginPath(); mx.moveTo(x, H - 44); mx.lineTo(x, g.items.y); mx.stroke(); mx.setLineDash([]); }
+      // arpão + corda
+      const hy = g.h ? g.h.y : H - 44;
+      mx.strokeStyle = '#e8dcc0'; mx.lineWidth = 1.5; mx.beginPath(); mx.moveTo(x, H - 30); mx.lineTo(x, hy + 18); mx.stroke();
+      mx.fillStyle = '#c9d2da'; mx.fillRect(x - 1.5, hy, 3, 22); mx.beginPath(); mx.moveTo(x, hy - 9); mx.lineTo(x - 5, hy + 1); mx.lineTo(x + 5, hy + 1); mx.fill();
+      if(g.cat && g.st === 'got'){ if(g.cat.o.gem) this.drawGem(x, hy - 8, 11); else { mx.save(); mx.translate(x, hy - 6); mx.rotate(-Math.PI/2); drawFishShape(mx, g.cat.o.sp, {s:g.cat.o.sp.tam, dir:1, ph:g.t*20, vy:0, t:g.t, noAura:true}); mx.restore(); } }
+      // arma
+      mx.fillStyle = '#3b4650'; mx.beginPath(); mx.roundRect(x - 12, H - 34, 24, 22, 6); mx.fill(); mx.fillStyle = '#ffd24a'; mx.fillRect(x - 3, H - 40, 6, 8);
+      // tubarão
+      if(g.st === 'shark' && g.sk) drawShark(mx, g.sk.x, g.items.y + 10, 1, 130, g.t);
+      if(g.msg){ mx.fillStyle = 'rgba(0,20,40,.6)'; mx.beginPath(); mx.roundRect(W/2 - 130, H*.53 - 18, 260, 36, 12); mx.fill(); mx.fillStyle = '#ffe27a'; mx.font = '900 16px system-ui'; mx.textAlign = 'center'; mx.textBaseline = 'middle'; mx.fillText(g.msg.s, W/2, H*.53); }
+      mx.font = '16px system-ui'; mx.textAlign = 'left'; mx.textBaseline = 'middle'; mx.fillText('🔱'.repeat(Math.max(0, g.shots)), 10, H - 26);
     }
   },
   // ---------- BOLHAS ----------
