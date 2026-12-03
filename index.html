@@ -388,6 +388,8 @@ body.tutlock #toast{top:auto!important;bottom:14px!important}
 .fusbig .fr i{font-style:normal;color:#ffd54f;font-size:22px;margin:0 6px}.fusbig .fn{font-size:12.5px;margin:6px 0 10px;opacity:.9}
 .fusbig button{border:0;border-radius:12px;padding:12px 22px;font-weight:900;font-size:16px;background:linear-gradient(180deg,#ffd54f,#f0a500);color:#3a2600;animation:thi 1.2s ease-in-out infinite}
 .pgrid div.hi{color:#ffb3cc}.pgrid div.hi small{font-size:9px;color:#ff8fb3}
+i.gcoin{display:inline-block;width:1em;height:1em;border-radius:50%;vertical-align:-.15em;background:radial-gradient(circle at 35% 30%,#fff6b0 0 14%,#ffd54f 32%,#f0a500 70%,#b87400 100%);box-shadow:inset 0 0 0 .08em #c98a00}
+.fusbig .fq{display:inline-flex;align-items:center;justify-content:center;width:62px;height:62px;border-radius:50%;background:radial-gradient(circle,#ffe27a55,#ffe27a00 70%);font-size:40px;color:#ffe27a;text-shadow:0 0 12px #ffd54f;animation:chb 1.4s ease-in-out infinite}
 </style>
 </head>
 <body>
@@ -518,8 +520,8 @@ const PLANTS = [
 ];
 const PL_LOW_W = {elodea:30, cabomba:25, vallis:18, musgo:12, anubia:9, espada:6};   // sorteio do baú low tech (as mais simples saem mais)
 const pendN = hi => (S.pendPlants||[]).filter(id => !!plantById(id).hi === hi).length;
-const plantChestPrice = () => Math.ceil(40 * Math.pow(1.28, S.plants.filter(p => !plantById(p.sp).hi).length + pendN(false)));
-const plantChestPrice2 = () => Math.ceil(8 * Math.pow(1.25, S.plants.filter(p => plantById(p.sp).hi).length + pendN(true)));
+const plantChestPrice = () => 500 || Math.ceil(40 * Math.pow(1.28, S.plants.filter(p => !plantById(p.sp).hi).length + pendN(false)));
+const plantChestPrice2 = () => 6 || Math.ceil(8 * Math.pow(1.25, S.plants.filter(p => plantById(p.sp).hi).length + pendN(true)));
 const plantById = id => PLANTS.find(p => p.id === id);
 const plantPrice = id => Math.ceil((plantById(id).preco||600) * Math.pow(1.28, (S.plants||[]).length));   // cada planta no aquário encarece a próxima
 // níveis em que o visual de cada acessório evolui
@@ -561,7 +563,7 @@ function load(){
 function save(){ if(window._noSave) return; S.t = Date.now(); try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
 
 // ============ CÁLCULOS ============
-const PLANT_GROW = {musgo:2, elodea:3, cabomba:4, vallis:6, espada:12, anubia:24, rotala:8, ludwigia:10, hc:12, alternanthera:16};   // horas até ficar adulta
+const PLANT_GROW = {musgo:3/60, elodea:3/60, cabomba:4/60, vallis:5/60, espada:7/60, anubia:8/60, rotala:8/60, ludwigia:9/60, hc:9/60, alternanthera:10/60};   // horas até ficar adulta (máx. 10 min)
 const DBG_DEF = {water:1, poop:1, algae:.5, coin:1, shell:1, shrimp:1, grow:1.5, eatCd:1, sick:1, death:300};
 const DBG = Object.assign({}, DBG_DEF);
 try{ Object.assign(DBG, JSON.parse(localStorage.getItem('idleFishing.dbg')||'{}')); }catch(e){}
@@ -607,7 +609,7 @@ const cap = () => Math.min(20, 3 + S.up.tank);   // limite de 20 peixes
 const nFish = () => S.fish.filter(f => !f.fry).length;
 const costMul = () => 1 + S.up.ration*.08;   // upgrades acompanham (devagar) o valor da moeda
 const upCost = u => u.costs ? Math.ceil(u.costs[Math.min(u.costs.length-1, S.up[u.id])]*costMul()) : u.id === 'ration' && S.up.ration === 0 ? 8 : Math.ceil(u.base * Math.pow(u.k, S.up[u.id]) * (u.id === 'ration' ? 1 : costMul()));   // proporcional ao valor da moeda que cai
-const chestPrice = () => Math.ceil(20 * Math.pow(1.15, S.chests));
+const chestPrice = () => 500;   // baú comum: preço fixo
 const pchestPrice = () => Math.ceil(10 * Math.pow(1.15, S.pchests));
 const coinVal = f => (tpa.lv < .3 ? 0 : 1) * spById(f.sp).base * MEAL * TIERM[f.tier] * (f.shiny ? SHINY_MULT : 1) * foodQ() * mult() * DBG.coin;
 const income = () => S.fish.reduce((a,f)=>a+(f.dead||f.sick||f.fry ? 0 : coinVal(f)/6),0);
@@ -2445,7 +2447,7 @@ function ampTip(){
 // ===== fusão automática com animação =====
 function fusBest(){
   let best = null;
-  for(const [k, g] of Object.entries(fusGroups())){ if(g.length < fusNeed(k.split(':')[0])) continue; const [id, tr] = k.split(':'), v = spById(id).base*TIERM[+tr]; if(!best || v > best.v) best = {kind:'f', n:fusNeed(id), key:k, sp:spById(id), tier:+tr, v}; }
+  for(const [k, g] of Object.entries(fusGroups())){ if(g.length < fusNeed(k)) continue; const [id, tr] = k.split(':'), v = spById(id).base*TIERM[+tr]; if(!best || v > best.v) best = {kind:'f', n:fusNeed(k), key:k, sp:spById(id), tier:+tr, v}; }
   if(best) return best;
   const sg = {}; S.shrimp.forEach(x => { if(!x.shiny && (x.tier||1) === 1) sg[x.c] = (sg[x.c]||0) + 1; });
   for(const c in sg) if(sg[c] >= 3) return {kind:'s', n:3, key:c, sp:shrById(c), tier:1, v:0};
@@ -3427,14 +3429,14 @@ function forceBreed(){
   ps.forEach(p => startLove(p[0], p[1]));
   toast(ps.length > 1 ? `${ps.length} casais se relacionando!` : 'Casal se relacionando!');
 }
-const fusNeed = id => (spById(id) && spById(id).r >= 2) ? 2 : 3;   // épico e lendário: só 2 iguais
+const fusNeed = k => { const [id, tr] = String(k).split(':'); return (+tr >= 2 || (spById(id) && spById(id).r >= 2)) ? 2 : 3; };   // nível 2+ ou épico/lendário: só 2 iguais
 function fusGroups(){
   const m = {};
   for(const f of S.fish){ if(f.shiny || f.tier >= 3 || f.dead || f.sick || f.fry) continue; const k = f.sp+':'+f.tier; (m[k] = m[k] || []).push(f); }
   return m;
 }
 function fundir(key){
-  const need = fusNeed(key.split(':')[0]), g = fusGroups()[key]; if(!g || g.length < need) return;
+  const need = fusNeed(key), g = fusGroups()[key]; if(!g || g.length < need) return;
   const take = g.slice(0,need), sp = spById(take[0].sp), tier = take[0].tier + 1;
   S.fish = S.fish.filter(f => !take.includes(f));
   addFish({sp:sp.id, tier}); qc('fuse'); buzz([30,40,60]); save();
@@ -3893,7 +3895,7 @@ function render(){
     h += `<div class="item chi"><img class="chico" src="${chestIcon(2)}" alt=""><div class="t"><b>Baú dos Faxineiros</b><span>Surpresa!</span></div>
       <button data-a="chest3" data-cost="${sp3}">${fmt(sp3)}</button></div>`;
     h += `<div class="small" style="margin:0 4px 6px">Conchas aparecem de vez em quando: toque nelas para ganhar pérolas.</div>`;
-    h += `<div class="small" style="margin:0 4px">Repetidos servem para a fusão: 3 iguais (Épicos e Lendários: 2) viram o nível seguinte.</div>`;
+    h += `<div class="small" style="margin:0 4px">Repetidos servem para a fusão: 3 iguais (nível 2, Épicos e Lendários: 2) viram o nível seguinte.</div>`;
   } else if(tab==='qst'){
     h += renderQuests();
   } else if(tab==='up'){
@@ -3912,12 +3914,12 @@ function render(){
     const p1 = plantChestPrice(), p2 = plantChestPrice2();
     h += `<div class="item chi"><img class="chico" src="${plantChestIcon(0)}" alt=""><div class="t"><b>Baú de plantas · Low Tech</b><span>Plantas fáceis (+2% a +10% moedas). Abre e já planta: toque no aquário onde quer.</span></div>
       <button data-a="pchest" data-cost="${p1}">${fmt(p1)}</button></div>`;
-    h += `<div class="item chi prem"><img class="chico" src="${plantChestIcon(1)}" alt=""><div class="t"><b>Baú High Tech</b><span>Plantas raras e coloridas (+15% a +25% moedas). Crescem mais devagar.</span></div>
+    h += `<div class="item chi prem"><img class="chico" src="${plantChestIcon(1)}" alt=""><div class="t"><b>Baú High Tech</b><span>Plantas raras e coloridas (+15% a +25% moedas).</span></div>
       <button data-a="pchest2" data-pcost="${p2}"><i class="pearl"></i> ${p2}</button></div>`;
     const pend = S.pendPlants || [];
     if(pend.length){ h += `<div class="lbx">Para plantar</div>`; const cnt = {}; pend.forEach(id => cnt[id] = (cnt[id]||0) + 1);
       for(const id in cnt){ const pl = plantById(id); h += `<div class="item"><img class="icon" src="${plantIconURL(id,true)}" style="width:48px;height:48px"><div class="t"><b>${pl.nome}${cnt[id]>1?' ×'+cnt[id]:''}</b><span>${pl.hi?'High Tech':'Low Tech'} · +${Math.round(pl.coin*100)}% moedas</span></div><button class="dragbtn" data-drag="plant" data-id="${id}" data-pend="1">Plantar</button></div>`; } }
-    h += `<div class="small" style="margin:8px 4px 8px">Elas crescem devagar (até com o jogo fechado) e o bônus cresce junto. Bônus atual: <b>+${Math.round(bn.coin*100)}% moedas</b>, <b>+${Math.round(bn.shell*100)}% conchas</b> · ${S.plants.length} plantas.</div>`;
+    h += `<div class="small" style="margin:8px 4px 8px">Elas crescem em até 10 min (até com o jogo fechado) e o bônus cresce junto. Bônus atual: <b>+${Math.round(bn.coin*100)}% moedas</b>, <b>+${Math.round(bn.shell*100)}% conchas</b> · ${S.plants.length} plantas.</div>`;
     const seen = PLANTS.filter(x => S.plantSeen[x.id]).length;
     h += `<div class="small" style="margin:10px 4px 4px"><b>Biodiversidade ${seen}/${PLANTS.length}</b> · ${seen===PLANTS.length ? '+10% moedas ativo!' : 'plante todas as espécies para ganhar +10% moedas'}</div><div class="pgrid">` +
       PLANTS.map(pl => { const k = S.plantSeen[pl.id]; return `<div${pl.hi?' class="hi"':''}><img src="${plantIconURL(pl.id,!!k)}"><br>${k?pl.nome:'???'}${pl.hi?'<br><small>High Tech</small>':''}</div>`; }).join('') + `</div>`;
@@ -3937,17 +3939,19 @@ function render(){
     }
   } else if(tab==='fus'){
     const b = fusBest();
-    h += `<div class="small" style="margin:0 4px 8px">Junte 3 peixes iguais do mesmo nível (Épicos e Lendários: só 2) e eles viram 1 do nível seguinte (1 → 2 → 3). Quanto maior o nível, mais a moeda vale. Platina não funde.</div>`;
+    h += `<div class="small" style="margin:0 4px 8px">Junte 3 peixes iguais do mesmo nível e eles viram 1 do nível seguinte (1 → 2 → 3). Épicos, Lendários e qualquer peixe de nível 2 precisam de só 2. O resultado é surpresa! Quanto maior o nível, mais a moeda vale. Platina não funde.</div>`;
     if(b){
-      const nm = b.kind === 'f' ? tierName(b.sp, b.tier) : b.sp.nome, nx = b.kind === 'f' ? tierName(b.sp, b.tier+1) : b.sp.nome + ' nível 2';
+      const nm = b.kind === 'f' ? tierName(b.sp, b.tier) : b.sp.nome;
       const ic = b.kind === 'f' ? `<img src="${iconURL(b.sp,false,b.tier>1?b.tier:false,true)}">` : '🦐';
-      h += `<div class="fusbig"><div class="fr">${ic.repeat(b.n||3)}<i>➜</i>${b.kind === 'f' ? `<img class="fbig" src="${iconURL(b.sp,false,b.tier+1,true)}">` : '🦐'}</div><div class="fn">${b.n||3}× ${nm} → <b>${nx}</b></div>
+      h += `<div class="fusbig"><div class="fr">${ic.repeat(b.n||3)}<i>➜</i><b class="fq">?</b></div><div class="fn">${b.n||3}× ${nm} → <b>surpresa!</b></div>
         <button data-a="fuseauto">✨ Fusão disponível!</button></div>`;
-    } else h += `<div class="small" style="margin:14px 4px;text-align:center">Nenhuma fusão disponível ainda.<br>Junte 3 peixes iguais do mesmo nível (Épicos e Lendários: 2).</div>`;
-    const near = Object.entries(fusGroups()).filter(([k,g]) => g.length > 0 && g.length < fusNeed(k.split(':')[0])).slice(0, 6);
+    } else h += `<div class="small" style="margin:14px 4px;text-align:center">Nenhuma fusão disponível ainda.<br>Junte 3 peixes iguais (nível 2, Épicos e Lendários: 2).</div>`;
+    const all = {}, ok = fusGroups();   // todos os peixes que ainda podem fundir (inclui doentes/filhotes, que só não contam agora)
+    for(const f of S.fish){ if(f.shiny || (f.tier||1) >= 3 || f.dead) continue; const k = f.sp + ':' + (f.tier||1); (all[k] = all[k] || []).push(f); }
+    const near = Object.keys(all).filter(k => (ok[k]||[]).length < fusNeed(k)).sort((a,b) => ((ok[b]||[]).length/fusNeed(b)) - ((ok[a]||[]).length/fusNeed(a)));
     if(near.length){ h += `<div class="lbx">Quase lá</div>`;
-      for(const [k, g] of near){ const [id, tr] = k.split(':'), sp = spById(id);
-        h += `<div class="item"><img class="icon" src="${iconURL(sp,false,+tr>1?+tr:false,true)}"><div class="t"><b>${tierName(sp,+tr)}</b><span>${g.length}/${fusNeed(id)} iguais</span></div></div>`; } }
+      for(const k of near){ const [id, tr] = k.split(':'), sp = spById(id), n = (ok[k]||[]).length, need = fusNeed(k), wait = all[k].length - n;
+        h += `<div class="item"><img class="icon" src="${iconURL(sp,false,+tr>1?+tr:false,true)}"><div class="t"><b>${tierName(sp,+tr)}</b><span>Tem ${n} de ${need} · falta${need-n>1?'m':''} ${need-n}${wait ? ` · ${wait} doente/filhote ainda não conta` : ''}</span></div></div>`; } }
   } else {
     let tot = 0;
     for(const sp of SP){
@@ -4107,7 +4111,7 @@ const EVINFO = {
   conchas:{ic:'🐚', n:'Chuva de conchas', o:'Conchas caem no fundo; cada uma dá 1 pérola ao ser tocada.', ctl:[['n','Quantidade de conchas',1,12,1,v=>v]]},
 };
 function evPanel(){
-  let h = `<div class="small" style="margin:2px 0 8px;opacity:.75">Minijogos: um convite aparece a cada 5 min (fica 60 s esperando). Prêmios pequenos: alguns segundos a 2 min de renda e às vezes 1 pérola.</div>`;
+  let h = `<div class="small" style="margin:2px 0 8px;opacity:.75">Minigames: um convite aparece a cada 2 min, um de cada vez em sequência (fica 60 s esperando). Prêmios pequenos: alguns segundos a 2 min de renda e às vezes 1 pérola.</div>`;
   h += `<div class="info"><span>Próximo convite</span><span>${S.evT === undefined ? '—' : Math.max(0,Math.round(S.evT))+'s'}</span></div>`;
   h += `<button class="rst" data-mginv="1">📨 Mandar convite agora (aleatório)</button>`;
   for(const g of MG) h += `<h4>${g.ic} ${g.n}</h4><div class="small" style="opacity:.75;margin-bottom:4px">${g.d}</div><button class="rst" data-mg="${g.id}">▶ Jogar agora</button>`;
@@ -4554,8 +4558,8 @@ function evChipUpdate(){
   if(EV.mare > 0) h += `<div class="act">🌊 ${Math.ceil(EV.mare)}s</div>`;
   if(EV.rain) h += `<div class="act">🪙 ${Math.ceil(EV.rain.dur - EV.rain.t)}s</div>`;
   if(EV.school) h += `<div class="act">🐠 ${Math.max(0,Math.ceil(DBG.ev.cardume.dur - EV.school.t))}s</div>`;
-  if(mgInv) h += `<div class="act">🎮 Minijogo esperando!</div>`;
-  else if(S.fish.length && S.tut >= 99 && S.evT !== undefined && !mg) h += `<div title="Próximo evento">🎮 Próximo minijogo ${fmtMS(Math.max(0,S.evT))}</div>`;
+  if(mgInv) h += `<div class="act">🎮 Minigame esperando!</div>`;
+  else if(S.fish.length && S.tut >= 99 && S.evT !== undefined && !mg) h += `<div title="Próximo evento">🎮 Próximo minigame ${fmtMS(Math.max(0,S.evT))}</div>`;
   if(h !== $evchip.dataset.h){ $evchip.dataset.h = h; $evchip.innerHTML = h; $evchip.classList.toggle('show', !!h); }
 }
 
@@ -5010,7 +5014,7 @@ function tabDots(){
   const dot = (t, on) => { const b = document.querySelector(`#tabs button[data-t="${t}"]`); if(b) b.classList.toggle('dot', !!on); };
   dot('up', UP.some(u => S.up[u.id] < u.max && S.coins >= upCost(u)));
   dot('bau', nFish() < cap() && (S.coins >= chestPrice() || S.pearls >= pchestPrice()));
-  const g = fusGroups(); dot('fus', Object.entries(g).some(([k,x]) => x.length >= fusNeed(k.split(':')[0])));
+  const g = fusGroups(); dot('fus', Object.entries(g).some(([k,x]) => x.length >= fusNeed(k)));
 }
 let juT = 0;
 function juiceUI(){
@@ -5208,7 +5212,7 @@ const MG = [
   {id:'pesca',   ic:'🎣', n:'Pescaria',             d:'Uma chance: fisgue na hora e recolha sem estourar a linha'},
   {id:'bolhas',  ic:'🫧', n:'Estoura-bolhas',       d:'Estoure as douradas, evite as roxas (20 s)'},
 ];
-const MG_EVERY = 150, MG_WAIT = 60;
+const MG_EVERY = 120, MG_WAIT = 60;
 let mg = null, mgInv = null, mgRaf = 0;
 // ---- prêmios proporcionais ao progresso ----
 // base = maior entre (renda real × segundos) e (melhoria mais barata × segundos/300 → ~5 min de jogo valem 1 melhoria)
@@ -5259,15 +5263,16 @@ const $mgC = $mg.querySelector('canvas'), mx = $mgC.getContext('2d');
 
 function mgInvite(id){
   if(mg || S.tut < 99) return;
-  const g = MG.find(x => x.id === id) || MG[Math.floor(Math.random()*MG.length)];
+  let g = MG.find(x => x.id === id);
+  if(!g){ S.mgIdx = (S.mgIdx||0) % MG.length; g = MG[S.mgIdx]; S.mgIdx = (S.mgIdx + 1) % MG.length; }   // um de cada vez, em sequência
   mgInv = {g, t:MG_WAIT};
   const st = mgStreak();
-  $mgInv.innerHTML = `<div class="ic">${g.ic}</div><div class="tx"><small>Minijogo · <em>60</em>s${st ? ` · 🔥 sequência +${st*10}%` : ''}</small><b>${g.n}</b><span>${g.d}</span></div><button class="go">Jogar</button><button class="x" aria-label="Agora não">✕</button>`;
+  $mgInv.innerHTML = `<div class="ic">${g.ic}</div><div class="tx"><small>Minigame · <em>60</em>s${st ? ` · 🔥 sequência +${st*10}%` : ''}</small><b>${g.n}</b><span>${g.d}</span></div><button class="go">Jogar</button><button class="x" aria-label="Agora não">✕</button>`;
   $mgInv.classList.add('show'); mgS('invite');
   $mgInv.querySelector('.go').onclick = () => { const gg = mgInv.g; mgInvClose(true); mgStart(gg.id, true); };
   $mgInv.querySelector('.x').onclick = () => mgInvClose();
 }
-function mgInvClose(played){ if(!played && mgInv && S.mgStreak){ S.mgStreak = 0; toast('🔥 Sequência de minijogos perdida'); } mgInv = null; $mgInv.classList.remove('show'); }
+function mgInvClose(played){ if(!played && mgInv && S.mgStreak){ S.mgStreak = 0; toast('🔥 Sequência de minigames perdida'); } mgInv = null; $mgInv.classList.remove('show'); }
 function mgStep(dt){   // chamado no loop principal
   if(S.fish.length && !mg && !mgInv && S.tut >= 99){
     S.evT = (S.evT === undefined || S.evT > MG_EVERY ? MG_EVERY : S.evT) - dt;
@@ -5304,7 +5309,7 @@ function mgEnd(title, coinsWon, pearls, extra){
   if(!mg || mg.done) return; mg.done = true;
   const r = $mg.querySelector('.mgr'), st = mgStreak(), pg = mgProg();
   const bon = (coinsWon > 0 && (st || pg > 1.05)) ? `<small>${pg > 1.05 ? `📈 bônus de progresso ×${pg.toFixed(1)}` : ''}${pg > 1.05 && st ? ' · ' : ''}${st ? `🔥 sequência +${st*10}%` : ''}</small>` : '';
-  const pr = [coinsWon > 0 ? `<span>🪙 +${fmt(coinsWon)}</span>` : '', pearls > 0 ? `<span>⚪ +${pearls} pérola${pearls>1?'s':''}</span>` : '', extra ? `<span>${extra}</span>` : ''].join('');
+  const pr = [coinsWon > 0 ? `<span><i class="gcoin"></i> +${fmt(coinsWon)}</span>` : '', pearls > 0 ? `<span>⚪ +${pearls} pérola${pearls>1?'s':''}</span>` : '', extra ? `<span>${extra}</span>` : ''].join('');
   r.innerHTML = `<b>${title}</b><div class="pz">${pr || '<span>Não foi dessa vez!</span>'}</div>${bon}<button>Coletar</button>`;
   r.classList.add('show'); mgS(coinsWon || pearls || extra ? 'win' : 'lose');
   const inv = mg.inv;
@@ -5316,6 +5321,9 @@ function mgEnd(title, coinsWon, pearls, extra){
     const b = $mg.querySelector('.mgb'); b.innerHTML = '';
   };
 }
+function mgCoin(x, y, r){ const g = mx.createRadialGradient(x - r*.35, y - r*.4, r*.1, x, y, r); g.addColorStop(0,'#fff6b0'); g.addColorStop(.35,'#ffd54f'); g.addColorStop(.8,'#f0a500'); g.addColorStop(1,'#b87400');
+  mx.fillStyle = g; mx.beginPath(); mx.arc(x, y, r, 0, 7); mx.fill(); mx.strokeStyle = '#c98a00'; mx.lineWidth = Math.max(1, r*.12); mx.stroke();
+  mx.fillStyle = '#b87400'; mx.font = `900 ${Math.round(r*1.1)}px system-ui`; mx.textAlign = 'center'; mx.textBaseline = 'middle'; mx.fillText('$', x, y + r*.05); }
 function mgRR(x, y, w, h, r){ mx.beginPath(); mx.roundRect(x, y, w, h, r); }
 const MGI = {
   // ---------- ROLETA ----------
@@ -5335,7 +5343,7 @@ const MGI = {
       g.seg.forEach((s,i) => { const a0 = i*6.283/n, a1 = a0 + 6.283/n; mx.fillStyle = s[4]; mx.beginPath(); mx.moveTo(0,0); mx.arc(0,0,R,a0,a1); mx.closePath(); mx.fill();
         if(g.done && g.win === i){ mx.fillStyle = `rgba(255,255,255,${.25 + .2*Math.sin(g.t*10)})`; mx.fill(); }
         mx.strokeStyle = '#fff8'; mx.lineWidth = 2; mx.stroke();
-        mx.save(); mx.rotate((a0+a1)/2); mx.textAlign = 'center'; mx.textBaseline = 'middle'; mx.font = `${Math.round(R*.2)}px system-ui`; mx.fillText(s[0], R*.68, 0);
+        mx.save(); mx.rotate((a0+a1)/2); mx.textAlign = 'center'; mx.textBaseline = 'middle'; if(s[0] === '🪙') mgCoin(R*.68, 0, R*.09); else { mx.font = `${Math.round(R*.2)}px system-ui`; mx.fillText(s[0], R*.68, 0); }
         mx.font = `800 ${Math.round(R*.075)}px system-ui`; mx.fillStyle = '#fff'; mx.fillText(s[1].replace(' de moedas',''), R*.38, 0); mx.restore(); });
       mx.restore();
       mx.fillStyle = '#fff'; mx.beginPath(); mx.arc(cx, cy, R*.12, 0, 7); mx.fill(); mx.fillStyle = '#ffb020'; mx.beginPath(); mx.arc(cx, cy, R*.07, 0, 7); mx.fill();
@@ -5425,7 +5433,7 @@ const MGI = {
     pickSp(){ const r = Math.random(), rr = r < .6 ? 0 : r < .88 ? 1 : r < .98 ? 2 : 3, l = SP.filter(s => s.r === rr); return l[Math.floor(Math.random()*l.length)]; },
     next(g){ if(g.round >= 1){ g.ph = 'end'; mgEnd(g.caught ? `🎣 Pescou: ${g.sp.nome}!` : (g.msg ? g.msg.t : 'Escapou...'), mgCoins(g.coinsS||0), g.caught && g.sp.r >= 2 ? 1 : 0); return; }
       g.round++; g.sp = this.pickSp(); g.pw = .8 + g.sp.r*.28;
-      g.ph = 'cast'; g.pt = 0; g.nibs = 1 + Math.floor(Math.random()*3); g.nibT = 1.4 + Math.random()*1.5; g.dip = 0; g.win = .5;
+      g.ph = 'cast'; g.pt = 0; g.nibs = Math.floor(Math.random()*2); g.nibT = 1.4 + Math.random()*1.5; g.dip = 0; g.win = .85;
       g.ten = 0; g.dist = 1; g.run = 0; g.runT = 1 + Math.random(); g.rt = 0; g.ct = 0; g.msg = null; g.fishX = g.W*.2; g.hold = false;
       this.btn('🎣 FISGAR!'); mgS('cast'); this.info(g); },
     info(g){ mgInfo(g.caught ? '🐟 Pegou!' : '🎣 1 chance'); },
@@ -5441,14 +5449,14 @@ const MGI = {
           else { g.ph = 'bite'; g.pt = 0; g.dip = 22; mgS('bite'); } } }
       else if(g.ph === 'bite'){ if(g.pt > g.win) this.fail(g, 'Tarde demais! Ele roubou a isca'); }
       else if(g.ph === 'fight'){
-        g.runT -= dt; if(g.runT <= 0){ g.run = g.run ? 0 : 1; g.runT = g.run ? .6 + Math.random()*.7*g.pw : .9 + Math.random()*1.4; if(g.run) mgS('whoosh'); }
-        if(g.hold){ g.ten += (.32 + (g.run ? .95 : .1)*g.pw)*dt; g.dist -= (g.run ? .03 : .2/g.pw)*dt; }
-        else { g.ten -= .55*dt; g.dist += (g.run ? .13*g.pw : .015)*dt; }
+        g.runT -= dt; if(g.runT <= 0){ g.run = g.run ? 0 : 1; g.runT = g.run ? .5 + Math.random()*.5*g.pw : 1.4 + Math.random()*1.8; if(g.run) mgS('whoosh'); }
+        if(g.hold){ g.ten += (.2 + (g.run ? .55 : .05)*g.pw)*dt; g.dist -= (g.run ? .06 : .3/g.pw)*dt; }
+        else { g.ten -= .75*dt; g.dist += (g.run ? .08*g.pw : .01)*dt; }
         g.ten = Math.max(0, g.ten); g.rt -= dt; g.ct -= dt;
         if(g.rt <= 0){ if(g.hold){ mgS('reel'); g.rt = .07; } else if(g.run){ mgS('drag'); g.rt = .05; } }
         if(g.ten > .72 && g.ct <= 0){ mgS('creak', g.ten); g.ct = .28 - g.ten*.12; }
         if(g.ten >= 1){ this.fail(g, 'Linha estourou! 💥'); }
-        else if(g.dist >= 1.25){ this.fail(g, 'Ele levou a linha toda!'); }
+        else if(g.dist >= 1.5){ this.fail(g, 'Ele levou a linha toda!'); }
         else if(g.dist <= 0){ g.ph = 'res'; g.pt = 0; g.caught++; g.coinsS = (g.coinsS||0) + this.REW[g.sp.r]; g.msg = {t:`PEGOU! ${g.sp.nome}`, ok:true}; g.hold = false; mgS('catch'); this.btn('🎉'); this.info(g); } }
       else if(g.ph === 'res'){ if(g.pt > 1.6) this.next(g); } },
     draw(g){ const W = g.W, H = g.H, sy = H*.2, ph = g.ph;
@@ -5518,7 +5526,7 @@ const MGI = {
     draw(g){ for(const b of g.b){ const x = b.x + Math.sin(g.t*3 + b.w)*10, gr = mx.createRadialGradient(x - b.r*.35, b.y - b.r*.35, 2, x, b.y, b.r);
         if(b.bad){ gr.addColorStop(0,'#f2c6ff'); gr.addColorStop(1,'#7b2fbf'); } else { gr.addColorStop(0,'#fff6c4'); gr.addColorStop(1,'#f0a500'); }
         mx.fillStyle = gr; mx.globalAlpha = .9; mx.beginPath(); mx.arc(x, b.y, b.r, 0, 7); mx.fill(); mx.globalAlpha = 1;
-        mx.strokeStyle = '#ffffffaa'; mx.lineWidth = 1.5; mx.stroke(); mx.font = `${Math.round(b.r*.9)}px system-ui`; mx.textAlign = 'center'; mx.textBaseline = 'middle'; mx.fillText(b.bad ? '💀' : '🪙', x, b.y + 1); }
+        mx.strokeStyle = '#ffffffaa'; mx.lineWidth = 1.5; mx.stroke(); mx.font = `${Math.round(b.r*.9)}px system-ui`; mx.textAlign = 'center'; mx.textBaseline = 'middle'; if(b.bad) mx.fillText('💀', x, b.y + 1); else mgCoin(x, b.y, b.r*.45); }
       for(const p of g.pops){ mx.globalAlpha = 1 - p.t/.5; mx.strokeStyle = p.bad ? '#c77dff' : '#ffe27a'; mx.lineWidth = 3; mx.beginPath(); mx.arc(p.x, p.y, 10 + p.t*60, 0, 7); mx.stroke();
         mx.font = '900 16px system-ui'; mx.fillStyle = p.bad ? '#e0aaff' : '#ffe27a'; mx.fillText(p.bad ? '-3s' : '+1', p.x, p.y - p.t*50); mx.globalAlpha = 1; } }
   },
