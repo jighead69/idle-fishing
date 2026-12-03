@@ -486,7 +486,7 @@ function discBonus(){ if(_dbV && _dbC === Object.keys(S.seen||{}).length) return
   for(const d of DISC) if(discDone(d)) for(const k in d.b) o[k] += d.b[k]; _dbC = Object.keys(S.seen||{}).length; return _dbV = o; }
 function discCheck(){ S.discOk = S.discOk || {}; for(const d of DISC) if(!S.discOk[d.id] && discDone(d)){ S.discOk[d.id] = 1; setTimeout(() => popup('🏅', 'Descoberta: ' + d.n, d.d + ' para sempre!', '#ffc94a'), 900); } }
 const SHINY_PREMIUM = 1/60;      // shiny só no baú de pérolas
-const TUNE = {shell:0.025, shellLife:16}; // chance base de concha por refeição / vida da concha (s)
+const TUNE = {shell:0.007, shellLife:16};   // conchas (pérolas) bem raras no aquário // chance base de concha por refeição / vida da concha (s)
 // chances por raridade [comum, raro, épico, lendário]
 const ODDS = {comum:[.75,.245,0,.005], premium: [0,0,.73,.27]};   // comum: Comum/Raro + 0,5% Lendário · pérolas: 73% Épico / 27% Lendário
 const SHINY_MULT = 6;
@@ -642,7 +642,7 @@ const costMul = () => 1;   // upgrades acompanham (devagar) o valor da moeda
 const upCost = u => nice(upCost0(u));
 const upCost0 = u => u.costs ? Math.ceil(u.costs[Math.min(u.costs.length-1, S.up[u.id])]*costMul()) : u.id === 'ration' && S.up.ration === 0 ? 0 : Math.ceil(u.base * Math.pow(u.k, S.up[u.id]) * (u.id === 'ration' ? 1 : costMul()));   // proporcional ao valor da moeda que cai
 const chestPrice = () => (S.chests||0) < 1 ? 0 : 500;   // baú comum: o primeiro grátis, depois 500 fixo
-const pchestPrice = () => Math.ceil(10 * Math.pow(1.15, S.pchests));
+const pchestPrice = () => 10;
 const coinVal = f => (tpa.lv < .3 ? 0 : 1) * stageMul(f) * spById(f.sp).base * MEAL * TIERM[f.tier] * (f.shiny ? SHINY_MULT : 1) * foodQ() * mult() * DBG.coin;
 const income = () => S.fish.reduce((a,f)=>a+(f.dead||f.sick ? 0 : coinVal(f)/6),0);
 const seenKey = f => f.sp + (f.shiny?'*':'') + (f.tier>1?'+'+f.tier:'');
@@ -5497,9 +5497,9 @@ const MG = [
   {id:'conchas', ic:'🐚', n:'Jogo das conchas',     d:'Siga a concha com a pérola!'},
   {id:'pesca',   ic:'🎣', n:'Pescaria',             d:'Uma chance: fisgue na hora e recolha sem estourar a linha'},
   {id:'bolhas',  ic:'🫧', n:'Estoura-bolhas',       d:'Estoure as douradas, evite as roxas (20 s)'},
-  {id:'corrida', ic:'🏁', n:'Corrida de peixes',    d:'Segure para subir, desvie e use o ⚡ Turbo'},
+  {id:'corrida', ic:'🏁', n:'Corrida de peixes',    d:'Toque para nadar para cima e passe entre os canos sem bater'},
   {id:'labirinto', ic:'🧭', n:'Labirinto submarino', d:'Arraste o peixinho até a saída. Encostou no tubarão, acabou!'},
-  {id:'arpao',   ic:'🔱', n:'Pesca de arpão',       d:'Toque para lançar quando o arpão apontar para o alvo. Tubarão corta a linha, lixo gasta arpão, peixe errado acaba!'},
+  {id:'arpao',   ic:'🔱', n:'Pesca de arpão',       d:'Fisgue peixes e pérolas. Tubarão, lixo ou demorar 10 s para lançar tira 1 de 3 vidas'},
 ];
 const MG_EVERY = 120, MG_WAIT = 60;
 let mg = null, mgInv = null, mgRaf = 0;
@@ -5821,56 +5821,43 @@ const MGI = {
       if(g.msg && ph === 'res'){ mx.font = '900 24px system-ui'; mx.textAlign = 'center'; mx.fillStyle = g.msg.ok ? '#7fe6a0' : '#ff8a80'; mx.strokeStyle = '#0008'; mx.lineWidth = 4; mx.strokeText(g.msg.t, W/2, H*.45); mx.fillText(g.msg.t, W/2, H*.45); } },
     bobber(x, y){ mx.fillStyle = '#ff3b4f'; mx.beginPath(); mx.arc(x, y - 3, 6, Math.PI, 0); mx.fill(); mx.fillStyle = '#fff'; mx.beginPath(); mx.arc(x, y - 3, 6, 0, Math.PI); mx.fill(); mx.strokeStyle = '#222'; mx.lineWidth = 1.5; mx.beginPath(); mx.moveTo(x, y - 9); mx.lineTo(x, y - 16); mx.stroke(); }
   },
-  // ---------- CORRIDA DE PEIXES ----------
+  // ---------- CORRIDA DE PEIXES (estilo Flappy: toque para nadar para cima, passe entre os canos) ----------
   corrida:{
     intro:1,
     init(g){
-      const mine = S.fish.length ? spById(S.fish[0].sp) : spById('guppy'), pool = SP.filter(s => s.id !== mine.id && s.id !== 'cascudo' && s.id !== 'disco').sort(() => Math.random() - .5);
-      g.L = 3200; g.me = {sp:mine, p:0, y:g.H*.5, vy:0, v:0, slow:0, boost:0, tur:0, hit:0};
-      g.riv = pool.slice(0,3).map((sp,i) => ({sp, p:0, lane:g.H*(.22 + i*.26), v:0, base:148 + Math.random()*22, dip:0}));
-      g.obs = []; for(let p=420; p<g.L-200; p+=150 + Math.random()*120){ const top = Math.random() < .5; g.obs.push({p, top, h:g.H*(.28 + Math.random()*.2), k:Math.random()}); }
-      g.bub = []; for(let p=300; p<g.L-150; p+=110 + Math.random()*140) g.bub.push({p, y:g.H*(.2 + Math.random()*.6), got:false});
-      g.turbo = 1; g.done2 = false; g.rank = 0; g.fin = [];
-      const b = $mg.querySelector('.mgb'); b.innerHTML = '<button class="big" id="mgturbo">⚡ Turbo</button>';
-      b.querySelector('button').onclick = () => { if(g.turbo && !g.done && g.t > 0){ g.turbo = 0; g.me.tur = 2.2; mgS('whoosh'); mgS('cast'); b.innerHTML = ''; } };
-      mgInfo('Segure para subir');
+      g.sp = S.fish.length ? spById(S.fish[0].sp) : spById('guppy');
+      g.b = {x:g.W*.3, y:g.H*.45, vy:0}; g.pipes = []; g.next = 0; g.score = 0; g.dead = 0; g.cam = 0; g.started = false;
+      $mg.querySelector('.mgb').innerHTML = ''; mgInfo('Toque para nadar');
     },
-    tap(g){ g.hold = true; },
+    tap(g){ if(g.dead) return; g.started = true; g.b.vy = -250; mgS('bpop'); },
+    gapH(g){ return Math.max(118, 160 - g.score*2.5); },
     step(g, dt){
-      const m = g.me, top = 24, bot = g.H - 34;
-      m.vy += ((g.hold ? -150 : 110) - m.vy)*Math.min(1, dt*6); m.y = Math.max(top, Math.min(bot, m.y + m.vy*dt));
-      m.slow = Math.max(0, m.slow - dt); m.boost = Math.max(0, m.boost - dt); m.tur = Math.max(0, m.tur - dt); m.hit = Math.max(0, m.hit - dt);
-      m.v = 165 * (m.slow ? .45 : 1) * (m.boost ? 1.5 : 1) * (m.tur ? 2 : 1); if(m.p < g.L) m.p += m.v*dt;
-      for(const o of g.obs){ if(m.hit) break; const sx = this.sx(g, o.p); if(Math.abs(sx - g.W*.28) < 16){ const inObs = o.top ? m.y < o.h : m.y > g.H - o.h; if(inObs){ m.slow = .9; m.hit = 1; mgS('bad'); } } }
-      for(const q of g.bub){ if(!q.got && Math.abs(this.sx(g, q.p) - g.W*.28) < 18 && Math.abs(q.y - m.y) < 20){ q.got = true; m.boost = 1.1; mgS('bpop'); } }
-      for(const r of g.riv){ r.dip = Math.max(0, r.dip - dt); if(Math.random() < dt*.35) r.dip = .7 + Math.random()*.6; r.v = r.base*(r.dip ? .55 : 1)*(1 + .12*Math.sin(g.t*.7 + r.base)); if(r.p < g.L){ r.p += r.v*dt; if(r.p >= g.L) g.fin.push(r); } }
-      if(m.p >= g.L && !g.done2){ g.done2 = true; g.fin.push(m); const pos = g.fin.indexOf(m) + 1; g.rank = pos;
-        const secs = [0, 120, 70, 40, 15][pos], pearl = pos === 1 && Math.random() < .35 ? 1 : 0;
-        setTimeout(() => mgEnd(pos === 1 ? '🏆 1º lugar!' : `🏁 Chegou em ${pos}º`, mgCoins(secs), pearl), 600); }
-      if(!g.done2){ const ahead = g.riv.filter(r => r.p > m.p).length; mgInfo(`${ahead + 1}º lugar · ${Math.round(Math.min(1, m.p/g.L)*100)}%`); }
+      const b = g.b, top = 0, bot = g.H - 16, spd = 120 + Math.min(70, g.score*3);
+      if(g.dead){ g.dead += dt; b.vy += 700*dt; b.y = Math.min(bot - 8, b.y + b.vy*dt); if(g.dead > 1.2){ const sc = g.score; mgEnd(sc >= 10 ? `🏆 ${sc} canos!` : `🐟 ${sc} cano${sc === 1 ? '' : 's'}`, sc ? mgCoins(Math.min(200, 8*sc)) : 0, sc >= 15 ? 1 : 0); } return; }
+      if(!g.started){ b.y = g.H*.45 + Math.sin(g.t*3)*6; return; }
+      b.vy += 720*dt; b.vy = Math.min(b.vy, 380); b.y += b.vy*dt;
+      g.cam += spd*dt;
+      if(g.cam >= g.next){ const gh = this.gapH(g), gy = 40 + Math.random()*(bot - 80 - gh); g.pipes.push({x:g.W + 40, gy, gh, ok:false}); g.next = g.cam + Math.max(170, 230 - g.score*3); }
+      for(const p of g.pipes){ p.x -= spd*dt; if(!p.ok && p.x + 26 < b.x){ p.ok = true; g.score++; mgS('collect'); } }
+      g.pipes = g.pipes.filter(p => p.x > -60);
+      const r = 10, hit = b.y < top + r || b.y > bot - r || g.pipes.some(p => b.x + r > p.x - 26 && b.x - r < p.x + 26 && (b.y - r < p.gy || b.y + r > p.gy + p.gh));
+      if(hit){ g.dead = .01; b.vy = -160; mgS('bad'); buzz([60,40,100]); }
+      mgInfo(`🐟 ${g.score} cano${g.score === 1 ? '' : 's'}`);
     },
-    sx(g, p){ return g.W*.28 + (p - g.me.p); },
-    draw(g){ const W = g.W, H = g.H, m = g.me, cam = m.p;
-      // fundo com plantas em paralaxe
-      mx.fillStyle = 'rgba(10,70,60,.35)'; for(let i=0;i<14;i++){ const x = ((i*173 - cam*.35) % (W+80) + W+80) % (W+80) - 40, h = 40 + (i*37)%60; mx.beginPath(); mx.moveTo(x, H); mx.quadraticCurveTo(x + 10, H - h*.5, x + 3, H - h); mx.lineTo(x + 8, H - h); mx.quadraticCurveTo(x + 16, H - h*.5, x + 10, H); mx.fill(); }
-      mx.fillStyle = '#d9c08a'; mx.fillRect(0, H - 16, W, 16); mx.fillStyle = 'rgba(0,0,0,.12)'; for(let i=0;i<20;i++){ const x = ((i*61 - cam) % W + W) % W; mx.fillRect(x, H - 10 + (i%3)*3, 4, 2); }
-      // linha de chegada
-      const fx = this.sx(g, g.L); if(fx < W + 20){ for(let y=0; y<H-16; y+=10) for(let k=0;k<2;k++){ mx.fillStyle = ((y/10 + k)%2) ? '#fff' : '#222'; mx.fillRect(fx + k*8, y, 8, 10); } }
-      // obstáculos: pedras de baixo e plantas/raízes de cima
-      for(const o of g.obs){ const x = this.sx(g, o.p); if(x < -40 || x > W + 40) continue;
-        if(o.top){ mx.fillStyle = '#3b2a1a'; mx.beginPath(); mx.moveTo(x - 14, 0); mx.lineTo(x + 14, 0); mx.lineTo(x + 6, o.h); mx.lineTo(x - 4, o.h - 6); mx.closePath(); mx.fill(); mx.strokeStyle = '#2f9e44'; mx.lineWidth = 3; for(let k=0;k<3;k++){ mx.beginPath(); mx.moveTo(x - 6 + k*6, o.h*.5); mx.quadraticCurveTo(x - 14 + k*10, o.h*.8, x - 10 + k*8, o.h + 8); mx.stroke(); } }
-        else { const y0 = H - o.h; const gr = mx.createLinearGradient(x - 20, 0, x + 20, 0); gr.addColorStop(0, '#5b6670'); gr.addColorStop(.5, '#8d99a3'); gr.addColorStop(1, '#4a545c'); mx.fillStyle = gr; mx.beginPath(); mx.moveTo(x - 22, H); mx.quadraticCurveTo(x - 20, y0 + 8, x - 4, y0); mx.quadraticCurveTo(x + 18, y0 + 4, x + 20, H); mx.fill(); } }
-      // bolhas de turbo
-      for(const q of g.bub){ if(q.got) continue; const x = this.sx(g, q.p); if(x < -20 || x > W + 20) continue; mx.strokeStyle = '#e8f6ff'; mx.lineWidth = 2; mx.beginPath(); mx.arc(x, q.y + Math.sin(g.t*3 + q.p)*3, 8, 0, 7); mx.stroke(); mx.fillStyle = '#ffe27a'; mx.font = '900 9px system-ui'; mx.textAlign = 'center'; mx.textBaseline = 'middle'; mx.fillText('⚡', x, q.y + Math.sin(g.t*3 + q.p)*3); }
-      // rivais
-      for(const r of g.riv){ const x = this.sx(g, r.p), y = r.lane + Math.sin(g.t*2 + r.base)*10; if(x < -40 || x > W + 40) continue; mx.save(); mx.globalAlpha = .9; mx.translate(x, y); mx.scale(1.2, 1.2); drawFishShape(mx, r.sp, {s:r.sp.tam, dir:1, ph:g.t*14, vy:0, t:g.t, noAura:true}); mx.restore(); }
-      // jogador
-      const px = W*.28; if(m.tur || m.boost){ mx.strokeStyle = m.tur ? 'rgba(255,226,122,.8)' : 'rgba(220,245,255,.7)'; mx.lineWidth = 2; for(let k=0;k<4;k++){ mx.beginPath(); mx.moveTo(px - 20 - k*8, m.y - 6 + k*4); mx.lineTo(px - 40 - k*10, m.y - 6 + k*4); mx.stroke(); } }
-      mx.save(); mx.translate(px, m.y); mx.rotate(Math.max(-.4, Math.min(.4, m.vy/400))); mx.scale(1.4, 1.4); if(m.hit && Math.floor(g.t*14)%2) mx.globalAlpha = .4; drawFishShape(mx, m.sp, {s:m.sp.tam, dir:1, ph:g.t*(m.tur ? 30 : 16), vy:0, t:g.t, noAura:true}); mx.restore();
-      mx.fillStyle = '#ffe27a'; mx.font = '900 11px system-ui'; mx.textAlign = 'center'; mx.fillText('VOCÊ', px, m.y - 22);
-      // barra de progresso no topo
-      mx.fillStyle = '#0006'; mx.fillRect(12, 8, W - 24, 6); for(const r of g.riv){ mx.fillStyle = '#b0bec5'; mx.beginPath(); mx.arc(12 + (W-24)*Math.min(1, r.p/g.L), 11, 4, 0, 7); mx.fill(); }
-      mx.fillStyle = '#ffe27a'; mx.beginPath(); mx.arc(12 + (W-24)*Math.min(1, m.p/g.L), 11, 5.5, 0, 7); mx.fill();
+    pipe(x, y0, y1, cap){ const w = 46, gr = mx.createLinearGradient(x - w/2, 0, x + w/2, 0); gr.addColorStop(0, '#5f6d78'); gr.addColorStop(.35, '#c9d3da'); gr.addColorStop(.6, '#8d9ba6'); gr.addColorStop(1, '#4a5660');
+      mx.fillStyle = gr; mx.fillRect(x - w/2 + 4, Math.min(y0, y1), w - 8, Math.abs(y1 - y0));
+      const cy = cap === 'down' ? y1 - 14 : y0; mx.fillRect(x - w/2, cy, w, 14); mx.strokeStyle = 'rgba(0,0,0,.25)'; mx.lineWidth = 1; mx.strokeRect(x - w/2 + .5, cy + .5, w - 1, 13);
+      mx.fillStyle = 'rgba(60,140,60,.35)'; for(let k=0;k<3;k++) mx.fillRect(x - w/2 + 6 + k*12, Math.min(y0, y1) + 6, 3, Math.abs(y1 - y0) - 12); },
+    draw(g){ const W = g.W, H = g.H, b = g.b;
+      // aquário ao fundo: plantas em paralaxe e cascalho
+      mx.fillStyle = 'rgba(20,90,60,.35)'; for(let i=0;i<12;i++){ const x = ((i*97 - g.cam*.3) % (W + 60) + W + 60) % (W + 60) - 30, hh = 50 + (i*41)%70; mx.beginPath(); mx.moveTo(x - 5, H); mx.quadraticCurveTo(x + Math.sin(g.t + i)*8, H - hh*.6, x, H - hh); mx.quadraticCurveTo(x + 6 + Math.sin(g.t + i)*8, H - hh*.5, x + 5, H); mx.fill(); }
+      mx.fillStyle = '#d9c08a'; mx.fillRect(0, H - 16, W, 16); mx.fillStyle = 'rgba(0,0,0,.14)'; for(let i=0;i<26;i++){ const x = ((i*53 - g.cam) % W + W) % W; mx.beginPath(); mx.arc(x, H - 9 + (i%3)*3, 2, 0, 7); mx.fill(); }
+      for(const p of g.pipes){ this.pipe(p.x, 0, p.gy, 'down'); this.pipe(p.x, p.gy + p.gh, H - 16, 'up'); }
+      mx.save(); mx.translate(b.x, b.y); mx.rotate(Math.max(-.5, Math.min(g.dead ? 1.4 : .7, b.vy/500))); mx.scale(1.3, 1.3);
+      drawFishShape(mx, g.sp, {s:g.sp.tam, dir:1, ph:g.t*(g.b.vy < 0 ? 30 : 12), vy:0, t:g.t, noAura:true}); mx.restore();
+      if(g.dead){ mx.font = '20px system-ui'; mx.textAlign = 'center'; mx.fillText('😵', b.x, b.y - 24); }
+      mx.fillStyle = '#fff'; mx.font = '900 34px system-ui'; mx.textAlign = 'center'; mx.textBaseline = 'top'; mx.strokeStyle = 'rgba(0,30,60,.6)'; mx.lineWidth = 5; mx.strokeText(g.score, W/2, 14); mx.fillText(g.score, W/2, 14);
+      if(!g.started){ mx.font = '900 16px system-ui'; mx.textBaseline = 'middle'; mx.strokeText('Toque para nadar!', W/2, H*.62); mx.fillText('Toque para nadar!', W/2, H*.62); }
     }
   },
   // ---------- LABIRINTO SUBMARINO ----------
@@ -5911,6 +5898,24 @@ const MGI = {
     tap(g, x, y){ g.tgt = {x, y}; g.drag = true; },
     move(g, x, y){ if(g.drag) g.tgt = {x, y}; },
     up(g){ g.drag = false; g.tgt = null; },
+    bg(g){   // fundo de aquário visto de cima: cascalho, plantinhas e bolhas
+      if(!g.bgc){ const c = document.createElement('canvas'); c.width = g.W; c.height = g.H; const q = c.getContext('2d'), R = rnd(7);
+        q.fillStyle = '#c9b183'; q.fillRect(g.ox, g.oy, g.cs*g.cols, g.cs*g.rows);
+        for(let i=0;i<g.cols*g.rows*40;i++){ q.fillStyle = ['#b69c6c','#ddc796','#a88d5e','#e9d9ae'][i%4]; q.beginPath(); q.arc(g.ox + R()*g.cs*g.cols, g.oy + R()*g.cs*g.rows, 1 + R()*1.8, 0, 7); q.fill(); }
+        for(let i=0;i<g.cols*g.rows*.35;i++){ const x = g.ox + R()*g.cs*g.cols, y = g.oy + R()*g.cs*g.rows; q.fillStyle = R() < .5 ? 'rgba(60,150,70,.55)' : 'rgba(90,170,60,.5)'; for(let k=0;k<5;k++){ q.beginPath(); q.ellipse(x, y, 2, 6, k*1.26, 0, 7); q.fill(); } }
+        const gl = q.createLinearGradient(0, g.oy, 0, g.oy + g.cs*g.rows); gl.addColorStop(0, 'rgba(80,180,255,.25)'); gl.addColorStop(1, 'rgba(10,60,120,.25)'); q.fillStyle = gl; q.fillRect(g.ox, g.oy, g.cs*g.cols, g.cs*g.rows);
+        g.bgc = c; }
+      mx.drawImage(g.bgc, 0, 0);
+      mx.strokeStyle = 'rgba(255,255,255,.12)'; mx.lineWidth = 6; for(let i=0;i<3;i++){ const x = (g.t*20 + i*g.W/3) % (g.W + 80) - 40; mx.beginPath(); mx.moveTo(x, g.oy); mx.lineTo(x - 60, g.oy + g.cs*g.rows); mx.stroke(); }
+    },
+    pipe(w){   // cano de PVC/inox
+      const hor = w.w > w.h, gr = hor ? mx.createLinearGradient(0, w.y, 0, w.y + w.h) : mx.createLinearGradient(w.x, 0, w.x + w.w, 0);
+      gr.addColorStop(0, '#5d6b75'); gr.addColorStop(.35, '#dfe6eb'); gr.addColorStop(.55, '#a9b6bf'); gr.addColorStop(1, '#4c5861');
+      mx.fillStyle = gr; mx.beginPath(); mx.roundRect(w.x, w.y, w.w, w.h, 2); mx.fill(); },
+    joint(g, w){   // conexões nas pontas
+      const t = Math.min(w.w, w.h), hor = w.w > w.h, e = [[w.x, w.y], hor ? [w.x + w.w - t, w.y] : [w.x, w.y + w.h - t]];
+      for(const [x, y] of e){ const gr = mx.createLinearGradient(x, y, x + t, y + t); gr.addColorStop(0, '#e9eef2'); gr.addColorStop(1, '#7d8a93'); mx.fillStyle = gr; mx.beginPath(); mx.roundRect(x - 2, y - 2, t + 4, t + 4, 3); mx.fill();
+        mx.fillStyle = 'rgba(0,0,0,.35)'; mx.beginPath(); mx.arc(x + t/2, y + t/2, 1.2, 0, 7); mx.fill(); } },
     hitWall(g, x, y, r){ for(const w of g.walls){ const cx = Math.max(w.x, Math.min(x, w.x + w.w)), cy = Math.max(w.y, Math.min(y, w.y + w.h)); if((x - cx)**2 + (y - cy)**2 < r*r) return true; } return false; },
     step(g, dt){
       for(const p of g.pred){   // bloqueia 2,4 s → sai para o corredor lateral → espera 1,8 s (brecha) → volta
@@ -5931,9 +5936,9 @@ const MGI = {
       mgInfo(`⏱ ${Math.ceil(g.time)}s`);
     },
     draw(g){
-      mx.fillStyle = 'rgba(217,192,138,.18)'; mx.fillRect(g.ox, g.oy, g.cs*g.cols, g.cs*g.rows);
-      for(const w of g.walls){ const gr = mx.createLinearGradient(w.x, w.y, w.x + w.w, w.y + w.h); gr.addColorStop(0, '#6d7a84'); gr.addColorStop(1, '#3f4a52'); mx.fillStyle = gr; mx.beginPath(); mx.roundRect(w.x, w.y, w.w, w.h, Math.min(w.w, w.h)/2); mx.fill();
-        if(w.w * w.h > 600 && ((w.x*7 + w.y*3) | 0) % 5 === 0){ mx.fillStyle = '#ff7aa2'; mx.beginPath(); mx.arc(w.x + w.w/2, w.y + w.h/2, Math.min(w.w, w.h)*.45, 0, 7); mx.fill(); } }
+      this.bg(g);
+      for(const w of g.walls) this.pipe(w);
+      for(const w of g.walls) this.joint(g, w);
       const pu = .6 + .4*Math.sin(g.t*4), gl = mx.createRadialGradient(g.exit.x, g.exit.y, 2, g.exit.x, g.exit.y, g.cs*.7); gl.addColorStop(0, `rgba(255,226,122,${.8*pu})`); gl.addColorStop(1, 'rgba(255,226,122,0)');
       mx.fillStyle = gl; mx.beginPath(); mx.arc(g.exit.x, g.exit.y, g.cs*.7, 0, 7); mx.fill(); mx.fillStyle = '#fff'; mx.font = '900 11px system-ui'; mx.textAlign = 'center'; mx.textBaseline = 'middle'; mx.fillText('SAÍDA', g.exit.x, g.exit.y - g.cs*.3);
       for(const q of g.trail){ mx.fillStyle = `rgba(230,248,255,${.5 - q.t*.7})`; mx.beginPath(); mx.arc(q.x, q.y, 2, 0, 7); mx.fill(); }
@@ -5946,65 +5951,56 @@ const MGI = {
       if(g.tgt){ mx.strokeStyle = 'rgba(255,255,255,.35)'; mx.setLineDash([3,4]); mx.beginPath(); mx.moveTo(f.x, f.y); mx.lineTo(g.tgt.x, g.tgt.y); mx.stroke(); mx.setLineDash([]); }
     }
   },
-  // ---------- ARPÃO (barco em cima, arpão balança, dispara e recolhe) ----------
+  // ---------- ARPÃO (3 vidas, tudo no mesmo cenário) ----------
   arpao:{
     intro:1,
-    init(g){ g.round = 1; g.shots = 3; g.coins = 0; g.pearls = 0; g.time = 45; g.msg = null; g.sea = g.H*.15; g.px = g.W/2; g.py = g.sea + 4; this.setup(g); $mg.querySelector('.mgb').innerHTML = ''; },
-    setup(g){
-      const R = g.round, W = g.W, H = g.H, top = g.sea + 40, bot = H - 30, gem = R === 3 || R === 5;
-      const pool = SP.filter(x => x.r <= 2).sort(() => Math.random() - .5);
-      g.want = gem ? {gem:1} : {sp:pool[0]};
-      const lane = () => top + Math.random()*(bot - top - 20), vx = k => (Math.random() < .5 ? -1 : 1)*(k + Math.random()*20 + R*6);
-      g.ents = [];
-      const add = o => g.ents.push(Object.assign({x:Math.random()*W, y:lane(), ph:Math.random()*6}, o));
-      if(gem){ add({k:'gem', vx:vx(14), y:bot - 14 - Math.random()*40}); add({k:'gem', vx:vx(14), y:top + Math.random()*80}); }
-      else { add({k:'fish', sp:pool[0], vx:vx(40)}); add({k:'fish', sp:pool[0], vx:vx(40)}); }
-      for(let i=1;i<5;i++) add({k:'fish', sp:pool[i], vx:vx(40)});
-      for(let i=0;i<1 + (R > 2 ? 1 : 0) + (R > 4 ? 1 : 0);i++) add({k:'shark', vx:vx(30), len:100 + Math.random()*20});
-      for(let i=0;i<3;i++) add({k:'trash', t:['bota','lata','pneu','garrafa'][Math.floor(Math.random()*4)], vx:vx(8)*.5});
-      g.h = null; g.ang = 0;
-      this.info(g);
+    init(g){ g.lives = 3; g.coins = 0; g.pearls = 0; g.fishN = 0; g.msg = null; g.sea = g.H*.15; g.px = g.W/2; g.py = g.sea + 4; g.turn = 10; g.ents = []; g.lvl = 0;
+      for(let i=0;i<14;i++) this.spawn(g, true); $mg.querySelector('.mgb').innerHTML = ''; this.info(g); },
+    zone(g, k){ const top = g.sea + 34, bot = g.H - 26, mid = top + (bot - top)*.55;   // tubarões e lixo em cima, peixes mais no fundo
+      return k === 'fish' ? [mid - 10, bot - 10] : k === 'pearl' ? [mid, bot - 8] : [top, mid + 20]; },
+    spawn(g, any){
+      const n = c => g.ents.filter(e => e.k === c).length, W = g.W;
+      const want = {shark:3 + Math.min(2, Math.floor(g.lvl/3)), trash:4 + Math.min(2, Math.floor(g.lvl/2)), fish:5, pearl:n('pearl') ? 0 : (Math.random() < .35 ? 1 : 0)};
+      const k = ['shark','trash','fish','pearl'].find(c => n(c) < want[c]); if(!k) return;
+      const [y0, y1] = this.zone(g, k), dir = Math.random() < .5 ? -1 : 1, sp = SP.filter(x => x.r <= 2)[Math.floor(Math.random()*12)];
+      const v = (k === 'shark' ? 45 : k === 'trash' ? 18 : k === 'pearl' ? 30 : 55) + Math.random()*25 + g.lvl*4;
+      g.ents.push({k, sp, t:['bota','lata','pneu','garrafa'][Math.floor(Math.random()*4)], len:95 + Math.random()*25, y:y0 + Math.random()*(y1 - y0), ph:Math.random()*6,
+        x:any ? Math.random()*W : (dir > 0 ? -60 : W + 60), vx:dir*v});
     },
-    info(g){ mgInfo(`Pegue: ${g.want.gem ? '💎 Joia' : g.want.sp.nome} · 🔱×${g.shots} · ${g.round}/5`); },
-    tap(g){ if(g.h || g.msg || g.done) return; const a = g.ang; g.h = {x:g.px, y:g.py, dx:Math.sin(a), dy:Math.cos(a), st:'down', got:null}; mgS('cast'); },
-    hitEnt(g, x, y){ for(const e of g.ents){ const dx = x - e.x, dy = y - e.y;
+    info(g){ mgInfo(`${'❤️'.repeat(Math.max(0, g.lives))} · 🐟 ${g.fishN} · ⏱ ${Math.ceil(g.turn)}s`); },
+    tap(g){ if(g.h || g.msg || g.done || g.lives <= 0) return; const a = g.ang; g.h = {x:g.px, y:g.py, dx:Math.sin(a), dy:Math.cos(a), st:'down', got:null}; mgS('cast'); },
+    hitEnt(g, x, y){ for(const e of g.ents){ if(e.caught) continue; const dx = x - e.x, dy = y - e.y;
       if(e.k === 'shark' ? Math.abs(dx) < e.len*.45 && Math.abs(dy) < e.len*.13 : e.k === 'fish' ? Math.hypot(dx, dy*1.4) < e.sp.tam*1.3 : Math.hypot(dx, dy) < 15) return e; } return null; },
+    lose(g, s){ g.lives--; mgS('bad'); buzz([60,30,90]); g.msg = {s, t:1.2, then:() => { if(g.lives <= 0) this.end(g); else { g.turn = 10; this.info(g); } }}; this.info(g); },
+    end(g){ mgEnd(g.fishN ? `🔱 ${g.fishN} peixe${g.fishN > 1 ? 's' : ''} fisgado${g.fishN > 1 ? 's' : ''}!` : '🔱 Fim da pescaria', g.coins, g.pearls); },
     step(g, dt){
-      const W = g.W, H = g.H;
-      for(const e of g.ents){ if(e.caught) continue; e.ph += dt; e.x += e.vx*dt; if(e.k === 'trash') e.y += Math.sin(e.ph*1.5)*6*dt; if(e.x < -70) e.x = W + 70; if(e.x > W + 70) e.x = -70; }
+      const W = g.W;
+      for(const e of g.ents){ if(e.caught) continue; e.ph += dt; e.x += e.vx*dt; if(e.k === 'trash') e.y += Math.sin(e.ph*1.5)*6*dt; }
+      g.ents = g.ents.filter(e => e.caught || (e.x > -90 && e.x < W + 90)); if(Math.random() < dt*3) this.spawn(g, false);
       if(g.msg){ g.msg.t -= dt; if(g.msg.t <= 0){ const m = g.msg; g.msg = null; m.then && m.then(); } return; }
-      g.time -= dt; mgCount(g, g.time);
-      if(g.time <= 0){ mgEnd(g.coins || g.pearls ? '⏰ Fim do tempo!' : '⏰ O tempo acabou!', g.coins, g.pearls); return; }
-      if(!g.h){ g.ang = Math.sin(g.t*1.6)*1.1; return; }   // arpão balançando, esperando o toque
+      if(!g.h){ g.ang = Math.sin(g.t*1.6)*1.1; g.turn -= dt; this.info(g);
+        if(g.turn <= 0) this.lose(g, '⏰ Demorou para lançar! −1 vida'); return; }
       const h = g.h;
       if(h.st === 'down'){
-        h.x += h.dx*520*dt; h.y += h.dy*520*dt;
+        h.x += h.dx*540*dt; h.y += h.dy*540*dt;
         const e = this.hitEnt(g, h.x, h.y);
-        if(e){
-          if(e.k === 'shark'){ h.st = 'up'; h.cut = 1; g.shots--; mgS('bad'); buzz([60,30,60]); this.say(g, '🦈 O tubarão cortou a linha!'); return; }
-          h.got = e; e.caught = 1; h.st = 'up';
-          const ok = g.want.gem ? e.k === 'gem' : (e.k === 'fish' && e.sp.id === g.want.sp.id);
-          if(e.k === 'trash'){ g.shots--; mgS('bad'); this.say(g, '🗑️ Fisgou lixo! Perdeu um arpão'); }
-          else if(!ok){ mgS('bad'); buzz([80,40,160]); g.shark = {x:-90, y:e.y}; g.msg = {s:e.k === 'gem' ? 'Não era a joia! Lá vem o tubarão!' : 'Peixe errado! Lá vem o tubarão!', t:2, then:() => mgEnd('🦈 Peixe errado! O tubarão espantou tudo', g.coins, g.pearls)}; }
-          else mgS('collect');
-          return; }
-        if(h.x < 0 || h.x > W || h.y > H - 10) h.st = 'up';
+        if(e){ h.st = 'up';
+          if(e.k === 'shark'){ h.cut = 1; this.lose(g, '🦈 Tubarão! Cortou a linha −1 vida'); return; }
+          h.got = e; e.caught = 1; if(e.k === 'trash'){ this.lose(g, '🗑️ Lixo! −1 vida'); } else mgS('collect'); return; }
+        if(h.x < 0 || h.x > W || h.y > g.H - 10) h.st = 'up';
       } else {
-        const dx = g.px - h.x, dy = g.py - h.y, d = Math.hypot(dx, dy), sp = (h.got && h.got.k === 'trash' ? 220 : 380)*dt;
-        if(d <= sp){ const got = h.got; g.h = null;
+        const dx = g.px - h.x, dy = g.py - h.y, d = Math.hypot(dx, dy), sp = 420*dt;
+        if(d <= sp){ const got = h.got; g.h = null; g.turn = 10;
           if(got){ g.ents.splice(g.ents.indexOf(got), 1);
-            if(got.k === 'gem'){ g.pearls++; this.say(g, '💎 Joia! +1 pérola', () => this.next(g)); }
-            else if(got.k === 'fish'){ const c = mgCoins(30 + 10*g.round); g.coins += c; this.say(g, `🎯 ${got.sp.nome}! +${fmt(c)}`, () => this.next(g)); } }
-          if(g.shots <= 0 && !g.msg) mgEnd(g.coins || g.pearls ? '🔱 Acabaram os arpões' : '🔱 Sem arpões!', g.coins, g.pearls);
-          return; }
+            if(got.k === 'pearl'){ g.pearls++; fx2(g, '⚪ +1 pérola'); }
+            else if(got.k === 'fish'){ const c = mgCoins(12 + 6*got.sp.r); g.coins += c; g.fishN++; g.lvl++; fx2(g, `🐟 ${got.sp.nome} +${fmt(c)}`); } }
+          this.info(g); return; }
         h.x += dx/d*sp; h.y += dy/d*sp; if(h.got){ h.got.x = h.x; h.got.y = h.y + 10; }
       }
+      function fx2(g, s){ g.pop = {s, t:1}; }
     },
-    say(g, s, then){ g.msg = {s, t:1.1, then: then || (() => { if(g.shots <= 0) return; this.info(g); })}; this.info(g); },
-    next(g){ g.round++; if(g.round > 5){ g.coins += mgCoins(40); mgEnd('🔱 Mestre do arpão!', g.coins, g.pearls + 1); } else this.setup(g); },
-    drawGem(x, y, s, t){ mx.save(); mx.translate(x, y); mx.fillStyle = '#4fe3ff'; mx.beginPath(); mx.moveTo(0, s); mx.lineTo(-s, -s*.2); mx.lineTo(-s*.55, -s*.7); mx.lineTo(s*.55, -s*.7); mx.lineTo(s, -s*.2); mx.closePath(); mx.fill();
-      mx.globalAlpha = .45; mx.fillStyle = '#fff'; mx.beginPath(); mx.moveTo(-s*.55, -s*.7); mx.lineTo(-s*.15, -s*.2); mx.lineTo(0, s); mx.lineTo(-s, -s*.2); mx.closePath(); mx.fill();
-      mx.globalAlpha = .5 + .5*Math.sin((t||0)*5); mx.fillStyle = '#fff'; mx.fillRect(s*.4, -s*.9, 2, 2); mx.restore(); },
+    drawGem(x, y, s, t){ mx.save(); mx.translate(x, y); const gr = mx.createRadialGradient(-s*.3, -s*.3, 1, 0, 0, s); gr.addColorStop(0, '#ffffff'); gr.addColorStop(.5, '#f1e9ff'); gr.addColorStop(1, '#b9a8d8');
+      mx.fillStyle = gr; mx.beginPath(); mx.arc(0, 0, s, 0, 7); mx.fill(); mx.globalAlpha = .5 + .5*Math.sin((t||0)*5); mx.fillStyle = '#fff'; mx.beginPath(); mx.arc(s*.9, -s*.9, 1.6, 0, 7); mx.fill(); mx.restore(); },
     drawTrash(e){ mx.save(); mx.translate(e.x, e.y); mx.rotate(Math.sin(e.ph)*.3);
       if(e.t === 'bota'){ mx.fillStyle = '#5a3b22'; mx.beginPath(); mx.moveTo(-6,-12); mx.lineTo(4,-12); mx.lineTo(4,4); mx.lineTo(12,6); mx.lineTo(12,11); mx.lineTo(-6,11); mx.closePath(); mx.fill(); mx.fillStyle = '#2d1d10'; mx.fillRect(-6, 9, 18, 3); }
       else if(e.t === 'lata'){ mx.fillStyle = '#b0b8bf'; mx.fillRect(-6,-10,12,20); mx.fillStyle = '#d33'; mx.fillRect(-6,-4,12,8); mx.fillStyle = '#80888f'; mx.fillRect(-6,-11,12,2); }
@@ -6012,35 +6008,30 @@ const MGI = {
       else { mx.fillStyle = 'rgba(120,200,140,.75)'; mx.beginPath(); mx.roundRect(-5,-8,10,18,3); mx.fill(); mx.fillRect(-2,-13,4,6); }
       mx.restore(); },
     draw(g){ const W = g.W, H = g.H, s = g.sea;
-      // céu, mar, fundo
       const sk = mx.createLinearGradient(0,0,0,s); sk.addColorStop(0,'#6fd0ff'); sk.addColorStop(1,'#bfeaff'); mx.fillStyle = sk; mx.fillRect(0,0,W,s);
-      mx.fillStyle = '#fff6b0'; mx.beginPath(); mx.arc(W*.8, s*.35, 9, 0, 7); mx.fill();
+      mx.fillStyle = '#fff6b0'; mx.beginPath(); mx.arc(W*.85, s*.35, 9, 0, 7); mx.fill();
       const sea = mx.createLinearGradient(0,s,0,H); sea.addColorStop(0,'#2a8fd8'); sea.addColorStop(1,'#123e8a'); mx.fillStyle = sea; mx.fillRect(0,s,W,H-s);
       mx.strokeStyle = 'rgba(255,255,255,.7)'; mx.lineWidth = 2; mx.beginPath(); for(let x=0;x<=W;x+=8) mx.lineTo(x, s + Math.sin(x*.05 + g.t*2)*1.5); mx.stroke();
       mx.fillStyle = 'rgba(20,90,50,.55)'; for(let i=0;i<9;i++){ const x = (i*61 + 20) % W, hh = 40 + (i*29)%50; mx.beginPath(); mx.moveTo(x-5, H); mx.quadraticCurveTo(x + Math.sin(g.t + i)*8, H - hh*.6, x, H - hh); mx.quadraticCurveTo(x + 6 + Math.sin(g.t + i)*8, H - hh*.5, x + 5, H); mx.fill(); }
       mx.fillStyle = '#d9c08a'; mx.fillRect(0, H - 8, W, 8);
-      // criaturas e lixo
-      for(const e of g.ents){ if(e.k === 'gem') this.drawGem(e.x, e.y, 9, g.t + e.ph); else if(e.k === 'trash') this.drawTrash(e);
+      for(const e of g.ents){ if(e.k === 'pearl') this.drawGem(e.x, e.y, 7, g.t + e.ph); else if(e.k === 'trash') this.drawTrash(e);
         else if(e.k === 'shark') drawShark(mx, e.x, e.y, e.vx > 0 ? 1 : -1, e.len, g.t + e.ph);
-        else { mx.save(); mx.translate(e.x, e.y); if(e.caught) mx.rotate(-Math.PI/2); mx.scale(1.3, 1.3); drawFishShape(mx, e.sp, {s:e.sp.tam, dir:e.vx > 0 ? 1 : -1, ph:g.t*12 + e.ph, vy:0, t:g.t, noAura:true}); mx.restore(); } }
-      // linha e arpão
+        else { mx.save(); mx.translate(e.x, e.y); if(e.caught) mx.rotate(-Math.PI/2); mx.scale(1.25, 1.25); drawFishShape(mx, e.sp, {s:e.sp.tam, dir:e.vx > 0 ? 1 : -1, ph:g.t*12 + e.ph, vy:0, t:g.t, noAura:true}); mx.restore(); } }
       const h = g.h, ang = h ? Math.atan2(h.dx, h.dy) : g.ang, tx = h ? h.x : g.px + Math.sin(ang)*26, ty = h ? h.y : g.py + Math.cos(ang)*26;
       if(!h){ mx.strokeStyle = 'rgba(255,255,255,.3)'; mx.setLineDash([3,6]); mx.beginPath(); mx.moveTo(tx, ty); mx.lineTo(g.px + Math.sin(ang)*H, g.py + Math.cos(ang)*H); mx.stroke(); mx.setLineDash([]); }
       if(!(h && h.cut)){ mx.strokeStyle = '#efe3c4'; mx.lineWidth = 1.4; mx.beginPath(); mx.moveTo(g.px, g.py); mx.lineTo(tx, ty); mx.stroke(); }
       mx.save(); mx.translate(tx, ty); mx.rotate(-ang); mx.fillStyle = '#c9d2da'; mx.fillRect(-1.5, -20, 3, 20); mx.beginPath(); mx.moveTo(0, 8); mx.lineTo(-5, -1); mx.lineTo(5, -1); mx.fill(); mx.restore();
-      // barquinho
       mx.save(); mx.translate(g.px, s - 2 + Math.sin(g.t*2)*1.5);
       mx.fillStyle = '#fff'; mx.fillRect(-10, -26, 18, 14); mx.fillStyle = '#3a5a80'; mx.fillRect(-6, -22, 5, 5); mx.fillStyle = '#c0392b'; mx.fillRect(-12, -29, 22, 4);
       mx.strokeStyle = '#5a3b22'; mx.lineWidth = 2; mx.beginPath(); mx.moveTo(14, -12); mx.lineTo(14, -44); mx.stroke();
       mx.fillStyle = '#ffd24a'; mx.beginPath(); mx.arc(20, -16, 4, 0, 7); mx.fill(); mx.fillStyle = '#f2c29b'; mx.beginPath(); mx.arc(20, -13, 3, 0, 7); mx.fill();
       mx.fillStyle = '#e8e8e8'; mx.beginPath(); mx.moveTo(-34, -12); mx.lineTo(34, -12); mx.lineTo(26, 4); mx.lineTo(-28, 4); mx.closePath(); mx.fill();
       mx.fillStyle = '#c0392b'; mx.beginPath(); mx.moveTo(-31, -6); mx.lineTo(31, -6); mx.lineTo(28, 0); mx.lineTo(-29, 0); mx.closePath(); mx.fill(); mx.restore();
-      // tubarão do erro
-      if(g.shark){ g.shark.x += 300/60; drawShark(mx, g.shark.x, g.shark.y, 1, 140, g.t); }
-      // alvo no canto
-      mx.fillStyle = 'rgba(0,20,40,.55)'; mx.beginPath(); mx.roundRect(8, s + 8, 92, 44, 10); mx.fill(); mx.fillStyle = '#ffe27a'; mx.font = '900 10px system-ui'; mx.textAlign = 'left'; mx.textBaseline = 'top'; mx.fillText('PEGUE', 16, s + 13);
-      if(g.want.gem) this.drawGem(70, s + 32, 9, g.t); else { mx.save(); mx.translate(66, s + 34); mx.scale(.75, .75); drawFishShape(mx, g.want.sp, {s:g.want.sp.tam, dir:1, ph:g.t*10, vy:0, t:g.t, noAura:true}); mx.restore(); }
-      mx.font = '15px system-ui'; mx.textAlign = 'right'; mx.textBaseline = 'top'; mx.fillText('🔱'.repeat(Math.max(0, g.shots)), W - 10, s + 12);
+      // HUD: vidas, peixes e tempo do lançamento
+      mx.font = '15px system-ui'; mx.textAlign = 'left'; mx.textBaseline = 'top'; mx.fillText('❤️'.repeat(Math.max(0, g.lives)), 10, s + 10);
+      if(!g.h && !g.msg){ const k = Math.max(0, g.turn)/10; mx.fillStyle = 'rgba(0,0,0,.35)'; mx.fillRect(W - 110, s + 14, 100, 8); mx.fillStyle = k < .3 ? '#ff6b6b' : '#ffe27a'; mx.fillRect(W - 110, s + 14, 100*k, 8);
+        mx.fillStyle = '#fff'; mx.font = '900 11px system-ui'; mx.textAlign = 'right'; mx.fillText(`Lançar: ${Math.ceil(g.turn)}s`, W - 10, s + 26); }
+      if(g.pop){ g.pop.t -= 1/60; if(g.pop.t > 0){ mx.globalAlpha = Math.min(1, g.pop.t*2); mx.fillStyle = '#ffe27a'; mx.font = '900 15px system-ui'; mx.textAlign = 'center'; mx.textBaseline = 'middle'; mx.fillText(g.pop.s, W/2, s + 34); mx.globalAlpha = 1; } }
       if(g.msg){ mx.fillStyle = 'rgba(0,20,40,.65)'; mx.beginPath(); mx.roundRect(W/2 - 140, H*.5 - 18, 280, 36, 12); mx.fill(); mx.fillStyle = '#ffe27a'; mx.font = '900 15px system-ui'; mx.textAlign = 'center'; mx.textBaseline = 'middle'; mx.fillText(g.msg.s, W/2, H*.5); }
     }
   },
