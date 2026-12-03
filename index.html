@@ -611,7 +611,7 @@ const nFish = () => S.fish.filter(f => !f.fry).length;
 const costMul = () => 1 + S.up.ration*.08;   // upgrades acompanham (devagar) o valor da moeda
 const upCost = u => nice(upCost0(u));
 const upCost0 = u => u.costs ? Math.ceil(u.costs[Math.min(u.costs.length-1, S.up[u.id])]*costMul()) : u.id === 'ration' && S.up.ration === 0 ? 8 : Math.ceil(u.base * Math.pow(u.k, S.up[u.id]) * (u.id === 'ration' ? 1 : costMul()));   // proporcional ao valor da moeda que cai
-const chestPrice = () => 500;   // baú comum: preço fixo
+const chestPrice = () => (S.chests||0) < 3 ? 0 : 500;   // baú comum: os 3 primeiros grátis, depois 500 fixo
 const pchestPrice = () => Math.ceil(10 * Math.pow(1.15, S.pchests));
 const coinVal = f => (tpa.lv < .3 ? 0 : 1) * spById(f.sp).base * MEAL * TIERM[f.tier] * (f.shiny ? SHINY_MULT : 1) * foodQ() * mult() * DBG.coin;
 const income = () => S.fish.reduce((a,f)=>a+(f.dead||f.sick||f.fry ? 0 : coinVal(f)/6),0);
@@ -3890,7 +3890,7 @@ function render(){
   if(tab==='bau'){
     const p = chestPrice(), pp = pchestPrice();
     h += `<div class="item chi"><img class="chico" src="${chestIcon(0)}" alt=""><div class="t"><b>Baú comum</b><span>Peixes Comuns ou Raros, com uma chance mínima de Lendário. Já abriu ${S.chests}.</span></div>
-      <button data-a="chest" data-cost="${p}">${fmt(p)}</button></div>`;
+      <button data-a="chest" data-cost="${p}">${p ? fmt(p) : `Grátis (${3 - S.chests})`}</button></div>`;
     h += `<div class="item chi prem"><img class="chico" src="${chestIcon(1)}" alt=""><div class="t"><b>Baú de pérolas</b><span>Peixes Épicos ou Lendários, com uma chance rara de Platina. Já abriu ${S.pchests}.</span></div>
       <button data-a="chest2" data-pcost="${pp}"><i class="pearl"></i> ${pp}</button></div>`;
     const sp3 = schestPrice();
