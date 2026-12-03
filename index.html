@@ -5056,7 +5056,7 @@ function achWatch(){
 const TUT = [
   {t:'Abra seu primeiro baú', d:'Toque no botão amarelo do baú comum', ok:()=>S.chests + S.pchests > 0, hi:['#tabs button[data-t="bau"]','#list button[data-a="chest"]']},
   {t:'Alimente os peixes', d:'Toque na água para soltar ração', ok:()=>(S.st.feed||0) >= 1, hi:['#cv']},
-  {t:'Colete as moedas', d:'Toque nas moedas que caírem (3 vezes)', ok:()=>(S.st.coin||0) >= 3, hi:['#cv']},
+  {t:'Colete uma moeda', d:'Toque na moeda que cair', ok:()=>(S.st.coin||0) >= 1, hi:['#cv']},
   {t:'Compre uma melhoria', d:'Aba Upgrade: a ração nutritiva faz os filhotes crescerem mais rápido', ok:()=>(S.st.up||0) >= 1, cv:1, hi:['#tabs button[data-t="up"]','#list button[data-a="up"][data-id="ration"]']},
   {t:'Veja as missões do dia', d:'Prêmios todo dia e conquistas com pérolas', ok:()=>!!S.tutQ, hi:['#tabs button[data-t="qst"]']},
   {t:'Conheça as ferramentas', d:'Toque na vassoura no canto de cima: esponja, mangueira, balde e foto', ok:()=>!!S.tutF, hi:['#fab']},
