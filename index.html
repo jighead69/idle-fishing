@@ -2740,10 +2740,28 @@ function abrirBauCamarao(){
   S.shrimp.push({c:c.id, shiny, tier:1}); qc('chest'); save();
   mostrarCamarao(c, shiny);
 }
+const LIGHTS = {
+  branca:{nome:'Branca', d:'Luz padrão do aquário', pr:0},
+  azul:{nome:'Azul actínica', d:'Água azul profunda, as cores dos peixes brilham', col:'#3d6dff', a:.12, pr:2500},
+  rosa:{nome:'Rosa para plantas', d:'Realça os vermelhos e o verde das plantas', col:'#ff5fb0', a:.10, pr:5000},
+  ambar:{nome:'Âmbar pôr do sol', d:'Luz quente, clima de fim de tarde', col:'#ff9a3c', a:.11, pr:8000},
+  verde:{nome:'Verde esmeralda', d:'Clima de rio da floresta', col:'#2fe08a', a:.09, pr:12000},
+  roxo:{nome:'Roxo noturno', d:'Aquário de madrugada, misterioso', col:'#8a4dff', a:.13, pr:18000},
+  arco:{nome:'Arco-íris', d:'Muda de cor devagarinho, sem parar', rb:1, a:.10, pr:25000},
+};
+function lightCol(){ const L = LIGHTS[S.light] || LIGHTS.branca; return L.rb ? `hsl(${(time*18)%360},85%,60%)` : L.col; }
+function drawLightTint(){   // pinta levemente o aquário com a cor da luz
+  const L = LIGHTS[S.light]; if(!L || !L.a) return; const col = lightCol();
+  ctx.save(); ctx.globalCompositeOperation = 'soft-light'; ctx.globalAlpha = Math.min(1, L.a*4.2); ctx.fillStyle = col; ctx.fillRect(0,0,W,H);
+  ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = L.a*.75; ctx.fillRect(0,0,W,H);
+  const g = ctx.createLinearGradient(0,0,0,H*.6); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.globalAlpha = L.a*.9; ctx.fillStyle = g; ctx.fillRect(0,0,W,H*.6);
+  ctx.restore(); }
+function lightIcon(k){ const L = LIGHTS[k]; return L.rb ? 'conic-gradient(#ff5f5f,#ffd54f,#5fff8a,#4fc3f7,#8a4dff,#ff5fb0,#ff5f5f)' : `radial-gradient(circle at 35% 35%,#fff,${L.col||'#fff8d6'} 55%,${L.col ? L.col+'88' : '#e0d6a8'})`; }
 function drawLamps(){
+  const lc = S.light && S.light !== 'branca' ? lightCol() : '#fff8d6';
   for(const lx of [W*.27, W*.73]){
     ctx.fillStyle = '#cfd8dc'; ctx.beginPath(); ctx.roundRect(lx-11,0,22,7,3); ctx.fill();
-    ctx.fillStyle = '#fff8d6'; ctx.beginPath(); ctx.roundRect(lx-7,5,14,3,1.5); ctx.fill();
+    ctx.fillStyle = lc; ctx.beginPath(); ctx.roundRect(lx-7,5,14,3,1.5); ctx.fill();
   }
 }
 function drawTankFx(){
@@ -3308,7 +3326,7 @@ function draw(){
   const order = [...S.fish].sort((a,b)=>V(a).y-V(b).y);
   for(const f of order){ if(netA && netA.T.m === f && netA.ph !== 'down') continue; drawFish(f); }
   drawNetA(); drawPinA();
-  drawNight();
+  drawNight(); drawLightTint();
   drawHandNet(); drawFishCard();
   for(const q of shells) drawShell(q);
   for(const c of coins) drawCoin(c);
@@ -3859,6 +3877,8 @@ $list.addEventListener('click', e => {
   else if(a==='ach'){ achClaim(id); }
   else if(a==='bulk'){ S.bulk = +id; }
   else if(a==='edit'){ editMode = !editMode; if(!editMode){ selectOrn(null); toast('Tudo fixo'); } else toast('Toque num enfeite para mudar o tamanho'); }
+  else if(a==='lightuse'){ if(S.lightOwn[id]){ S.light = id; sfx('coin'); } }
+  else if(a==='lightbuy'){ const L = LIGHTS[id]; if(!L || S.coins < L.pr) return; S.coins -= L.pr; S.lightOwn[id] = 1; S.light = id; sfx('coin'); toast('💡 Nova luz: ' + L.nome); }
   else if(a==='subuse'){ if(S.subOwn[id]){ S.sub = id; sfx('coin'); } }
   else if(a==='subbuy'){ const pr = SUB_PRICE[id]||0; if(S.coins < pr) return; S.coins -= pr; S.subOwn[id] = 1; S.sub = id; sfx('coin'); toast('Novo substrato: ' + SUBS[id].nome); }
   else if(a==='prest'){ prestige(); }
@@ -3927,6 +3947,12 @@ function render(){
       PLANTS.map(pl => { const k = S.plantSeen[pl.id]; return `<div${pl.hi?' class="hi"':''}><img src="${plantIconURL(pl.id,!!k)}"><br>${k?pl.nome:'???'}${pl.hi?'<br><small>High Tech</small>':''}</div>`; }).join('') + `</div>`;
   } else if(tab==='orn'){
     h += `<button class="editb ${editMode?'on':''}" data-a="edit">✏️ ${editMode ? 'Edição LIGADA: toque aqui para terminar' : 'Editar: mover, redimensionar ou remover'}</button>`;
+    h += `<div class="lbx">Luzes</div>`;
+    for(const [k,v] of Object.entries(LIGHTS)){
+      const own = !!S.lightOwn[k], cur = (S.light||'branca') === k;
+      h += `<div class="item"><i class="subic" style="background:${lightIcon(k)};border-radius:50%"></i><div class="t"><b>${v.nome}</b><span>${cur ? 'Em uso' : v.d}</span></div>
+      ${cur ? '<button class="max">✓</button>' : own ? `<button data-a="lightuse" data-id="${k}">Usar</button>` : `<button data-a="lightbuy" data-id="${k}" data-cost="${v.pr}">${fmt(v.pr)}</button>`}</div>`;
+    }
     h += `<div class="lbx">Substratos</div>`;
     for(const [k,v] of Object.entries(SUBS)){
       const own = !!S.subOwn[k], cur = S.sub === k, pr = SUB_PRICE[k]||0;
@@ -4750,6 +4776,7 @@ for(const k of ['tank','filter','ration','auto','collect','sponge','hose','bucke
 S.amp = S.amp || [];
 if(S.up.tank > 17) S.up.tank = 17;
 if(!S.upV3){ S.upV3 = 1; S.up.filter = Math.min(10, S.up.filter*2); S.up.auto = Math.min(20, S.up.auto); S.up.sponge = Math.min(5, S.up.sponge); }
+S.lightOwn = S.lightOwn || {}; S.lightOwn.branca = 1; S.light = S.light || 'branca';
 S.subOwn = S.subOwn || {}; S.subOwn.sand = 1; if(S.sub) S.subOwn[S.sub] = 1;
 if(!S.spV){ S.spV = 2; for(const f of S.fish) if(SP_MIG[f.sp]) f.sp = SP_MIG[f.sp];
   const ns = {}; for(const k in S.seen){ const m = k.match(/^([a-z]+)(.*)$/); if(!m) continue; ns[(SP_MIG[m[1]]||m[1]) + m[2]] = S.seen[k]; } S.seen = ns;
