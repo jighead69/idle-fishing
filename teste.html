@@ -3548,7 +3548,7 @@ function stepBreeding(dt){
   }
   const gm = growMul();
   for(const f of S.fish){ if(f.fry){ const v = V(f); v.fed = Math.max(0, (v.fed||0) - dt); f.age = (f.age||0) + dt*gm*(v.fed ? 1.6 : 1)/GROW_T;
-    if(f.age >= 1){ delete f.fry; delete f.age; fx.push({k:'txt', x:v.x, y:v.y-18, t:0, s:'adulto!', c:'#c8ffd0'}); sfx('collect'); dirty = true; save(); } } }
+    if(f.age >= 1){ delete f.fry; delete f.age; fx.push({k:'txt', x:v.x, y:v.y-18, t:0, s:'adulto!', c:'#c8ffd0'}); sfx('collect'); qc('grow'); dirty = true; save(); } } }
 }
 function forceBreed(){
   const ps = breedPairs();
@@ -3979,8 +3979,8 @@ $list.addEventListener('click', e => {
   else if(a==='chest3'){ abrirBauCamarao(); }
   else if(a==='pchest'){ abrirBauPlanta(false); }
   else if(a==='pchest2'){ abrirBauPlanta(true); }
-  else if(a==='qclaim'){ qClaim(+id); }
-  else if(a==='qbonus'){ qBonus(); }
+  else if(a==='qclaim'){ qClaim(+id, !!b.dataset.w); }
+  else if(a==='qbonus'){ qBonus(!!b.dataset.w); }
   else if(a==='ach'){ achClaim(id); }
   else if(a==='bulk'){ S.bulk = +id; }
   else if(a==='edit'){ editMode = !editMode; if(!editMode){ selectOrn(null); toast('Tudo fixo'); } else toast('Toque num enfeite para mudar o tamanho'); }
@@ -4217,7 +4217,7 @@ function offline(){
   if(secs > 60) S.wd = Math.min(.95, Math.max(S.wd + secs*poopRate()*3, .35 + .6*Math.min(1, secs/(3*3600))));   // fora do jogo a água suja bastante
   for(let i=0, n=Math.min(20, Math.floor(secs/150)*Math.min(S.fish.length,4)); i<n && S.poop.length<28; i++) S.poop.push({nx:Math.random(), o:Math.random(), y:0, vy:0, landed:true});
   let grew = 0;
-  for(const f of S.fish){ if(f.fry){ f.age = (f.age||0) + secs*growMul()/GROW_T; if(f.age >= 1){ delete f.fry; delete f.age; grew++; } } }
+  for(const f of S.fish){ if(f.fry){ f.age = (f.age||0) + secs*growMul()/GROW_T; if(f.age >= 1){ delete f.fry; delete f.age; grew++; qc('grow'); } } }
   let hat = 0; for(const e of (S.eggs||[]).slice()){ e.t -= secs; if(e.t <= 0){ S.eggs.splice(S.eggs.indexOf(e), 1); const k = hatch(e); k.age = Math.min(.99, -e.t*growMul()/GROW_T); hat++; } }
   S.t = Date.now();
   if(raw > 120 && S.fish.length) offReport({raw, secs, g, wd0, wd1:S.wd, poop:S.poop.length-poop0, grew, hat});
@@ -4467,7 +4467,7 @@ function cfgClick(e){
   else if(c==='bki'){ impSave(bkTxt); return; }
   else if(c==='ev'){ evStart(); $cfg.classList.remove('show'); $dbg.classList.remove('show'); return; }
   else if(c==='life'){ S.life = (S.life||0) + PRES_MIN; toast('+'+fmt(PRES_MIN)+' moedas coletadas (prestígio)'); }
-  else if(c==='qdone'){ S.q.list.forEach(q => { q.got = q.need; q.done = true; }); }
+  else if(c==='qdone'){ [S.q, S.qw].forEach(Q => Q && Q.list.forEach(q => { q.got = q.need; q.done = true; })); }
   else if(c==='sub'){ S.sub = b.dataset.id; }
   else if(c==='dn'){ S.dn = +b.dataset.i; }
   else if(c==='vib'){ S.vibOff = !S.vibOff; buzz(20); }
@@ -4630,64 +4630,83 @@ function offReport(r){
 }
 document.getElementById('offm').addEventListener('click', e => { if(e.target.id === 'offok' || e.target === $offm){ $offm.classList.remove('show'); sfx('coin'); } });
 
-// ---- missões diárias ----
-const QPOOL = [
-  {id:'feed', t:'Solte ração', ic:'🍤', need:[20,30,40]},
-  {id:'coin', t:'Colete moedas', ic:'🪙', need:[15,25,40]},
-  {id:'wipe', t:'Limpe o vidro com a esponja', ic:'🧽', need:[100,160]},
-  {id:'poop', t:'Aspire cocôs', ic:'💩', need:[3,5]},
+// ---- missões: diárias (fáceis, prêmio pequeno) e semanais (mais difíceis, prêmio maior) ----
+const QPOOL = [   // diárias
+  {id:'feed', t:'Solte ração', ic:'🍤', need:[10,15]},
+  {id:'coin', t:'Colete moedas', ic:'🪙', need:[10,20]},
+  {id:'wipe', t:'Limpe o vidro com a esponja', ic:'🧽', need:[60,100]},
+  {id:'poop', t:'Aspire cocôs', ic:'💩', need:[2,3]},
   {id:'tpa', t:'Faça uma TPA completa', ic:'💧', need:[1]},
-  {id:'chest', t:'Abra baús', ic:'🎁', need:[1,2]},
-  {id:'shell', t:'Pegue conchas', ic:'🐚', need:[1,2]},
-  {id:'up', t:'Compre upgrades', ic:'⬆️', need:[2,3]},
-  {id:'place', t:'Coloque plantas ou ornamentos', ic:'🌿', need:[1,2]},
+  {id:'chest', t:'Abra baús', ic:'🎁', need:[1]},
+  {id:'up', t:'Compre upgrades', ic:'⬆️', need:[1,2]},
+  {id:'mg', t:'Jogue um minigame', ic:'🎮', need:[1]},
+];
+const QWPOOL = [   // semanais
+  {id:'chest', t:'Abra baús', ic:'🎁', need:[8,12]},
+  {id:'fuse', t:'Faça fusões', ic:'✨', need:[3,5]},
+  {id:'birth', t:'Faça filhotes nascerem', ic:'🥚', need:[2,4]},
+  {id:'grow', t:'Crie filhotes até adultos', ic:'🐣', need:[5,8]},
+  {id:'mg', t:'Jogue minigames', ic:'🎮', need:[8,12]},
+  {id:'tpa', t:'Faça TPAs completas', ic:'💧', need:[3,5]},
+  {id:'poop', t:'Aspire cocôs', ic:'💩', need:[20,30]},
+  {id:'coin', t:'Colete moedas', ic:'🪙', need:[300,500]},
+  {id:'feed', t:'Solte ração', ic:'🍤', need:[150,250]},
+  {id:'up', t:'Compre upgrades', ic:'⬆️', need:[10,15]},
 ];
 const dayKey = (d=new Date()) => d.toLocaleDateString('sv');
+const weekKey = (d=new Date()) => { const m = new Date(d); m.setHours(0,0,0,0); m.setDate(m.getDate() - (m.getDay()+6)%7); return dayKey(m); };   // segunda-feira
+const qPick = (pool, n, hard) => pool.slice().sort(() => Math.random()-.5).slice(0,n).map(m => ({id:m.id, need:m.need[hard ? m.need.length-1 : Math.floor(Math.random()*m.need.length)], got:0, done:false, claimed:false}));
 function qRoll(){
-  const today = dayKey();
-  if(S.q && S.q.day === today) return;
-  const pool = QPOOL.slice().sort(() => Math.random()-.5).slice(0,3);
-  S.q = {day:today, bonus:false, list: pool.map((m,i) => ({id:m.id, need:m.need[Math.min(m.need.length-1, i===2 ? m.need.length-1 : Math.floor(Math.random()*m.need.length))], got:0, done:false, claimed:false, rw: i===2 ? 'p' : 'c'}))};
-  save();
+  const today = dayKey(), wk = weekKey(); let ch = false;
+  if(!S.q || S.q.day !== today || !S.q.v2){ S.q = {v2:1, day:today, bonus:false, list:qPick(QPOOL, 3)}; ch = true; }
+  if(!S.qw || S.qw.wk !== wk){ S.qw = {wk, bonus:false, list:qPick(QWPOOL, 4).map((q,i) => Object.assign(q, {rw: i === 3 ? 'p' : 'c'}))}; ch = true; }
+  if(ch) save();
 }
 let qDirty = false;
 function qc(kind, n=1){
   if(!S) return; S.st = S.st||{}; S.st[kind] = (S.st[kind]||0) + n; if(kind!=='wipe') achDirty = true;
-  if(!S.q) return;
-  for(const q of S.q.list){
-    if(q.id !== kind || q.done) continue;
-    q.got = Math.min(q.need, q.got + n); qDirty = true;
-    if(q.got >= q.need){ q.done = true; const m = QPOOL.find(x => x.id === q.id); popup('🎯', 'Missão concluída!', m.t + ' · resgate na aba Missões', '#2fbf71'); sfx('fan', 1); }
-  }
+  for(const [Q, pool, lab] of [[S.q, QPOOL, 'Missão diária'], [S.qw, QWPOOL, 'Missão semanal']]){ if(!Q) continue;
+    for(const q of Q.list){
+      if(q.id !== kind || q.done) continue;
+      q.got = Math.min(q.need, q.got + n); qDirty = true;
+      if(q.got >= q.need){ q.done = true; const m = pool.find(x => x.id === q.id); popup('🎯', lab + ' concluída!', m.t + ' · resgate na aba Missões', '#2fbf71'); sfx('fan', 1); }
+    } }
 }
-const qCoin = () => Math.max(40, Math.round(income()*240/10)*10);   // ≈ 3 min de renda: cresce junto com a dificuldade do jogo
-function qClaim(i){
-  const q = S.q.list[i]; if(!q || !q.done || q.claimed) return;
+const qCoin = () => Math.max(30, nice(Math.round(income()*90)));          // diária ≈ 1,5 min de renda
+const qwCoin = () => Math.max(300, nice(Math.round(income()*900)));       // semanal ≈ 15 min de renda
+function qClaim(i, w){
+  const Q = w ? S.qw : S.q, q = Q && Q.list[i]; if(!q || !q.done || q.claimed) return;
   q.claimed = true;
-  if(q.rw === 'p'){ S.pearls += 1; toast('+1 pérola!'); } else { const c = qCoin(); S.coins += c; S.life = (S.life||0)+c; toast('+' + fmt(c) + ' moedas!'); }
+  if(w && q.rw === 'p'){ S.pearls += 3; toast('+3 pérolas!'); } else { const c = w ? qwCoin() : qCoin(); S.coins += c; S.life = (S.life||0)+c; toast('+' + fmt(c) + ' moedas!'); }
   sfx('coin');
 }
-function qBonus(){
+function qBonus(w){
+  if(w){ if(S.qw.bonus || !S.qw.list.every(q => q.claimed)) return; S.qw.bonus = true; S.pearls += 5; const c = qwCoin(); S.coins += c; S.life = (S.life||0)+c; toast(`Bônus da semana: +5 pérolas e +${fmt(c)} moedas!`); sfx('fan', 3); return; }
   if(S.q.bonus || !S.q.list.every(q => q.claimed)) return;
   S.q.bonus = true;
   const y = dayKey(new Date(Date.now()-864e5));
   S.streak = S.lastAll === y ? (S.streak||0)+1 : 1; S.lastAll = S.q.day;
-  const pr = 1 + Math.min(S.streak, 3); S.pearls += pr; toast(`Bônus do dia: +${pr} pérolas! Sequência: ${S.streak} dia(s)`); sfx('fan', 3);
+  const pr = S.streak >= 7 ? 2 : 1; S.pearls += pr; toast(`Bônus do dia: +${pr} pérola${pr>1?'s':''}! Sequência: ${S.streak} dia(s)`); sfx('fan', 3);
 }
+function qLeft(ms){ const h = Math.floor(ms/36e5), d = Math.floor(h/24); return d ? `${d}d ${h%24}h` : `${h}h ${Math.floor(ms%36e5/6e4)}min`; }
 function renderQuests(){
   qRoll();
-  const done = S.q.list.filter(q => q.claimed).length;
   const streak = (S.lastAll === dayKey() || S.lastAll === dayKey(new Date(Date.now()-864e5))) ? (S.streak||0) : 0;
-  let h = `<div class="small" style="margin:0 4px 8px">Missões do dia: renovam à meia-noite. Complete as 3 e resgate para ganhar o bônus de pérolas. ${streak ? `<b style="color:#ffd980">🔥 Sequência: ${streak} dia(s)</b>` : ''}</div>`;
-  S.q.list.forEach((q,i) => {
-    const m = QPOOL.find(x => x.id === q.id), pct = Math.round(q.got/q.need*100);
-    const rw = q.rw === 'p' ? '<i class="pearl"></i> 1' : '🪙 ' + fmt(qCoin());
-    h += `<div class="item"><div class="t"><b>${m.ic} ${m.t}</b><span>${q.got}/${q.need} · prêmio ${rw}</span><div class="qbar"><div style="width:${pct}%"></div></div></div>
-      ${q.claimed ? '<button class="max">✓</button>' : `<button data-a="qclaim" data-id="${i}" class="${q.done?'':'no'}">Resgatar</button>`}</div>`;
-  });
-  const all = S.q.list.every(q => q.claimed);
-  h += `<div class="item"><div class="t"><b>🏆 Bônus das 3 missões</b><span>${S.q.bonus ? 'Já resgatado hoje' : `Pérolas extras (${done}/3 resgatadas)`}</span></div>
+  const now = new Date(), mid = new Date(now); mid.setHours(24,0,0,0); const wEnd = new Date(weekKey() + 'T00:00:00'); wEnd.setDate(wEnd.getDate() + 7);
+  const row = (q, i, pool, w) => { const m = pool.find(x => x.id === q.id), pct = Math.round(q.got/q.need*100);
+    const rw = w && q.rw === 'p' ? '<i class="pearl"></i> 3' : '🪙 ' + fmt(w ? qwCoin() : qCoin());
+    return `<div class="item"><div class="t"><b>${m.ic} ${m.t}</b><span>${fmt(q.got)}/${fmt(q.need)} · prêmio ${rw}</span><div class="qbar"><div style="width:${pct}%"></div></div></div>
+      ${q.claimed ? '<button class="max">✓</button>' : `<button data-a="qclaim" data-id="${i}" data-w="${w?1:''}" class="${q.done?'':'no'}">Resgatar</button>`}</div>`; };
+  let h = `<div class="lbx">📅 Diárias <span style="opacity:.7;font-weight:600">· renovam em ${qLeft(mid - now)}</span></div><div class="small" style="margin:0 4px 8px">Rápidas e fáceis. Complete as 3 para ganhar pérola. ${streak ? `<b style="color:#ffd980">🔥 Sequência: ${streak} dia(s)</b>` : ''}</div>`;
+  S.q.list.forEach((q,i) => h += row(q, i, QPOOL, false));
+  const dn = S.q.list.filter(q => q.claimed).length, all = dn === S.q.list.length;
+  h += `<div class="item"><div class="t"><b>🏆 Bônus do dia</b><span>${S.q.bonus ? 'Já resgatado hoje' : `+1 pérola (+2 com 7 dias seguidos) · ${dn}/3`}</span></div>
     ${S.q.bonus ? '<button class="max">✓</button>' : `<button data-a="qbonus" class="${all?'':'no'}">Resgatar</button>`}</div>`;
+  h += `<div class="lbx">🗓️ Semanais <span style="opacity:.7;font-weight:600">· renovam em ${qLeft(wEnd - now)}</span></div><div class="small" style="margin:0 4px 8px">Mais difíceis, prêmios maiores. Renovam toda segunda-feira.</div>`;
+  S.qw.list.forEach((q,i) => h += row(q, i, QWPOOL, true));
+  const wn = S.qw.list.filter(q => q.claimed).length, wall = wn === S.qw.list.length;
+  h += `<div class="item prem"><div class="t"><b>👑 Bônus da semana</b><span>${S.qw.bonus ? 'Já resgatado nesta semana' : `+5 pérolas e 🪙 ${fmt(qwCoin())} · ${wn}/4`}</span></div>
+    ${S.qw.bonus ? '<button class="max">✓</button>' : `<button data-a="qbonus" data-w="1" class="${wall?'':'no'}">Resgatar</button>`}</div>`;
   return h + renderAch();
 }
 
@@ -4831,7 +4850,7 @@ function uiExtras(){
   evChipUpdate();
   qRoll();
   const q = document.querySelector('#tabs button[data-t="qst"]');
-  if(q) q.classList.toggle('dot', S.q.list.some(x => x.done && !x.claimed) || (S.q.list.every(x=>x.claimed) && !S.q.bonus) || achClaimable());
+  if(q) q.classList.toggle('dot', [S.q, S.qw].some(Q => Q && (Q.list.some(x => x.done && !x.claimed) || (Q.list.every(x=>x.claimed) && !Q.bonus))) || achClaimable());
   juiceUI();
   if(qDirty && tab === 'qst' && !$ov.classList.contains('show')){ qDirty = false; render(); } else if(tab !== 'qst') qDirty = false;
 }
@@ -5632,7 +5651,7 @@ function mgEnd(title, coinsWon, pearls, extra){
   r.classList.add('show'); mgS(coinsWon || pearls || extra ? 'win' : 'lose');
   const inv = mg.inv;
   r.querySelector('button').onclick = () => {
-    S.coins += coinsWon; S.life = (S.life||0) + coinsWon; S.pearls += pearls; S.st = S.st||{}; S.st.mg = (S.st.mg||0) + 1;
+    S.coins += coinsWon; S.life = (S.life||0) + coinsWon; S.pearls += pearls; qc('mg');
     if(inv) S.mgStreak = Math.min(5, (S.mgStreak||0) + 1);
     mgS('collect'); if(coinsWon) bumpCoin(); save(); render();
     cancelAnimationFrame(mgRaf); mg = null; $mg.classList.remove('show');
