@@ -1305,7 +1305,7 @@ function V(f){
   return v;
 }
 const FISH_SCALE = .9;
-const sizeOf = f => FISH_SCALE * spById(f.sp).tam * [0,1,1.15,1.3][f.tier] * (f.fry ? .34 + .66*(f.age||0) : 1);
+const sizeOf = f => FISH_SCALE * .9 * spById(f.sp).tam * [0,1,1.15,1.3][f.tier] * (f.fry ? .34 + .66*(f.age||0) : 1);
 
 // ============ ENTRADA ============
 let lastDrop = 0;
@@ -5281,9 +5281,9 @@ const tankK = () => Math.min(1, (S.up.tank||0)/10);
 function layoutTank(){
   const st = document.getElementById('stage'), SW = st.clientWidth, SH = st.clientHeight; if(!SW || !SH) return;
   const k = tankK(), fy = Math.round(SH*.9);
-  const cabH = Math.round(SH*(.2 + .05*k));                       // móvel cresce junto
-  let w = Math.min(SW*(.42 + .42*k), SH*(.62 + 1.0*k), 900);    // do cubinho ao 200L
-  let h = w/(1 + .8*k); const maxH = fy - cabH - 34 - 50; if(h > maxH){ h = maxH; w = Math.min(w, h*(1 + .8*k)); }
+  const cabH = Math.round(SH*(.15 + .02*k));                      // móvel cresce junto
+  let w = Math.min(SW*(.58 + .36*k), SH*(.78 + .9*k), 1000);    // do cubinho ao 200L
+  let h = w/(1 + .45*k); const maxH = fy - cabH - 26 - 46; if(h > maxH){ h = maxH; }
   w = Math.round(w); h = Math.round(h);
   const x = Math.round((SW - w)/2), y = fy - cabH - h;
   tankBox = {x, y, w, h, SW, SH, fy, cabH, k};
