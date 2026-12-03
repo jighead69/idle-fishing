@@ -583,7 +583,7 @@ const spById = id => SP.find(s => s.id === id);
 const KEY = 'idleFishing.v2';
 let S;
 function novo(){
-  return {coins:20, pearls:0, chests:0, pchests:0, schests:0, shrimp:[], plants:[], plantSeen:{}, orns:[], up:{tank:0,filter:0,ration:0,auto:0,collect:0,sponge:0,hose:0,bucket:0}, fish:[], amp:[], seen:{}, sub:'sand', subOwn:{sand:1}, wd:0, poop:[], st:{}, ach:{}, achN:{}, tut:0, t:Date.now()};
+  return {wipe:1, coins:20, pearls:0, chests:0, pchests:0, schests:0, shrimp:[], plants:[], plantSeen:{}, orns:[], up:{tank:0,filter:0,ration:0,auto:0,collect:0,sponge:0,hose:0,bucket:0}, fish:[], amp:[], seen:{}, sub:'sand', subOwn:{sand:1}, wd:0, poop:[], st:{}, ach:{}, achN:{}, tut:0, t:Date.now()};
 }
 function load(){
   try{ const j = JSON.parse(localStorage.getItem(KEY)); if(j && j.fish) return j; }catch(e){}
@@ -4912,7 +4912,8 @@ document.getElementById('tmenu').addEventListener('click', () => setTimeout(() =
 fabSync();
 
 // ============ INÍCIO ============
-window._fresh = !(S = load()); if(window._fresh) S = novo();
+S = load(); if(S && S.wipe !== 1){ S = null; window._wiped = true; }   // reset geral para a versão com filhotes/reprodução/prestígio
+window._fresh = !S; if(window._fresh) S = novo();
 for(const k of ['tank','filter','ration','auto','collect','sponge','hose','bucket']) S.up[k] = S.up[k]||0;
 S.amp = S.amp || [];
 if(!S.tank10){ S.tank10 = 1; S.up.tank = Math.min(10, Math.round(S.up.tank*10/17)); }
@@ -4945,6 +4946,7 @@ resize(); glassLoad();
 net.x = W/2; net.y = 40;
 offline();
 render();
+if(window._wiped) setTimeout(() => popup('🆕', 'Aquário novo!', 'O jogo ganhou filhotes, reprodução, descobertas e prestígio. Seu progresso foi reiniciado para começar do jeito certo.', '#ffc94a'), 1500);
 requestAnimationFrame(t => { last = t; loop(t); });
 
 // ============ MELHORIAS: sensação de jogo, tutorial, conquistas, vida no aquário ============
