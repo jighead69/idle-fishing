@@ -1021,7 +1021,7 @@ function sweepAt(x,y){
 // ===== TPA, água suja e cocô =====
 const tpa = {ph:'idle', lv:1, held:false, pour:false, nx:0, ny:0, said:false};
 let tool2 = null, cleaning = false, ptr = null;
-const TOPGAP = 36;
+const TOPGAP = 12;   // água quase até o topo do aquário
 const waterTop = () => TOPGAP + (1-tpa.lv)*(floorY()-TOPGAP);
 const poopRate = () => (1/1800 + S.poop.length*.00004 + S.fish.filter(f=>f.dead).length*.0003) / filtT(S.up.filter) * DBG.water;
 function stepWater(dt){
@@ -5282,8 +5282,9 @@ function layoutTank(){
   const st = document.getElementById('stage'), SW = st.clientWidth, SH = st.clientHeight; if(!SW || !SH) return;
   const k = tankK(), fy = Math.round(SH*.9);
   const cabH = Math.round(SH*(.15 + .02*k));                      // móvel cresce junto
-  let w = Math.min(SW*(.58 + .36*k), SH*(.78 + .9*k), 1000);    // do cubinho ao 200L
-  let h = w/(1 + .45*k); const maxH = fy - cabH - 26 - 46; if(h > maxH){ h = maxH; }
+  let w = Math.min(SW*(.62 + .32*k), SH*(.8 + .9*k), 1000);    // do cubinho ao 200L
+  const maxH = fy - cabH - 24 - 46*(1 - k*k) - 2;   // no nível máximo a luminária quase encosta na barra do jogo
+  let h = w*1.1/(1 + .45*k); h += (maxH - h)*Math.pow(k, 3); if(h > maxH){ h = maxH; }
   w = Math.round(w); h = Math.round(h);
   const x = Math.round((SW - w)/2), y = fy - cabH - h;
   tankBox = {x, y, w, h, SW, SH, fy, cabH, k};
