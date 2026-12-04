@@ -394,21 +394,31 @@ i.gcoin{display:inline-block;width:1em;height:1em;border-radius:50%;vertical-ali
 /* avisos ficam na parede, fora da água */
 body.hudbusy #hint{opacity:0!important;transition:opacity .2s}
 #hint{top:3px!important;z-index:6}#toast{top:3px!important;z-index:10}#pop,#pop.sm{top:3px!important;z-index:9}
+body.invshow #toast,body.invshow #pop,body.invshow #pop.sm{top:76px!important}
+#pop.out{opacity:0!important;transform:translate(-50%,-10px) scale(.9)!important;transition:transform .35s,opacity .35s!important}
 #evchip{top:auto!important;bottom:4px!important;left:6px!important;opacity:.85!important;z-index:5}
 .fbar{height:8px;border-radius:5px;background:#0006;margin-top:6px;overflow:hidden}.fbar i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#4fc3f7,#7fe6a0)}
 .dsp{display:flex;gap:4px;margin-top:4px}.dsp img{width:40px;height:30px;object-fit:contain}
-/* ---- barra de ferramentas fixa ---- */
-#tbar{display:flex;justify-content:space-around;gap:2px;padding:5px 6px 4px;background:linear-gradient(180deg,#0a3556,#082c49);border-top:1px solid #ffffff1f;position:relative;z-index:5}
-#tbar button{flex:1;max-width:72px;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;padding:3px 0 2px;border-radius:12px;color:#cfe6f7;font:700 10.5px system-ui;transition:transform .12s,background .15s}
-#tbar button svg{width:23px;height:23px;filter:drop-shadow(0 1px 1px #0006)}
-#tbar button .ti{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:19px;background:radial-gradient(circle at 35% 30%,#2a77ad,#0b3d63 70%);border:1.5px solid #ffffff66;box-shadow:0 2px 6px #0006,inset 0 1px 2px #fff5}
-#tbar button:active{transform:scale(.92)}
-#tbar button.on{color:#ffe27a}
-#tbar button.on .ti{background:radial-gradient(circle at 35% 30%,#ffe37e,#ffb627 70%);border-color:#fff;box-shadow:0 0 0 3px #ffc93c66,0 2px 6px #0006}
+/* ---- ferramentas: botão no topo + painel suspenso ---- */
+#top #tools{position:relative;width:46px;height:46px;flex:none;margin-left:auto;z-index:12}
+#top #fab{position:absolute;inset:0;width:46px!important;height:46px!important;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 35% 30%,#2a77ad,#0b3d63 70%);border:2px solid #ffffff88;box-shadow:0 3px 10px #0007,inset 0 1px 2px #fff5;padding:0}
+#top #fab svg{width:27px!important;height:27px!important}
+#top #fab.on{background:radial-gradient(circle at 35% 30%,#ffe37e,#ffb627 70%);border-color:#fff;box-shadow:0 0 0 3px #ffc93c66,0 3px 10px #0007}
+#tools.open #fab{transform:scale(.92)}
+body.toolsopen #top{z-index:40}body.toolsopen #hint{opacity:0!important}
+#tbar{position:absolute;right:0;top:54px;width:228px;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:8px;background:linear-gradient(180deg,#0f4b7af7,#082c49f7);border:1px solid #ffffff2e;border-radius:16px;box-shadow:0 10px 28px #000b;opacity:0;pointer-events:none;transform:translateY(-6px) scale(.96);transform-origin:top right;transition:opacity .15s,transform .15s}
+#tbar::before{content:'';position:absolute;right:15px;top:-7px;width:12px;height:12px;background:#0f4b7a;border-left:1px solid #ffffff2e;border-top:1px solid #ffffff2e;transform:rotate(45deg)}
+#tools.open #tbar{opacity:1;pointer-events:auto;transform:none}
+#tbar .tt{grid-column:1/-1;font:800 10.5px system-ui;letter-spacing:.7px;text-transform:uppercase;color:#ffe27a;padding:0 2px 2px}
+#tbar button{display:flex;flex-direction:column;align-items:center;gap:3px;background:#ffffff0d;border:0;padding:7px 0 6px;border-radius:12px;color:#e3f1fb;font:700 11px system-ui;transition:transform .12s,background .15s}
+#tbar button svg{width:22px;height:22px;filter:drop-shadow(0 1px 1px #0006)}
+#tbar button .ti{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;background:radial-gradient(circle at 35% 30%,#2a77ad,#0b3d63 70%);border:1.5px solid #ffffff66}
+#tbar button:active{transform:scale(.93)}
+#tbar button.on{background:#ffc93c22;color:#ffe27a}
+#tbar button.on .ti{background:radial-gradient(circle at 35% 30%,#ffe37e,#ffb627 70%);border-color:#fff}
 body.photo #tbar,body.photo #tuse{display:none!important}
-body.tooluse #hint{opacity:0!important}
-@media (max-height:700px){#tbar{padding:3px 6px 2px}#tbar button{flex-direction:row;justify-content:center;gap:5px;max-width:120px}#tbar button .ti{width:30px;height:30px}#tbar button svg{width:19px;height:19px}}
-#tuse{position:absolute;left:50%;top:8px;transform:translate(-50%,-8px);opacity:0;pointer-events:none;z-index:8;display:flex;align-items:center;gap:8px;background:#062a45ee;border:1px solid #ffc93c88;border-radius:999px;padding:5px 6px 5px 12px;box-shadow:0 4px 14px #0008;transition:opacity .18s,transform .18s;white-space:nowrap}
+body.tooluse #hint,body.tooluse #evchip{opacity:0!important;pointer-events:none}
+#tuse{position:absolute;left:50%;bottom:10px;transform:translate(-50%,8px);opacity:0;pointer-events:none;z-index:8;display:flex;align-items:center;gap:8px;background:#062a45ee;border:1px solid #ffc93c88;border-radius:999px;padding:5px 6px 5px 12px;box-shadow:0 4px 14px #0008;transition:opacity .18s,transform .18s;white-space:nowrap}
 #tuse.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 #tuse i{font-style:normal;display:flex}#tuse i svg{width:20px;height:20px}
 #tuse span{font:700 12.5px system-ui;color:#fff}
@@ -423,6 +433,17 @@ body.tooluse #hint{opacity:0!important}
       <div class="caps"><button id="cfgbtn" aria-label="Configurações">⚙️</button><button id="dbgbtn" aria-label="Debug">🐞</button><button id="bestbtn" aria-label="Bestiário" style="display:none">📖</button></div>
       <div class="chip gold"><i class="coin"></i><div class="cv"><b id="coins">0</b><small id="ips"></small></div></div>
       <div class="chip prl"><i class="pearl"></i><b id="pn">0</b></div>
+      <div id="tools">
+        <button id="fab" aria-label="Ferramentas" aria-expanded="false"></button>
+        <div id="tbar"><div class="tt">Ferramentas</div>
+<button id="bucketbtn" data-l="Balde" aria-label="Balde"><svg viewBox="0 0 32 32"><path d="M6 11h20l-2.4 15.2a2.4 2.4 0 0 1-2.4 2H10.8a2.4 2.4 0 0 1-2.4-2z" fill="#4fc3f7" stroke="#0b3d63" stroke-width="1.6" stroke-linejoin="round"/><path d="M7 15.5q2.2-2 4.5 0t4.5 0 4.5 0 4.4-.2l-.6 4q-2 1.4-4.3 0t-4.5 0-4.5 0-3.5-.6z" fill="#d6f3ff" opacity=".9"/><ellipse cx="16" cy="11" rx="10" ry="2.6" fill="#0b3d63" stroke="#0b3d63" stroke-width="1.6"/><ellipse cx="16" cy="11" rx="8.4" ry="1.7" fill="#9fe3ff"/><path d="M8 10.4C8 3.5 24 3.5 24 10.4" fill="none" stroke="#e8f6ff" stroke-width="1.8" stroke-linecap="round"/><path d="M10 22l.6 4.4" stroke="#fff" stroke-opacity=".5" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+        <button id="sipbtn" data-l="Mangueira" aria-label="Mangueira"><svg viewBox="0 0 32 32"><path d="M4 7h7v4.5a3 3 0 0 0 3 3h0a3 3 0 0 1 3 3V22" fill="none" stroke="#0b3d63" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 7h7v4.5a3 3 0 0 0 3 3h0a3 3 0 0 1 3 3V22" fill="none" stroke="#7fe0b5" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 6.4h5.4" stroke="#fff" stroke-opacity=".7" stroke-width="1.2" stroke-linecap="round"/><rect x="12.6" y="21" width="9" height="5" rx="1.6" fill="#e8f6ff" stroke="#0b3d63" stroke-width="1.5"/><path d="M14 26h6l-1 3h-4z" fill="#4fc3f7" stroke="#0b3d63" stroke-width="1.4" stroke-linejoin="round"/><path d="M25.5 9.5c1.4 2 2.4 3.4 2.4 4.9a2.4 2.4 0 0 1-4.8 0c0-1.5 1-2.9 2.4-4.9z" fill="#4fc3f7" stroke="#0b3d63" stroke-width="1.2"/></svg></button>
+        <button id="spbtn" data-l="Esponja" aria-label="Limpar vidro"><svg viewBox="0 0 32 32"><rect x="4" y="9" width="24" height="16" rx="4.5" fill="#ffd84d" stroke="#0b3d63" stroke-width="1.6"/><rect x="4" y="9" width="24" height="5.5" rx="3" fill="#ffe98a" opacity=".8"/><path d="M4.6 22.4a4 4 0 0 0 4 2.6h14.8a4 4 0 0 0 4-2.6z" fill="#3fae6a" stroke="#0b3d63" stroke-width="1.4"/><circle cx="10" cy="17" r="1.5" fill="#c99a1a"/><circle cx="17" cy="19.5" r="1.9" fill="#c99a1a"/><circle cx="22.5" cy="15.5" r="1.3" fill="#c99a1a"/></svg></button>
+        <button id="netbtn" data-l="Rede" aria-label="Rede"><svg viewBox="0 0 32 32"><g stroke-linecap="round" stroke-linejoin="round"><path d="M22 3L14.5 13" stroke="#6b3f0e" stroke-width="4"/><path d="M22 3L14.5 13" stroke="#f2c14e" stroke-width="2.2"/><path d="M4.5 13.5Q4 27 12 29q8-1 9.5-14.5z" fill="#ffd3e3" fill-opacity=".35" stroke="#ff9bbd" stroke-width="1.4"/><path d="M8 15l3 13M12 14.5l1 14M16 14l-1.5 14.5M19.5 14.5L16 27" stroke="#fff" stroke-width=".9" fill="none"/><path d="M5.5 19q8 2.5 15.5-.5M6.5 24q6.5 2 12.5-.5" stroke="#fff" stroke-width=".9" fill="none"/><ellipse cx="13" cy="14" rx="8.6" ry="2.6" fill="none" stroke="#ff5d8f" stroke-width="2.2"/></g></svg></button>
+        <button id="pinbtn" data-l="Pinça" aria-label="Pinça"><svg viewBox="0 0 32 32"><g stroke="#0b3d63" stroke-width="1.1" stroke-linejoin="round"><path d="M14.6 2.5l-3.6 14 1.6 11.5 1.6-.2-.5-11.4 2.2-13.9z" fill="#e6edf1"/><path d="M17.4 2.5l3.6 14-1.6 11.5-1.6-.2.5-11.4-2.2-13.9z" fill="#b9c6cd"/><rect x="13.6" y="1" width="4.8" height="4" rx="1.4" fill="#ffc93c"/></g><path d="M8 27c1.5-5 3-7 4.5-8.5M24 27c-1.2-4.6-3-7.4-4.6-8.6M16 29c0-4 .4-7 0-10" stroke="#2fae48" stroke-width="2.2" fill="none" stroke-linecap="round"/><ellipse cx="9" cy="22" rx="2.6" ry="1.3" fill="#6be37c" transform="rotate(-40 9 22)"/><ellipse cx="22.8" cy="21.6" rx="2.6" ry="1.3" fill="#6be37c" transform="rotate(40 22.8 21.6)"/></svg></button>
+        <button id="photobtn" data-l="Foto" aria-label="Modo foto">📷</button>
+        </div>
+      </div>
     </div>
     <div class="r2">
       <div class="chip mini"><span class="fi">🐟</span><b id="cap"></b></div>
@@ -437,14 +458,6 @@ body.tooluse #hint{opacity:0!important}
     <div id="evchip"></div>
     <div id="hint">Toque na água para soltar ração · toque nas moedas para pegar</div>
     <div id="tuse"><i></i><span></span><button id="tdone">✓ Concluir</button></div>
-  </div>
-  <div id="tbar">
-<button id="bucketbtn" data-l="Balde" aria-label="Balde"><svg viewBox="0 0 32 32"><path d="M6 11h20l-2.4 15.2a2.4 2.4 0 0 1-2.4 2H10.8a2.4 2.4 0 0 1-2.4-2z" fill="#4fc3f7" stroke="#0b3d63" stroke-width="1.6" stroke-linejoin="round"/><path d="M7 15.5q2.2-2 4.5 0t4.5 0 4.5 0 4.4-.2l-.6 4q-2 1.4-4.3 0t-4.5 0-4.5 0-3.5-.6z" fill="#d6f3ff" opacity=".9"/><ellipse cx="16" cy="11" rx="10" ry="2.6" fill="#0b3d63" stroke="#0b3d63" stroke-width="1.6"/><ellipse cx="16" cy="11" rx="8.4" ry="1.7" fill="#9fe3ff"/><path d="M8 10.4C8 3.5 24 3.5 24 10.4" fill="none" stroke="#e8f6ff" stroke-width="1.8" stroke-linecap="round"/><path d="M10 22l.6 4.4" stroke="#fff" stroke-opacity=".5" stroke-width="1.6" stroke-linecap="round"/></svg></button>
-        <button id="sipbtn" data-l="Mangueira" aria-label="Mangueira"><svg viewBox="0 0 32 32"><path d="M4 7h7v4.5a3 3 0 0 0 3 3h0a3 3 0 0 1 3 3V22" fill="none" stroke="#0b3d63" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 7h7v4.5a3 3 0 0 0 3 3h0a3 3 0 0 1 3 3V22" fill="none" stroke="#7fe0b5" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 6.4h5.4" stroke="#fff" stroke-opacity=".7" stroke-width="1.2" stroke-linecap="round"/><rect x="12.6" y="21" width="9" height="5" rx="1.6" fill="#e8f6ff" stroke="#0b3d63" stroke-width="1.5"/><path d="M14 26h6l-1 3h-4z" fill="#4fc3f7" stroke="#0b3d63" stroke-width="1.4" stroke-linejoin="round"/><path d="M25.5 9.5c1.4 2 2.4 3.4 2.4 4.9a2.4 2.4 0 0 1-4.8 0c0-1.5 1-2.9 2.4-4.9z" fill="#4fc3f7" stroke="#0b3d63" stroke-width="1.2"/></svg></button>
-        <button id="spbtn" data-l="Esponja" aria-label="Limpar vidro"><svg viewBox="0 0 32 32"><rect x="4" y="9" width="24" height="16" rx="4.5" fill="#ffd84d" stroke="#0b3d63" stroke-width="1.6"/><rect x="4" y="9" width="24" height="5.5" rx="3" fill="#ffe98a" opacity=".8"/><path d="M4.6 22.4a4 4 0 0 0 4 2.6h14.8a4 4 0 0 0 4-2.6z" fill="#3fae6a" stroke="#0b3d63" stroke-width="1.4"/><circle cx="10" cy="17" r="1.5" fill="#c99a1a"/><circle cx="17" cy="19.5" r="1.9" fill="#c99a1a"/><circle cx="22.5" cy="15.5" r="1.3" fill="#c99a1a"/></svg></button>
-        <button id="netbtn" data-l="Rede" aria-label="Rede"><svg viewBox="0 0 32 32"><g stroke-linecap="round" stroke-linejoin="round"><path d="M22 3L14.5 13" stroke="#6b3f0e" stroke-width="4"/><path d="M22 3L14.5 13" stroke="#f2c14e" stroke-width="2.2"/><path d="M4.5 13.5Q4 27 12 29q8-1 9.5-14.5z" fill="#ffd3e3" fill-opacity=".35" stroke="#ff9bbd" stroke-width="1.4"/><path d="M8 15l3 13M12 14.5l1 14M16 14l-1.5 14.5M19.5 14.5L16 27" stroke="#fff" stroke-width=".9" fill="none"/><path d="M5.5 19q8 2.5 15.5-.5M6.5 24q6.5 2 12.5-.5" stroke="#fff" stroke-width=".9" fill="none"/><ellipse cx="13" cy="14" rx="8.6" ry="2.6" fill="none" stroke="#ff5d8f" stroke-width="2.2"/></g></svg></button>
-        <button id="pinbtn" data-l="Pinça" aria-label="Pinça"><svg viewBox="0 0 32 32"><g stroke="#0b3d63" stroke-width="1.1" stroke-linejoin="round"><path d="M14.6 2.5l-3.6 14 1.6 11.5 1.6-.2-.5-11.4 2.2-13.9z" fill="#e6edf1"/><path d="M17.4 2.5l3.6 14-1.6 11.5-1.6-.2.5-11.4-2.2-13.9z" fill="#b9c6cd"/><rect x="13.6" y="1" width="4.8" height="4" rx="1.4" fill="#ffc93c"/></g><path d="M8 27c1.5-5 3-7 4.5-8.5M24 27c-1.2-4.6-3-7.4-4.6-8.6M16 29c0-4 .4-7 0-10" stroke="#2fae48" stroke-width="2.2" fill="none" stroke-linecap="round"/><ellipse cx="9" cy="22" rx="2.6" ry="1.3" fill="#6be37c" transform="rotate(-40 9 22)"/><ellipse cx="22.8" cy="21.6" rx="2.6" ry="1.3" fill="#6be37c" transform="rotate(40 22.8 21.6)"/></svg></button>
-        <button id="photobtn" data-l="Foto" aria-label="Modo foto">📷</button>
   </div>
   <div id="panel">
     <div id="tabs">
@@ -3969,7 +3982,13 @@ function chestDemo(i){
 const $coins = document.getElementById('coins'), $ips = document.getElementById('ips'), $cap = document.getElementById('cap');
 const $list = document.getElementById('list'), $toast = document.getElementById('toast');
 let tab = 'bau', dirty = true, toastT;
-function toast(msg){ $toast.textContent = msg; $toast.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(()=>$toast.style.opacity=0, 3200); }
+// ---- fila de notificações: uma de cada vez, curtas, sem repetir ----
+const NQ = []; let nCur = null, nT = 0;
+function nPush(o){ if((nCur && nCur.key === o.key) || NQ.some(q => q.key === o.key)) return; if(NQ.length >= 3) NQ.splice(NQ.findIndex(q => q.k === 't') >= 0 ? NQ.findIndex(q => q.k === 't') : 0, 1); NQ.push(o); if(!nCur) nNext(); }
+function nNext(){ nCur = NQ.shift() || null; if(!nCur) return;
+  if(nCur.k === 't'){ $toast.textContent = nCur.msg; $toast.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(() => { $toast.style.opacity = 0; setTimeout(nNext, 300); }, 2300); }
+  else _popShow(...nCur.a, () => nNext()); }
+function toast(msg){ nPush({k:'t', msg, key:'t' + msg}); }
 
 document.getElementById('tabs').addEventListener('click', e => {
   const b = e.target.closest('button'); if(!b) return;
@@ -4243,7 +4262,8 @@ window.addEventListener('pagehide', () => { save(); glassSave(); });
 // clicar em qualquer outra coisa (abas, baús, menus...) desliga a ferramenta ativa
 window.addEventListener('pointerdown', e => {
   const t = e.target; if(!t || !t.closest) return;
-  if(t.closest('#tbar') || t.closest('#tuse') || t.id === 'c' || t.closest('#ov')) return;
+  if(!t.closest('#tools')) toolsOpen(false);
+  if(t.closest('#tools') || t.closest('#tuse') || t.id === 'c' || t.closest('#ov')) return;
   if(sponge || tpa.ph !== 'idle' || discard || tool2) setTool(null);
   if(drag && drag.carry && !t.closest('.dragbtn') && !t.closest('#place')){ dropCarry(); placeUI(); }
 }, true);
@@ -4744,13 +4764,14 @@ function prestige(){
 // ---- pop-up de aviso (recolhe e vira contagem lateral) ----
 const $pop = document.getElementById('pop'), $evchip = document.getElementById('evchip');
 let popT1, popT2;
-function popup(ic, title, text, col){
+function popup(ic, title, text, col){ nPush({k:'p', a:[ic, title, text, col], key:'p' + title}); }
+function _popShow(ic, title, text, col, done){
   clearTimeout(popT1); clearTimeout(popT2);
   $pop.style.setProperty('--pc', col || '#4fc3f7');
   $pop.innerHTML = ic === '🏆' ? `<div class="pi">${ic}</div><div><div class="pt">${title}</div><div class="pd">${text}</div></div>` : `<div class="pi">${ic}</div><div class="pt">${title}</div><div class="pd">${text}</div>`;
   const sm = ic === '🏆' ? ' sm' : ''; $pop.className = ''; void $pop.offsetWidth; $pop.className = 'in' + sm;
-  popT1 = setTimeout(() => { $pop.className = 'out' + sm; $evchip.classList.add('pulse'); setTimeout(() => $evchip.classList.remove('pulse'), 800); }, 4200);
-  popT2 = setTimeout(() => { $pop.className = ''; }, 5000);
+  popT1 = setTimeout(() => { $pop.className = 'out' + sm; }, 2800);
+  popT2 = setTimeout(() => { $pop.className = ''; done && done(); }, 3300);
 }
 const fmtMS = sec => { sec = Math.max(0, Math.round(sec)); return Math.floor(sec/60) + ':' + String(sec%60).padStart(2,'0'); };
 function evChipUpdate(){
@@ -4925,16 +4946,20 @@ function impSave(txt){
 // ---- barra de ferramentas fixa + aviso "em uso" ----
 const $tuse = document.getElementById('tuse');
 document.querySelectorAll('#tbar button').forEach(b => { const ic = b.innerHTML; b.innerHTML = `<span class="ti">${ic}</span>${b.dataset.l}`; });
+const FAB_DEF = '<svg viewBox="0 0 32 32"><g stroke="#0b3d63" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"><g transform="rotate(38 16 16)"><rect x="14.8" y="1.5" width="2.6" height="15" rx="1.3" fill="#d9a066"/><rect x="11" y="15" width="10.2" height="3.6" rx="1.2" fill="#607d8b"/><path d="M11 18.4h10.2L24 30H8.2z" fill="#f6c945"/><path d="M13 21l-1 8.6M16.1 21v8.6M19.2 21l1 8.6" fill="none" stroke="#b8860b" stroke-width="1"/></g><path d="M5 6l1 2.4L8.4 9.4 6 10.4 5 12.8 4 10.4 1.6 9.4 4 8.4z" fill="#fff" stroke="none"/><path d="M26.5 17l.7 1.7 1.7.7-1.7.7-.7 1.7-.7-1.7-1.7-.7 1.7-.7z" fill="#fff" stroke="none"/></g></svg>', $tools = document.getElementById('tools'), $fab = document.getElementById('fab');
 const TNAME = {bucketbtn:'Balde: segure na água para encher', sipbtn:'Mangueira: segure para aspirar', spbtn:'Esponja: esfregue o vidro', netbtn:'Rede: toque num bicho', pinbtn:'Pinça: toque numa planta'};
-function toolsOpen(){} const toolsIsOpen = () => true;
+function toolsOpen(o){ $tools.classList.toggle('open', o); document.body.classList.toggle('toolsopen', !!o); $fab.setAttribute('aria-expanded', o); }
+const toolsIsOpen = () => $tools.classList.contains('open');
+$fab.addEventListener('click', e => { e.stopPropagation(); toolsOpen(!toolsIsOpen()); S.tutF = 1; });
 function fabSync(){
   const id = pinMode ? 'pinbtn' : netMode ? 'netbtn' : sponge ? 'spbtn' : tpa.ph === 'hose' ? 'sipbtn' : tpa.ph === 'bucket' ? 'bucketbtn' : null;
   const k = id || '';
+  if($fab.dataset.k !== k){ $fab.dataset.k = k; $fab.innerHTML = id ? document.getElementById(id).querySelector('.ti').innerHTML : FAB_DEF; $fab.classList.toggle('on', !!id); }
   if($tuse.dataset.k !== k){ $tuse.dataset.k = k; if(id){ $tuse.querySelector('i').innerHTML = document.getElementById(id).querySelector('.ti').innerHTML; $tuse.querySelector('span').textContent = TNAME[id]; } }
   const sh = !!id && !(S && S.gd); $tuse.classList.toggle('show', sh); document.body.classList.toggle('tooluse', sh);
 }
 document.getElementById('tdone').addEventListener('click', e => { e.stopPropagation(); if(netMode) netToggle(); else if(pinMode) pinToggle(); else setTool(null); fabSync(); });
-document.getElementById('tbar').addEventListener('click', () => setTimeout(fabSync, 0));
+document.getElementById('tbar').addEventListener('click', e => { if(e.target.closest('button')) setTimeout(() => { toolsOpen(false); fabSync(); }, 0); });
 fabSync();
 
 // ============ INÍCIO ============
@@ -5066,13 +5091,13 @@ const TUT = [
   {t:'Colete uma moeda', d:'Os peixes soltam moedas sozinhos com o tempo: toque numa', ok:()=>(S.st.coin||0) >= 1, hi:['#cv']},
   {t:'Compre uma melhoria', d:'Aba Upgrade: a ração nutritiva faz os filhotes crescerem mais rápido', ok:()=>(S.st.up||0) >= 1, cv:1, hi:['#tabs button[data-t="up"]','#list button[data-a="up"][data-id="ration"]']},
   {t:'Veja as missões do dia', d:'Prêmios todo dia e conquistas com pérolas', ok:()=>!!S.tutQ, hi:['#tabs button[data-t="qst"]']},
-  {t:'Conheça as ferramentas', d:'Embaixo do aquário: balde, mangueira, esponja, rede, pinça e foto. Toque em uma', ok:()=>!!S.tutF, hi:['#tbar']},
+  {t:'Conheça as ferramentas', d:'Toque no botão da vassoura no canto de cima: balde, mangueira, esponja, rede, pinça e foto', ok:()=>!!S.tutF, hi:['#fab']},
 ];
 const $tut = document.createElement('div'); $tut.id = 'tut';
 document.getElementById('stage').appendChild($tut);
 $tut.addEventListener('click', e => { if(e.target.id === 'tutx'){ S.tut = 99; tutShown = -1; save(); tutUI(); } });
 document.getElementById('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if(b && b.dataset.t === 'qst') S.tutQ = 1; });
-document.getElementById('tbar').addEventListener('click', () => { S.tutF = 1; });
+
 
 // ---- tutorial obrigatório: só deixa tocar no que o passo pede ----
 
@@ -5337,15 +5362,18 @@ function gdStep(){   // calcula o passo atual a partir do estado do jogo
   if(S.gd === 'tpa'){
     const low = (tpa.low ?? 1) <= .1;
     if(!low){
-      if(tpa.ph === 'hose') return {n:2, t:'Aspire a água suja', d:`Segure o dedo na água até esvaziar (agora ${Math.round(tpa.lv*100)}%)`, hi:[], mk:'hose'};
-      return {n:1, t:'Pegue a mangueira', d:'Na barra de ferramentas embaixo do aquário', hi:['#sipbtn']};
+      if(tpa.ph === 'hose') return {n:3, t:'Aspire a água suja', d:`Segure o dedo na água até esvaziar (agora ${Math.round(tpa.lv*100)}%)`, hi:[], mk:'hose'};
+      if(!toolsIsOpen()) return {n:1, t:'Abra as ferramentas', d:'Toque na vassoura no canto de cima', hi:['#fab']};
+      return {n:2, t:'Pegue a mangueira', d:'Ela aspira a água suja e o cocô', hi:['#sipbtn']};
     }
-    if(tpa.ph === 'bucket') return {n:4, t:'Encha com água limpa', d:`Segure o dedo na água até encher (agora ${Math.round(tpa.lv*100)}%)`, hi:[], mk:'bucket'};
-    return {n:3, t:'Pegue o balde', d:'Água nova e limpa, na barra embaixo do aquário', hi:['#bucketbtn']};
+    if(tpa.ph === 'bucket') return {n:5, t:'Encha com água limpa', d:`Segure o dedo na água até encher (agora ${Math.round(tpa.lv*100)}%)`, hi:[], mk:'bucket'};
+    if(!toolsIsOpen()) return {n:4, t:'Abra as ferramentas', d:'Agora vamos encher: toque na vassoura', hi:['#fab']};
+    return {n:4, t:'Pegue o balde', d:'Água nova e limpa', hi:['#bucketbtn']};
   }
   if(S.gd === 'glass'){
-    if(sponge) return {n:2, t:'Passe a esponja nas manchas', d:`Esfregue onde está marcado (vidro ${Math.round((1-glassDirt)*100)}% limpo)`, hi:[], mk:'glass'};
-    return {n:1, t:'Pegue a esponja', d:'Na barra de ferramentas embaixo do aquário', hi:['#spbtn']};
+    if(sponge) return {n:3, t:'Passe a esponja nas manchas', d:`Esfregue onde está marcado (vidro ${Math.round((1-glassDirt)*100)}% limpo)`, hi:[], mk:'glass'};
+    if(!toolsIsOpen()) return {n:1, t:'Abra as ferramentas', d:'Toque na vassoura no canto de cima', hi:['#fab']};
+    return {n:2, t:'Pegue a esponja', d:'Ela tira as algas do vidro', hi:['#spbtn']};
   }
   return null;
 }
@@ -5356,7 +5384,7 @@ function gdUI(){
   document.getElementById('hint').classList.toggle('gdoff', !!st);
   if(!st){ gdKey = ''; return; }
   $gd.classList.toggle('top', !!st.mk);
-  const tot = S.gd === 'tpa' ? 4 : 2, key = S.gd + st.n + st.t + st.d;
+  const tot = S.gd === 'tpa' ? 5 : 3, key = S.gd + st.n + st.t + st.d;
   if(key !== gdKey){
     const pop = !gdKey.startsWith(S.gd + st.n + st.t); gdKey = key;
     $gd.innerHTML = `<div class="tn">${S.gd === 'tpa' ? '💧 Troca de água · passo' : '🧽 Limpar o vidro · passo'} ${st.n}/${tot}</div><b>${st.t}</b><span>${st.d}</span><button id="gdx">Depois</button><div class="tp"><div style="width:${(st.n-1)/tot*100}%"></div></div>`;
@@ -5512,7 +5540,7 @@ function drawTPAFront(){   // balde e mangueira do lado de fora do aquário
 function tankWatch(){
   const st = document.getElementById('stage'), k = (S.up.tank||0) + ':' + st.clientWidth + 'x' + st.clientHeight + ':' + (S.furn||'') + ':' + (S.light||'') + ':' + document.body.className;
   if(k !== tankKey){ const oldL = tankKey ? +tankKey.split(':')[0] : null; tankKey = k; layoutTank(); resize(); if(oldL !== null && (S.up.tank||0) > oldL){ toast('🐠 Aquário maior!'); } }
-  { const busy = $toast.style.opacity == 1 || /\bin\b/.test($pop.className); document.body.classList.toggle('hudbusy', busy); }
+  { const busy = $toast.style.opacity == 1 || /\bin\b/.test($pop.className); document.body.classList.toggle('hudbusy', busy); document.body.classList.toggle('invshow', $mgInv.classList.contains('show')); }
   if(S.light === 'arco'){ const fk = Math.floor(time*2); if(fk !== frontKey){ frontKey = fk; drawRoom(); } }
 }
 setInterval(tankWatch, 120); try{ tankWatch(); }catch(e){}
