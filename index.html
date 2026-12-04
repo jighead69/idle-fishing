@@ -412,10 +412,11 @@ body.toolsopen #top{z-index:40}body.toolsopen #hint{opacity:0!important}
 #tbar .tt{grid-column:1/-1;font:800 10.5px system-ui;letter-spacing:.7px;text-transform:uppercase;color:#ffe27a;padding:0 2px 2px}
 #tbar button{display:flex;flex-direction:column;align-items:center;gap:3px;background:#ffffff0d;border:0;padding:7px 0 6px;border-radius:12px;color:#e3f1fb;font:700 11px system-ui;transition:transform .12s,background .15s}
 #tbar button svg{width:22px;height:22px;filter:drop-shadow(0 1px 1px #0006)}
-#tbar button .ti{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;background:radial-gradient(circle at 35% 30%,#2a77ad,#0b3d63 70%);border:1.5px solid #ffffff66}
+#tbar button .ti{width:34px;height:32px;display:flex;align-items:center;justify-content:center;font-size:24px;background:none;border:0}
+#tbar button svg{width:30px!important;height:30px!important}
 #tbar button:active{transform:scale(.93)}
 #tbar button.on{background:#ffc93c22;color:#ffe27a}
-#tbar button.on .ti{background:radial-gradient(circle at 35% 30%,#ffe37e,#ffb627 70%);border-color:#fff}
+#tbar button.on{box-shadow:inset 0 0 0 2px #ffc93c}
 body.photo #tbar,body.photo #tuse{display:none!important}
 body.tooluse #hint,body.tooluse #evchip{opacity:0!important;pointer-events:none}
 #tuse{position:absolute;left:50%;bottom:10px;transform:translate(-50%,8px);opacity:0;pointer-events:none;z-index:8;display:flex;align-items:center;gap:8px;background:#062a45ee;border:1px solid #ffc93c88;border-radius:999px;padding:5px 6px 5px 12px;box-shadow:0 4px 14px #0008;transition:opacity .18s,transform .18s;white-space:nowrap}
@@ -1607,9 +1608,9 @@ const BGS = {
   azul:{nome:'Azul (padrão)', d:'O azulão clássico', g:['#3bb5e3','#1786bd','#0b5888','#063457'], pr:0},
   preto:{nome:'Preto', d:'Fundo preto: os peixes saltam aos olhos', g:['#1d2a33','#10181e','#080d11','#030608'], pr:1000},
   noite:{nome:'Azul-noite', d:'Degradê profundo de azul para violeta', g:['#3a4fb0','#25307a','#161c4d','#0a0d26'], pr:2000},
-  lago:{nome:'Lago', d:'Plantas e pedras ao fundo, desfocadas', g:['#4fb8a8','#2a8a80','#18605a','#0c3a36'], k:'lago', pr:3500},
-  rio:{nome:'Rio', d:'Troncos e cascalho de rio ao fundo', g:['#6fb2b8','#3f8a8c','#2a6466','#173e40'], k:'rio', pr:3500},
-  amazon:{nome:'Amazônico', d:'Água cor de chá com raízes e folhas', g:['#c9a25a','#8a6a2e','#5a431c','#2e220d'], k:'amazon', pr:5000},
+  lago:{nome:'Lago', d:'Pedras com musgo e plantas longas', g:['#4fb8a8','#2a8a80','#18605a','#0c3a36'], k:'lago', pr:3500},
+  rio:{nome:'Rio', d:'Seixos e tronco caído de rio', g:['#6fb2b8','#3f8a8c','#2a6466','#173e40'], k:'rio', pr:3500},
+  amazon:{nome:'Amazônico', d:'Água cor de chá, raízes e folhas secas', g:['#c9a25a','#8a6a2e','#5a431c','#2e220d'], k:'amazon', pr:5000},
 };
 function drawBG(){
   const B = BGS[S.bg] || BGS.azul, g = ctx.createLinearGradient(0,0,0,H);
@@ -1649,23 +1650,56 @@ function drawBackdrop(){
   if(key !== bdKey){
     bdKey = key; bdCan = document.createElement('canvas'); bdCan.width = W; bdCan.height = H; const c = bdCan.getContext('2d'), fy = floorY();
     const R = rnd(7);
-    if(B.k === 'lago'){   // plantas e pedras desfocadas
-      c.filter = 'blur(3px)';
-      for(let i=0;i<9;i++){ const x = R()*W, r = 18 + R()*26; c.fillStyle = `rgba(20,60,55,${.35+R()*.2})`; c.beginPath(); c.ellipse(x, fy, r*1.3, r*.8, 0, Math.PI, 0); c.fill(); }
-      c.strokeStyle = 'rgba(30,110,70,.45)'; c.lineCap = 'round';
-      for(let i=0;i<22;i++){ const x = R()*W, h = 40 + R()*(fy*.55); c.lineWidth = 3 + R()*4; c.beginPath(); c.moveTo(x, fy); c.quadraticCurveTo(x + (R()-.5)*40, fy - h*.5, x + (R()-.5)*30, fy - h); c.stroke(); }
-      c.filter = 'none';
-    } else if(B.k === 'rio'){   // troncos e cascalho
-      c.filter = 'blur(2.5px)';
-      for(let i=0;i<4;i++){ const x = R()*W, y = fy - 20 - R()*fy*.35, L = 80 + R()*120, a = (R()-.5)*1.2; c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = 'rgba(50,40,28,.45)'; c.beginPath(); c.roundRect(-L/2, -7, L, 14, 7); c.fill();
-        c.strokeStyle = 'rgba(50,40,28,.45)'; c.lineWidth = 5; c.beginPath(); c.moveTo(L*.2, 0); c.lineTo(L*.32, -24); c.stroke(); c.restore(); }
-      for(let i=0;i<40;i++){ c.fillStyle = `rgba(${90+R()*60},${80+R()*50},${60+R()*40},.45)`; c.beginPath(); c.ellipse(R()*W, fy - R()*14, 4 + R()*8, 3 + R()*4, 0, 0, 7); c.fill(); }
-      c.filter = 'none';
-    } else if(B.k === 'amazon'){   // raízes e folhas, água preta (cor de chá)
-      c.filter = 'blur(2px)'; c.strokeStyle = 'rgba(40,25,10,.55)'; c.lineCap = 'round';
-      for(let i=0;i<7;i++){ let x = R()*W, y = 0; c.lineWidth = 4 + R()*6; c.beginPath(); c.moveTo(x, y); for(let k=0;k<6;k++){ x += (R()-.5)*50; y += fy*.12; c.lineTo(x, y); } c.stroke(); }
-      for(let i=0;i<26;i++){ const x = R()*W, y = fy - R()*8; c.fillStyle = `rgba(${110+R()*60},${60+R()*30},20,.5)`; c.save(); c.translate(x, y); c.rotate(R()*3); c.beginPath(); c.ellipse(0, 0, 9, 4, 0, 0, 7); c.fill(); c.restore(); }
-      c.filter = 'none';
+    // ---- helpers de cenário (desenhados com volume, não como sombra) ----
+    const branch = (x, y, ang, len, w, dep, col, far) => {   // galho/raiz afinando até a ponta, com casca e brilho
+      const n = 10, pts = [[x, y]]; let a = ang, px = x, py = y;
+      for(let i=0;i<n;i++){ a += (R()-.5)*.35; px += Math.cos(a)*len/n; py += Math.sin(a)*len/n; pts.push([px, py]); }
+      const wd = t => Math.max(1.2, w*(1 - .85*t)), L = [], Rt = [], Hl = [];
+      for(let i=0;i<pts.length;i++){ const p0 = pts[Math.max(0, i-1)], p1 = pts[Math.min(pts.length-1, i+1)], dx = p1[0]-p0[0], dy = p1[1]-p0[1], d = Math.hypot(dx, dy) || 1, nx = -dy/d, ny = dx/d, ww = wd(i/(pts.length-1))/2;
+        L.push([pts[i][0] + nx*ww, pts[i][1] + ny*ww]); Rt.push([pts[i][0] - nx*ww, pts[i][1] - ny*ww]); Hl.push([pts[i][0] + nx*ww*.45, pts[i][1] + ny*ww*.45]); }
+      const poly = () => { c.beginPath(); c.moveTo(L[0][0], L[0][1]); for(const q of L.slice(1)) c.lineTo(q[0], q[1]); for(const q of Rt.slice().reverse()) c.lineTo(q[0], q[1]); c.closePath(); };
+      c.lineJoin = 'round'; c.lineCap = 'round';
+      poly(); c.fillStyle = col[1]; c.fill(); c.strokeStyle = col[0]; c.lineWidth = far ? 1 : 1.6; c.stroke();
+      c.strokeStyle = col[2]; c.lineWidth = Math.max(1, w*.18); c.beginPath(); c.moveTo(Hl[0][0], Hl[0][1]); for(const q of Hl.slice(1, -1)) c.lineTo(q[0], q[1]); c.stroke();
+      if(!far){ c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = .9; for(let i=1;i<pts.length-2;i++){ const t = wd(i/(pts.length-1))*.35, [qx, qy] = pts[i]; c.beginPath(); c.moveTo(qx - t, qy - t*.4); c.quadraticCurveTo(qx, qy + t*.3, qx + t, qy - t*.2); c.stroke(); } }
+      if(dep > 0){ const i = 3 + Math.floor(R()*4), [bx, by] = pts[i]; branch(bx, by, ang + (R() < .5 ? -1 : 1)*(.6 + R()*.5), len*(.4 + R()*.15), wd(i/n)*.7, dep - 1, col, far); }
+    };
+    const rock = (x, y, r, base, moss) => {   // pedra arredondada com sombreado
+      const g = c.createRadialGradient(x - r*.35, y - r*.5, r*.1, x, y, r*1.3); g.addColorStop(0, base[0]); g.addColorStop(.6, base[1]); g.addColorStop(1, base[2]);
+      c.fillStyle = g; c.beginPath(); c.ellipse(x, y, r*1.25, r*.85, 0, Math.PI, 0); c.closePath(); c.fill();
+      if(moss){ c.fillStyle = moss; c.beginPath(); c.ellipse(x - r*.1, y - r*.72, r*.8, r*.2, -.1, 0, 7); c.fill(); }
+      c.strokeStyle = 'rgba(255,255,255,.18)'; c.lineWidth = 1.5; c.beginPath(); c.ellipse(x, y, r*1.15, r*.75, 0, Math.PI*1.15, Math.PI*1.55); c.stroke();
+    };
+    const ribbon = (x, h, w, g0, g1) => {   // folha longa (valisnéria/sagitária)
+      const sw = (R()-.5)*h*.35, g = c.createLinearGradient(0, fy, 0, fy - h); g.addColorStop(0, g0); g.addColorStop(1, g1);
+      c.fillStyle = g; c.beginPath(); c.moveTo(x - w/2, fy); c.bezierCurveTo(x - w/2 + sw*.3, fy - h*.4, x + sw*.8, fy - h*.7, x + sw, fy - h);
+      c.bezierCurveTo(x + sw*.8 + w*.3, fy - h*.7, x + w/2 + sw*.3, fy - h*.4, x + w/2, fy); c.fill();
+      c.strokeStyle = 'rgba(255,255,255,.12)'; c.lineWidth = 1; c.beginPath(); c.moveTo(x, fy); c.bezierCurveTo(x + sw*.3, fy - h*.4, x + sw*.8, fy - h*.7, x + sw, fy - h); c.stroke();
+    };
+    const leaf = (x, y, s, rot, col) => {   // folha seca (castanheira) com nervura
+      c.save(); c.translate(x, y); c.rotate(rot); c.fillStyle = col; c.beginPath(); c.moveTo(-s, 0); c.quadraticCurveTo(0, -s*.55, s, 0); c.quadraticCurveTo(0, s*.55, -s, 0); c.fill();
+      c.strokeStyle = 'rgba(60,25,5,.55)'; c.lineWidth = .8; c.beginPath(); c.moveTo(-s, 0); c.lineTo(s, 0); for(let k=-2;k<=2;k++){ c.moveTo(k*s*.3, 0); c.lineTo(k*s*.3 + s*.15, -s*.28); c.moveTo(k*s*.3, 0); c.lineTo(k*s*.3 + s*.15, s*.28); } c.stroke(); c.restore();
+    };
+    if(B.k === 'lago'){   // lago: pedras com musgo e folhas longas em duas camadas
+      c.filter = 'blur(1.5px)'; c.globalAlpha = .55;
+      for(let i=0;i<16;i++) ribbon(R()*W, 50 + R()*fy*.55, 6 + R()*5, 'rgba(40,110,80,1)', 'rgba(90,170,120,1)');
+      c.filter = 'none'; c.globalAlpha = 1;
+      for(let i=0;i<5;i++) rock(R()*W, fy + 2, 16 + R()*22, ['#9aa7a0','#66756e','#3c4843'], 'rgba(90,150,70,.8)');
+      for(let i=0;i<12;i++) ribbon(R()*W, 40 + R()*fy*.45, 7 + R()*5, '#2f7a43', '#7fcf6a');
+    } else if(B.k === 'rio'){   // rio: seixos grandes, tronco caído e correnteza
+      c.filter = 'blur(1.2px)'; c.globalAlpha = .6;
+      for(let i=0;i<7;i++) rock(R()*W, fy + 4, 20 + R()*26, ['#a99f8e','#7b7262','#4b4439'], null);
+      c.filter = 'none'; c.globalAlpha = 1;
+      { const x0 = W*(.15 + R()*.3), y0 = fy - 6; branch(x0, y0, -.15 - R()*.15, W*.6, 18, 1, ['#2a1c10','#6b4a2b','#a37b4f'], false); }
+      for(let i=0;i<9;i++) rock(R()*W, fy + 2, 8 + R()*14, ['#c9bda5','#94886f','#5b5241'], R() < .4 ? 'rgba(110,140,70,.7)' : null);
+      c.strokeStyle = 'rgba(255,255,255,.07)'; c.lineWidth = 2; for(let i=0;i<10;i++){ const y = R()*fy*.8 + 10, x = R()*W; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 40, y - 4, x + 90, y); c.stroke(); }
+    } else if(B.k === 'amazon'){   // igarapé de água preta: raízes de verdade (com casca e brilho) e folhas secas
+      c.filter = 'blur(2px)'; c.globalAlpha = .32;
+      for(let i=0;i<2;i++) branch(R()*W, fy + 4, -Math.PI/2 + (R()-.5)*.9, fy*.75, 10, 1, ['#1d1208','#4a321c','#6e4d2c'], true);
+      c.filter = 'none'; c.globalAlpha = 1;
+      branch(W*(.06 + R()*.12), fy + 8, -Math.PI/2 + .45 + R()*.15, fy*.85, 20, 2, ['#1a0f06','#5e3d20','#a2733f'], false);
+      branch(W*(.78 + R()*.15), fy + 8, -Math.PI/2 - .45 - R()*.15, fy*.7, 17, 1, ['#1a0f06','#5e3d20','#a2733f'], false);
+      for(let i=0;i<30;i++) leaf(R()*W, fy - R()*6, 7 + R()*6, R()*3, ['#8a4a1c','#a8622a','#6d3a16','#b5793a'][i%4]);
     }
     // névoa no fundo
     const hz = c.createLinearGradient(0,fy-120,0,fy); hz.addColorStop(0,'rgba(255,255,255,0)'); hz.addColorStop(1, S.bg === 'preto' ? 'rgba(255,255,255,.04)' : 'rgba(160,220,240,.14)'); c.fillStyle = hz; c.fillRect(0,fy-120,W,124);
