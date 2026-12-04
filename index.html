@@ -611,7 +611,7 @@ const spById = id => SP.find(s => s.id === id);
 const KEY = 'idleFishing.v2';
 let S;
 function novo(){
-  return {wipe:2, coins:20, pearls:0, chests:0, pchests:0, schests:0, shrimp:[], plants:[], plantSeen:{}, orns:[], up:{tank:0,filter:0,ration:0,auto:0,collect:0,sponge:0,hose:0,bucket:0}, fish:[], amp:[], seen:{}, sub:'sand', subOwn:{sand:1}, wd:0, poop:[], st:{}, ach:{}, achN:{}, tut:0, t:Date.now()};
+  return {wipe:2, furn:'madeira', furnOwn:{madeira:1}, bg:'azul', bgOwn:{azul:1}, light:'branca', lightOwn:{branca:1}, coins:20, pearls:0, chests:0, pchests:0, schests:0, shrimp:[], plants:[], plantSeen:{}, orns:[], up:{tank:0,filter:0,ration:0,auto:0,collect:0,sponge:0,hose:0,bucket:0}, fish:[], amp:[], seen:{}, sub:'sand', subOwn:{sand:1}, wd:0, poop:[], st:{}, ach:{}, achN:{}, tut:0, t:Date.now()};
 }
 function load(){
   try{ const j = JSON.parse(localStorage.getItem(KEY)); if(j && j.fish) return j; }catch(e){}
@@ -4051,12 +4051,12 @@ $list.addEventListener('click', e => {
   else if(a==='ach'){ achClaim(id); }
   else if(a==='bulk'){ S.bulk = +id; }
   else if(a==='edit'){ editMode = !editMode; if(!editMode){ selectOrn(null); toast('Tudo fixo'); } else toast('Toque num enfeite para mudar o tamanho'); }
-  else if(a==='bguse'){ if(S.bgOwn[id]){ S.bg = id; sfx('coin'); } }
-  else if(a==='bgbuy'){ const B = BGS[id]; if(!B || S.coins < B.pr) return; S.coins -= B.pr; S.bgOwn[id] = 1; S.bg = id; sfx('coin'); toast('🖼️ Novo fundo: ' + B.nome); }
-  else if(a==='furnuse'){ if(S.furnOwn[id]){ S.furn = id; sfx('coin'); } }
-  else if(a==='furnbuy'){ const F = FURN[id]; if(!F || S.coins < F.pr) return; S.coins -= F.pr; S.furnOwn[id] = 1; S.furn = id; sfx('coin'); toast('🪑 Novo móvel: ' + F.nome); }
-  else if(a==='lightuse'){ if(S.lightOwn[id]){ S.light = id; sfx('coin'); } }
-  else if(a==='lightbuy'){ const L = LIGHTS[id]; if(!L || S.coins < L.pr) return; S.coins -= L.pr; S.lightOwn[id] = 1; S.light = id; sfx('coin'); toast('💡 Nova luz: ' + L.nome); }
+  else if(a==='bguse'){ if((S.bgOwn||{})[id]){ S.bg = id; sfx('coin'); } }
+  else if(a==='bgbuy'){ const B = BGS[id]; if(!B || S.coins < B.pr) return; S.coins -= B.pr; (S.bgOwn = S.bgOwn || {})[id] = 1; S.bg = id; sfx('coin'); toast('🖼️ Novo fundo: ' + B.nome); }
+  else if(a==='furnuse'){ if((S.furnOwn||{})[id]){ S.furn = id; sfx('coin'); } }
+  else if(a==='furnbuy'){ const F = FURN[id]; if(!F || S.coins < F.pr) return; S.coins -= F.pr; (S.furnOwn = S.furnOwn || {})[id] = 1; S.furn = id; sfx('coin'); toast('🪑 Novo móvel: ' + F.nome); }
+  else if(a==='lightuse'){ if((S.lightOwn||{})[id]){ S.light = id; sfx('coin'); } }
+  else if(a==='lightbuy'){ const L = LIGHTS[id]; if(!L || S.coins < L.pr) return; S.coins -= L.pr; (S.lightOwn = S.lightOwn || {})[id] = 1; S.light = id; sfx('coin'); toast('💡 Nova luz: ' + L.nome); }
   else if(a==='subuse'){ if(S.subOwn[id]){ S.sub = id; sfx('coin'); } }
   else if(a==='subbuy'){ const pr = SUB_PRICE[id]||0; if(S.coins < pr) return; S.coins -= pr; S.subOwn[id] = 1; S.sub = id; sfx('coin'); toast('Novo substrato: ' + SUBS[id].nome); }
   else if(a==='prest'){ prestige(); }
@@ -4079,7 +4079,7 @@ $list.addEventListener('click', e => {
   }
   else if(a==='reset'){
     if(!window._rst){ window._rst = true; toast('Toque de novo em Reiniciar para apagar tudo.'); setTimeout(()=>{window._rst=false; render();},4000); }
-    else { window._rst = false; try{ localStorage.removeItem(KEY); }catch(e){} DBG.flt.m = -1; DBG.flt.ca = 1; dbgSave(); window._cloudWipe&&window._cloudWipe(); glassClear(); S = novo(); foods=[]; coins=[]; fx=[]; tpa.ph='idle'; tpa.lv=1; setTool(null); }
+    else { window._rst = false; try{ localStorage.removeItem(KEY); }catch(e){} DBG.flt.m = -1; DBG.flt.ca = 1; dbgSave(); window._cloudWipe&&window._cloudWipe(); glassClear(); S = novo(); migrate(); foods=[]; coins=[]; fx=[]; tpa.ph='idle'; tpa.lv=1; setTool(null); }
   }
   save(); render();
 });
@@ -4130,19 +4130,19 @@ function render(){
     h += `<button class="editb ${editMode?'on':''}" data-a="edit">✏️ ${editMode ? 'Edição LIGADA: toque aqui para terminar' : 'Editar: mover, redimensionar ou remover'}</button>`;
     h += `<div class="lbx">Móveis</div>`;
     for(const [k,v] of Object.entries(FURN)){
-      const own = !!S.furnOwn[k], cur = (S.furn||'madeira') === k;
+      const own = !!(S.furnOwn||{})[k], cur = (S.furn||'madeira') === k;
       h += `<div class="item"><img class="subic" src="${shopIcon('furn',k)}"><div class="t"><b>Móvel ${v.nome}</b><span>${cur ? 'Em uso' : 'Cresce junto com o aquário'}</span></div>
       ${cur ? '<button class="max">✓</button>' : own ? `<button data-a="furnuse" data-id="${k}">Usar</button>` : `<button data-a="furnbuy" data-id="${k}" data-cost="${v.pr}">${fmt(v.pr)}</button>`}</div>`;
     }
     h += `<div class="lbx">Fundo do aquário</div>`;
     for(const [k,v] of Object.entries(BGS)){
-      const own = !!S.bgOwn[k], cur = (S.bg||'azul') === k;
+      const own = !!(S.bgOwn||{})[k], cur = (S.bg||'azul') === k;
       h += `<div class="item"><img class="subic" src="${shopIcon('bg',k)}"><div class="t"><b>${v.nome}</b><span>${cur ? 'Em uso' : v.d}</span></div>
       ${cur ? '<button class="max">✓</button>' : own ? `<button data-a="bguse" data-id="${k}">Usar</button>` : `<button data-a="bgbuy" data-id="${k}" data-cost="${v.pr}">${fmt(v.pr)}</button>`}</div>`;
     }
     h += `<div class="lbx">Luminária</div>`;
     for(const [k,v] of Object.entries(LIGHTS)){
-      const own = !!S.lightOwn[k], cur = (S.light||'branca') === k;
+      const own = !!(S.lightOwn||{})[k], cur = (S.light||'branca') === k;
       h += `<div class="item"><img class="subic" src="${shopIcon('light',k)}"><div class="t"><b>${v.nome}</b><span>${cur ? 'Em uso' : v.d}</span></div>
       ${cur ? '<button class="max">✓</button>' : own ? `<button data-a="lightuse" data-id="${k}">Usar</button>` : `<button data-a="lightbuy" data-id="${k}" data-cost="${v.pr}">${fmt(v.pr)}</button>`}</div>`;
     }
@@ -4545,7 +4545,7 @@ function cfgClick(e){
   }
   else if(c==='reset'){
     if(!window._rst){ window._rst = true; setTimeout(()=>{ window._rst=false; renderCfg(); },4000); }
-    else { window._rst = false; try{ localStorage.removeItem(KEY); }catch(e){} DBG.flt.m = -1; DBG.flt.ca = 1; dbgSave(); window._cloudWipe&&window._cloudWipe(); glassClear(); S = novo(); foods=[]; coins=[]; fx=[]; tpa.ph='idle'; tpa.lv=1; setTool(null); $cfg.classList.remove('show'); $dbg.classList.remove('show'); editMode = false; document.getElementById('cfgbtn').classList.remove('on'); }
+    else { window._rst = false; try{ localStorage.removeItem(KEY); }catch(e){} DBG.flt.m = -1; DBG.flt.ca = 1; dbgSave(); window._cloudWipe&&window._cloudWipe(); glassClear(); S = novo(); migrate(); foods=[]; coins=[]; fx=[]; tpa.ph='idle'; tpa.lv=1; setTool(null); $cfg.classList.remove('show'); $dbg.classList.remove('show'); editMode = false; document.getElementById('cfgbtn').classList.remove('on'); }
   }
   save(); renderCfg(); if(dbgTab === 'dev' && $dbg.innerHTML) dbgBuild(); render();
 }
@@ -4999,6 +4999,7 @@ fabSync();
 // ============ INÍCIO ============
 S = load(); if(S && S.wipe !== 2){ S = null; window._wiped = true; }   // reset geral para a versão com filhotes/reprodução/prestígio
 window._fresh = !S; if(window._fresh) S = novo();
+function migrate(){   // garante todos os campos do save (também roda depois de zerar o jogo)
 for(const k of ['tank','filter','ration','auto','collect','sponge','hose','bucket']) S.up[k] = S.up[k]||0;
 S.amp = S.amp || [];
 if(!S.tank10){ S.tank10 = 1; S.up.tank = Math.min(10, Math.round(S.up.tank*10/17)); }
@@ -5027,6 +5028,9 @@ S.wd = S.wd || 0; S.poop = (S.poop||[]).filter(p=>!p.sucked); S.poop.forEach(p=>
 S.seen = S.seen || {}; S.chests = S.chests || 0; S.pearls = S.pearls || 0; S.pchests = S.pchests || 0; S.schests = S.schests || 0; S.shrimp = S.shrimp || []; S.shrimp.forEach(x => { if(SHR_MIG[x.c]) x.c = SHR_MIG[x.c]; }); S.shrimp.forEach(x => { x.tier = x.tier||1; });
 S.life = S.life||0; qRoll(); S.eggs = S.eggs || [];
 if(!S.growV){ S.growV = 1; delete S.breedT; }   // peixes antigos ficam adultos; ração passa a acelerar o crescimento
+  S.st = S.st || {}; S.ach = S.ach || {}; if(S.tut === undefined) S.tut = (S.chests + S.pchests > 0 || S.fish.length) ? 99 : 0;
+}
+migrate();
 resize(); glassLoad();
 net.x = W/2; net.y = 40;
 offline();
