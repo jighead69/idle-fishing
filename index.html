@@ -619,10 +619,15 @@ const pelletN = l => 3 + Math.floor(Math.min(20, l)/4);   // muitas bolinhas de 
 const pelletTxt = l => String(pelletN(l));
 // alimentadores nos vãos da borda: 1º à esquerda da luminária, 2º entre a luminária e o filtro
 const FEED_W = [34,38,42,46];
-function feederSlots(){ const n = feederN(S.up.auto), L = S.up.auto, out = [];
-  const gaps = [[6, W*.24 - 6], [W*.74 + 6, (typeof fltModel === 'function' && fltModel() ? W - hsc()*((fltModel() >= 2 ? 56 : 42) + 30) : W - 8) - 6]];
-  for(let k=0;k<n;k++){ const [a, b] = gaps[k], w = FEED_W[Math.max(1, feederTier(L, k)) - 1], k1 = clamp((b - a)/(w + 4), .5, 1); out.push({x:(a + b)/2 - w*k1/2, k:k1, w}); }
-  return out; }
+function feederSlots(){ const n = feederN(S.up.auto), L = S.up.auto; if(!n) return [];
+  const fl = (typeof fltModel === 'function' && fltModel()) ? W - hsc()*((fltModel() >= 2 ? 56 : 42) + 25) : W - 8;
+  const ws = Array.from({length:n}, (_, k) => FEED_W[Math.max(1, feederTier(L, k)) - 1]), wMax = Math.max(...ws), K = .55;   // tamanho único para todos
+  const fw = wMax*K, left = [8, W*.24 - 8], right = [W*.74 + 7, fl - 6];
+  let xs;
+  if(n === 1) xs = [(left[0] + left[1])/2 - fw/2];
+  else if(right[1] - right[0] >= fw) xs = [(left[0] + left[1])/2 - fw/2, (right[0] + right[1])/2 - fw/2];   // um de cada lado da luminária
+  else { const g = 4, tot = fw*2 + g, c = (left[0] + left[1])/2; xs = [c - tot/2, c - tot/2 + fw + g]; }   // sem espaço à direita: os dois juntos à esquerda
+  return xs.map((x, k) => ({x, k:fw/ws[k], w:ws[k]})); }
 function feederXs(){ return feederSlots().map(f => f.x); }
 const collectDelay = l => Math.max(1, 8 - l);
 const spById = id => SP.find(s => s.id === id);
@@ -3169,7 +3174,7 @@ function drawHOB0(g){
   const Lf = Math.max(1, fltModel()), t = Lf >= 4 ? 2 : 1, x = g.x, big = t>=2, bw = big ? 56 : 42, bh = big ? 62 : 50, bx = W-bw-14, R = rnd(11+t), wt = waterTop()/hsc();
   const CC = FCOL[fltColI()], blk = fltColI()===0;
   // tubo de sucção (transparente, com garra de apoio em Y)
-  const tx = bx+bw-16, tl = FTUBE[t-1];
+  const tx = bx+bw-16, tl = Math.min(FTUBE[t-1]*2, (floorY() - 16)/hsc() + HOB_LIFT() - (bh-6));   // cano 2× mais longo, quase até o fundo (sem atravessar a areia)
   if(blk) intakeTube(tx,bh-6,tl,7); else hobClearTube(tx,bh-6,tl,7);
   ctx.save(); ctx.strokeStyle = blk ? '#3a4650' : 'rgba(238,250,255,.9)'; ctx.lineWidth=2.2; ctx.lineCap='round'; ctx.lineJoin='round';
   { const cy=bh+28; ctx.beginPath(); ctx.moveTo(tx+3.5,cy); ctx.lineTo(tx-10,cy); ctx.moveTo(tx-10,cy-9); ctx.lineTo(tx-10,cy+8); ctx.moveTo(tx-10,cy-9); ctx.lineTo(tx-5,cy-9); ctx.moveTo(tx-10,cy+8); ctx.lineTo(tx-5,cy+8); ctx.stroke(); }
