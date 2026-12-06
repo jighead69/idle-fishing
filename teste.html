@@ -646,14 +646,14 @@ function save(){ if(window._noSave) return; S.t = Date.now(); try{ localStorage.
 
 // ============ CÁLCULOS ============
 const PLANT_GROW = {musgo:3/60, elodea:3/60, cabomba:4/60, vallis:5/60, espada:7/60, anubia:8/60, rotala:8/60, ludwigia:9/60, hc:9/60, alternanthera:10/60, samambaia:5/60, bacopa:5/60, nymphaea:6/60, bucephalandra:8/60, pogostemon:8/60, eleocharis:7/60, bonsai:10/60, lotus:10/60, cristal:10/60, aurora:10/60};   // horas até ficar adulta (máx. 10 min)
-const DBG_DEF = {water:1, poop:1, algae:.5, coin:1, shell:1, shrimp:1, grow:1.5, eatCd:1, sick:1, death:300};
+const DBG_DEF = {water:1, poop:1, algae:.5, coin:1, shell:1, shrimp:1, grow:1.5, eatCd:2.5, sick:1, death:300};
 const DBG = Object.assign({}, DBG_DEF);
 try{ Object.assign(DBG, JSON.parse(localStorage.getItem('idleFishing.dbg')||'{}')); }catch(e){}
 if(!DBG.flt || !DBG.flt.on) DBG.flt = {sel:0, on:[1,1,1], lv:[-1,-1,-1], col:[3,1,0]};
 if(!DBG.flt.col) DBG.flt.col = [3,1,0];
 if(DBG.flt.v < 3){ DBG.flt.v = 3; DBG.flt.col[0] = 3; }
 if(!DBG.algV){ DBG.algV = 1; if(DBG.algae === 1) DBG.algae = .5; dbgSave(); }   // padrão novo: alga 0,5×
-if(!DBG.cdV){ DBG.cdV = 1; if(!DBG.eatCd) DBG.eatCd = 1; dbgSave(); }
+if((DBG.cdV||0) < 2){ DBG.cdV = 2; DBG.eatCd = 2.5; dbgSave(); }   // comem com mais calma
 if(DBG.flt.m === undefined){ DBG.flt.m = -1; }
 if(DBG.flt.v < 4){ DBG.flt.v = 4; DBG.flt.lv = [-1,-1,-1]; DBG.flt.on = [1,1,1]; }
 const FCOL = [
@@ -1567,7 +1567,7 @@ function step(dt){
     }
     let speed = v.spd * (f.sick ? .45 : 1);
     if(target){
-      v.tx = target.x; v.ty = target.y; speed = Math.max(v.spd*2.2, 95); v.wait = 0; v.glass = false; v.gl = 0;
+      v.tx = target.x; v.ty = target.y; speed = Math.max(v.spd*1.5, 62); v.wait = 0; v.glass = false; v.gl = 0;
       if(Math.hypot(target.x-v.x, target.y-v.y) < sz*3) v.eat = Math.max(v.eat, .35);
       if(Math.hypot(target.x-v.x, target.y-v.y) < sz*0.9){
         target.gone = true; v.eat = .9; v.cd = DBG.eatCd; sfx('eat'); if(f.fry) v.fed = 25;
