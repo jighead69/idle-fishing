@@ -1633,10 +1633,13 @@ function drawBG(){
   drawBackdrop();
   if(S.wd > 0.01){ ctx.fillStyle = `rgba(50,125,20,${.7*S.wd})`; ctx.fillRect(0,0,W,H); ctx.fillStyle = `rgba(10,30,5,${.3*S.wd})`; ctx.fillRect(0,0,W,H); }
   const li = .13 + .02*tier(S.up.tank,TT);
-  for(const lx of [W*.27, W*.73]){
-    const cg = ctx.createLinearGradient(0,0,0,H*.9);
-    cg.addColorStop(0,`rgba(255,250,225,${li*1.5})`); cg.addColorStop(.6,`rgba(255,250,225,${li*.5})`); cg.addColorStop(1,'rgba(255,250,225,0)');
-    ctx.fillStyle = cg; ctx.beginPath(); ctx.moveTo(lx-7,0); ctx.lineTo(lx+7,0); ctx.lineTo(lx+W*.21,H*.9); ctx.lineTo(lx-W*.21,H*.9); ctx.fill();
+  { // um feixe só, saindo de toda a barra de LED (.24W → .74W) e abrindo até os cantos do fundo; bordas suaves em camadas
+    const rgb = (S.light && S.light !== 'branca' && LIGHTS[S.light] && LIGHTS[S.light].col) ? hexRgb(LIGHTS[S.light].col) : [255,250,225], fy = floorY();
+    const L0 = W*.24, R0 = W*.74, L1 = -W*.04, R1 = W*1.04;
+    for(const [k, a] of [[1, .5], [.9, .45], [.78, .42], [.62, .4], [.45, .36]]){   // camadas: da mais larga (fraca) para a mais estreita
+      const cx0 = (L0+R0)/2, cx1 = (L1+R1)/2, hw0 = (R0-L0)/2*k, hw1 = (R1-L1)/2*k;
+      const cg = ctx.createLinearGradient(0,0,0,fy); cg.addColorStop(0,`rgba(${rgb},${li*a*2.3})`); cg.addColorStop(.5,`rgba(${rgb},${li*a*1.1})`); cg.addColorStop(1,`rgba(${rgb},${li*a*.3})`);
+      ctx.fillStyle = cg; ctx.beginPath(); ctx.moveTo(cx0-hw0,0); ctx.lineTo(cx0+hw0,0); ctx.lineTo(cx1+hw1,fy); ctx.lineTo(cx1-hw1,fy); ctx.closePath(); ctx.fill(); }
   }
   drawWaterTop();
   const sb = SUBS[S.sub] || SUBS.sand;
@@ -1720,6 +1723,7 @@ function drawBackdrop(){
   }
   ctx.drawImage(bdCan,0,0);
 }
+function hexRgb(h){ h = h.replace('#',''); if(h.length === 3) h = h.split('').map(x => x+x).join(''); const n = parseInt(h, 16); return [(n>>16)&255, (n>>8)&255, n&255]; }
 function drawCaustics(){
   const fy = floorY(); ctx.save(); ctx.beginPath(); ctx.rect(0,fy-2,W,H-fy+2); ctx.clip();
   ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,250,215,.07)';
@@ -1728,9 +1732,10 @@ function drawCaustics(){
   ctx.restore();
   // feixes cintilando na água
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
-  for(let i=0;i<5;i++){ const x = ((i*.23 + time*.012*(i%2?1:-1)) % 1 + 1) % 1 * W, a = .035 + .03*Math.sin(time*.8+i*2);
-    const gr = ctx.createLinearGradient(0,waterTop(),0,fy); gr.addColorStop(0,`rgba(255,255,255,${a})`); gr.addColorStop(1,'rgba(255,255,255,0)');
-    ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(x-6,waterTop()); ctx.lineTo(x+10,waterTop()); ctx.lineTo(x+40,fy); ctx.lineTo(x+18,fy); ctx.fill(); }
+  for(let i=0;i<6;i++){ const u = (((i*.19 + .07) + Math.sin(time*.15 + i*1.7)*.04) % 1 + 1) % 1, a = .03 + .028*Math.sin(time*.8+i*2), wt = waterTop();
+    const x0 = W*(.24 + .5*u), x1 = W*(-.04 + 1.08*u), w0 = 5 + (i%3)*3, w1 = w0*3.2;
+    const gr = ctx.createLinearGradient(0,wt,0,fy); gr.addColorStop(0,`rgba(255,255,255,${a})`); gr.addColorStop(1,'rgba(255,255,255,0)');
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(x0-w0/2,wt); ctx.lineTo(x0+w0/2,wt); ctx.lineTo(x1+w1/2,fy); ctx.lineTo(x1-w1/2,fy); ctx.fill(); }
   ctx.restore();
 }
 function drawGlassFront(){
