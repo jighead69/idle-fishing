@@ -424,6 +424,8 @@ body.tooluse #hint,body.tooluse #evchip{opacity:0!important;pointer-events:none}
 #tuse i{font-style:normal;display:flex}#tuse i svg{width:20px;height:20px}
 #tuse span{font:700 12.5px system-ui;color:#fff}
 #tuse button{background:linear-gradient(180deg,#ffd84d,#f0a81a);color:#3a2500;border:0;border-radius:999px;padding:6px 12px;font:800 12.5px system-ui}
+.pgrid .lend{background:linear-gradient(180deg,#5a3a0a66,#2a1a0566);border:1px solid #ffc94a99;box-shadow:0 0 10px #ffc94a44}
+.pgrid .lend small{color:#ffd980}
 </style>
 </head>
 <body>
@@ -563,19 +565,30 @@ const UP = [
   {id:'hose',   ic:'🚿', nome:'Mangueira de TPA',   desc:l=>`Aspira ${HOSEM[l].toFixed(2)}× → ${HOSEM[l+1].toFixed(2)}× mais rápido`, costs:[300, 1000, 4000, 18000, 70000], max:5},
   {id:'bucket', ic:'🪣', nome:'Balde',              desc:l=>`Joga água ${BUCKM[l].toFixed(2)}× → ${BUCKM[l+1].toFixed(2)}× mais rápido`, costs:[300, 1000, 5000, 20000, 80000], max:5},
 ];
-const PLANTS = [
- {id:'elodea',nome:'Elódea',preco:30,coin:.04,shell:0,dica:'Haste alta de folhas finas'},
- {id:'cabomba',nome:'Cabomba',preco:60,coin:.05,shell:0,dica:'Folhas em leque'},
- {id:'vallis',nome:'Vallisneria',preco:120,coin:.06,shell:.05,dica:'Folhas longas como fitas'},
- {id:'musgo',nome:'Musgo-de-java',preco:200,coin:.02,shell:.20,dica:'Tufo baixo e macio'},
- {id:'anubia',nome:'Anúbia',preco:350,coin:.08,shell:0,dica:'Folhas largas e escuras'},
- {id:'espada',nome:'Espada-amazônica',preco:600,coin:.10,shell:.05,dica:'Folhas grandes em roseta'},
- {id:'rotala',nome:'Rotala macrandra',hi:1,coin:.18,shell:.05,dica:'Hastes rosa que ficam vermelhas nas pontas'},
- {id:'ludwigia',nome:'Ludwigia Super Red',hi:1,coin:.20,shell:0,dica:'Folhas grandes vermelho-vinho'},
- {id:'hc',nome:'HC Cuba',hi:1,coin:.15,shell:.10,dica:'Tapete verde-limão que solta bolhinhas'},
- {id:'alternanthera',nome:'Alternanthera Mini',hi:1,coin:.25,shell:0,dica:'Arbusto compacto roxo-vinho'},
+const PLANTS = [   // só decoração (sem bônus)
+ {id:'elodea',nome:'Elódea',dica:'Haste alta de folhas finas'},
+ {id:'cabomba',nome:'Cabomba',dica:'Folhas em leque'},
+ {id:'vallis',nome:'Vallisneria',dica:'Folhas longas como fitas'},
+ {id:'musgo',nome:'Musgo-de-java',dica:'Tufo baixo e macio'},
+ {id:'anubia',nome:'Anúbia',dica:'Folhas largas e escuras'},
+ {id:'espada',nome:'Espada-amazônica',dica:'Folhas grandes em roseta'},
+ {id:'samambaia',nome:'Samambaia-de-java',dica:'Folhas longas e escuras saindo do rizoma'},
+ {id:'bacopa',nome:'Bacopa',dica:'Hastes grossas com folhas carnudas'},
+ {id:'nymphaea',nome:'Lótus-tigre',dica:'Folhas redondas vermelhas e pintadas'},
+ {id:'rotala',nome:'Rotala macrandra',hi:1,dica:'Hastes rosa que ficam vermelhas nas pontas'},
+ {id:'ludwigia',nome:'Ludwigia Super Red',hi:1,dica:'Folhas grandes vermelho-vinho'},
+ {id:'hc',nome:'HC Cuba',hi:1,dica:'Tapete verde-limão que solta bolhinhas'},
+ {id:'alternanthera',nome:'Alternanthera Mini',hi:1,dica:'Arbusto compacto roxo-vinho'},
+ {id:'bucephalandra',nome:'Bucephalandra',hi:1,dica:'Folhinhas azuladas que brilham na luz'},
+ {id:'pogostemon',nome:'Pogostemon erectus',hi:1,dica:'Pinheirinhos de folhas em agulha'},
+ {id:'eleocharis',nome:'Eleocharis',hi:1,dica:'Tufo de capim fininho'},
+ {id:'bonsai',nome:'Bonsai de musgo',hi:1,lend:1,dica:'Tronco retorcido com copa de musgo'},
+ {id:'lotus',nome:'Lótus-rosa',hi:1,lend:1,dica:'Flor rosa que brilha no alto'},
+ {id:'cristal',nome:'Samambaia de cristal',hi:1,lend:1,dica:'Folhas translúcidas que reluzem'},
+ {id:'aurora',nome:'Rotala Aurora',hi:1,lend:1,dica:'Folhas em arco-íris que mudam de cor'},
 ];
-const PL_LOW_W = {elodea:30, cabomba:25, vallis:18, musgo:12, anubia:9, espada:6};   // sorteio do baú low tech (as mais simples saem mais)
+const PL_LOW_W = {elodea:22, cabomba:18, vallis:15, musgo:12, anubia:10, samambaia:10, bacopa:9, espada:7, nymphaea:6};
+const PL_LEND_P = .08;   // chance de lendária no baú High Tech   // sorteio do baú low tech (as mais simples saem mais)
 const pendN = hi => (S.pendPlants||[]).filter(id => !!plantById(id).hi === hi).length;
 const plantChestPrice = () => 500 || Math.ceil(40 * Math.pow(1.28, S.plants.filter(p => !plantById(p.sp).hi).length + pendN(false)));
 const plantChestPrice2 = () => 6 || Math.ceil(8 * Math.pow(1.25, S.plants.filter(p => plantById(p.sp).hi).length + pendN(true)));
@@ -626,7 +639,7 @@ function load(){
 function save(){ if(window._noSave) return; S.t = Date.now(); try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
 
 // ============ CÁLCULOS ============
-const PLANT_GROW = {musgo:3/60, elodea:3/60, cabomba:4/60, vallis:5/60, espada:7/60, anubia:8/60, rotala:8/60, ludwigia:9/60, hc:9/60, alternanthera:10/60};   // horas até ficar adulta (máx. 10 min)
+const PLANT_GROW = {musgo:3/60, elodea:3/60, cabomba:4/60, vallis:5/60, espada:7/60, anubia:8/60, rotala:8/60, ludwigia:9/60, hc:9/60, alternanthera:10/60, samambaia:5/60, bacopa:5/60, nymphaea:6/60, bucephalandra:8/60, pogostemon:8/60, eleocharis:7/60, bonsai:10/60, lotus:10/60, cristal:10/60, aurora:10/60};   // horas até ficar adulta (máx. 10 min)
 const DBG_DEF = {water:1, poop:1, algae:.5, coin:1, shell:1, shrimp:1, grow:1.5, eatCd:1, sick:1, death:300};
 const DBG = Object.assign({}, DBG_DEF);
 try{ Object.assign(DBG, JSON.parse(localStorage.getItem('idleFishing.dbg')||'{}')); }catch(e){}
@@ -648,13 +661,8 @@ const FS = 1.2;   // escala dos filtros
 const fgrad = (x0,x1,C) => { const g = ctx.createLinearGradient(x0,0,x1,0); g.addColorStop(0,C.s[0]); g.addColorStop(.14,C.s[1]); g.addColorStop(.6,C.s[2]); g.addColorStop(1,C.s[3]); return g; };
 const FMAX = [7,5,5], FNAME = ['Interno','Superior','HANG ON'];
 const GROWF_get = () => DBG.grow;
-function plantGrowth(p){ return Math.min(1, .1 + .9*Math.max(0,(Date.now()-p.born)/(PLANT_GROW[p.sp]/GROWF_get()*3600000))); }
-function plantBonus(){
-  let coin=0, shell=0;
-  for(const p of S.plants){ const pl = plantById(p.sp), g = plantGrowth(p); coin += pl.coin*g; shell += pl.shell*g; }
-  const bio = PLANTS.every(x => S.plantSeen[x.id]);
-  return {coin: coin + (bio ? .1 : 0), shell, bio};
-}
+function plantGrowth(p){ if(!PLANT_GROW[p.sp]) return 1; return Math.min(1, .1 + .9*Math.max(0,(Date.now()-p.born)/(PLANT_GROW[p.sp]/GROWF_get()*3600000))); }
+function plantBonus(){ return {coin:0, shell:0, bio:false}; }   // plantas agora são só decoração
 const SHR = [   // 4 espécies, mesma chance
   {id:'cherry', nome:'Camarão Cherry', cor:'#e53935', p:.25, sz:1,    pal:{a:'#d8262b', b:'#ff6b5e', c:'#8a1015'}},
   {id:'amano',  nome:'Camarão Amano',  cor:'#9fb6c4', p:.25, sz:1.15, pal:{a:'#a9bccb', b:'#d7e3ea', c:'#7a4a3a'}},
@@ -1442,7 +1450,7 @@ function colocar(type, id, x, y, paid){
     const pl = plantById(id);
     if(!paid){ const pp = plantPrice(id); if(S.coins < pp){ toast('Moedas insuficientes.'); return; } S.coins -= pp; }
     { const o = {sp:id, nx:x/W, born:Date.now(), seed}; setObjY(o, y); S.plants.push(o); }
-    if(!S.plantSeen[id]){ S.plantSeen[id] = 1; toast(`Nova espécie na biodiversidade: ${pl.nome}!`); }
+    if(!S.plantSeen[id]){ S.plantSeen[id] = 1; toast(`Nova espécie na coleção: ${pl.nome}!`); }
   } else {
     const pr = ornPrice(id); if(S.coins < pr){ toast('Moedas insuficientes.'); return; }
     S.coins -= pr; { const o = {t:id, nx:x/W, seed}; setObjY(o, y); S.orns.push(o); }
@@ -1459,7 +1467,7 @@ function abrirBauPlanta(hi){
   if(hi){ const p = plantChestPrice2(); if(S.pearls < p) return; S.pearls -= p; }
   else { const p = plantChestPrice(); if(S.coins < p) return; S.coins -= p; }
   let pl;
-  if(hi){ const l = PLANTS.filter(x => x.hi); pl = l[Math.floor(Math.random()*l.length)]; }
+  if(hi){ const lend = Math.random() < PL_LEND_P, l = PLANTS.filter(x => x.hi && !!x.lend === lend); pl = l[Math.floor(Math.random()*l.length)]; }
   else { const tot = Object.values(PL_LOW_W).reduce((a,b) => a+b, 0); let r = Math.random()*tot; for(const k in PL_LOW_W){ pl = plantById(k); if((r -= PL_LOW_W[k]) < 0) break; } }
   S.pstat = S.pstat || {}; S.pstat[hi ? 'hi' : 'lo'] = (S.pstat[hi ? 'hi' : 'lo']||0) + 1;
   qc('chest'); save(); render(); mostrarCamarao(pl, false, false, pl.id);
@@ -1842,6 +1850,9 @@ const PLANT_GEO = {
   elodea:{hf:.43, ref:112, icon:100}, cabomba:{hf:.41, ref:90, icon:100}, vallis:{hf:.385, ref:90, icon:100},
   musgo:{hf:.06, ref:22, icon:40}, anubia:{hf:.18, ref:40, icon:70}, espada:{hf:.31, ref:70, icon:90},
   rotala:{hf:.4, ref:100, icon:100}, ludwigia:{hf:.36, ref:90, icon:95}, hc:{hf:.04, ref:14, icon:30}, alternanthera:{hf:.13, ref:34, icon:60},
+  samambaia:{hf:.26, ref:60, icon:85}, bacopa:{hf:.34, ref:82, icon:95}, nymphaea:{hf:.3, ref:70, icon:90},
+  bucephalandra:{hf:.07, ref:18, icon:45}, pogostemon:{hf:.37, ref:92, icon:100}, eleocharis:{hf:.1, ref:30, icon:55},
+  bonsai:{hf:.38, ref:96, icon:100}, lotus:{hf:.33, ref:84, icon:100}, cristal:{hf:.27, ref:62, icon:90}, aurora:{hf:.4, ref:96, icon:100},
 };
 const ORNS = [
   {id:'rock', nome:'Pedra',        preco:40, w:70, h:44},
@@ -2261,9 +2272,91 @@ function drawPlant(c, id, g, t, seed, h, roots){
       for(const d of [-1,1]){ c.save(); c.translate(x, y); c.rotate(a + d*.55); const L = 9, gr = c.createLinearGradient(0,0,0,-L); gr.addColorStop(0,'#5a1438'); gr.addColorStop(.5,'#9c2a5e'); gr.addColorStop(1,'#d9487e');
         c.fillStyle = gr; c.beginPath(); c.moveTo(0,0); c.quadraticCurveTo(-3.6,-L*.5,0,-L); c.quadraticCurveTo(3.6,-L*.5,0,0); c.fill(); c.restore(); } }
     c.restore();
+  } else if(id==='samambaia'){   // Samambaia-de-java: folhas longas lanceoladas, verde-escuro, saindo de um rizoma
+    const n = Math.max(2, Math.ceil(7*g)), order = [3,2,4,1,5,0,6];
+    c.strokeStyle='#3d5a2a'; c.lineWidth=2.4; c.beginPath(); c.moveTo(-9,0); c.lineTo(9,0); c.stroke();
+    for(let q=0;q<n;q++){ const i = order[q], a = (i-3)*.28 + sw(i)*.05, len = (42 + ((i*17)%5)*6)*(.35+.65*g), wd = 6.5*(.6+.4*g);
+      c.save(); c.rotate(a); const gr = c.createLinearGradient(0,0,0,-len); gr.addColorStop(0,'#1c4d22'); gr.addColorStop(.6,'#2e7a35'); gr.addColorStop(1,'#5aa95a');
+      c.fillStyle = gr; c.beginPath(); c.moveTo(0,0); c.bezierCurveTo(-wd,-len*.3,-wd*.8,-len*.8,0,-len); c.bezierCurveTo(wd*.8,-len*.8,wd,-len*.3,0,0); c.fill();
+      c.strokeStyle='rgba(170,230,150,.5)'; c.lineWidth=.8; c.beginPath(); c.moveTo(0,-1); c.lineTo(0,-len*.95); c.stroke();
+      c.strokeStyle='rgba(10,40,15,.35)'; for(let k=1;k<=5;k++){ const yy=-len*k*.16; c.beginPath(); c.moveTo(0,yy); c.lineTo(-wd*.6,yy-len*.06); c.moveTo(0,yy); c.lineTo(wd*.6,yy-len*.06); c.stroke(); }
+      c.restore(); }
+  } else if(id==='bacopa'){   // Bacopa caroliniana: hastes grossas com folhas carnudas opostas, verde-amarelado
+    const N=8, st=10, n=Math.max(2,Math.round(N*g));
+    for(const [ox, hk, ph] of [[-5,.9,.2],[5,1,1.1]]){ const nn = Math.max(2, Math.round(n*hk)), pts=[];
+      c.strokeStyle='#5f8a3a'; c.lineWidth=2.6; c.beginPath(); c.moveTo(ox,0);
+      for(let q=1;q<=nn;q++){ const x=ox+sw(q*.3+ph)*7*(q/N), y=-q*st; pts.push([x,y]); c.lineTo(x,y); } c.stroke();
+      pts.forEach(([x,y],q)=>{ const L=8.5*lf; for(const d of [-1,1]){ c.save(); c.translate(x,y); c.rotate(d*1.2); const gr=c.createRadialGradient(0,-L*.6,1,0,-L*.5,L); gr.addColorStop(0,'#d6ef8a'); gr.addColorStop(1,'#6ea83b');
+        c.fillStyle=gr; c.beginPath(); c.ellipse(0,-L*.55,L*.42,L*.6,0,0,7); c.fill(); c.restore(); } }); }
+  } else if(id==='nymphaea'){   // Lótus-tigre: folhas redondas vermelhas com manchas, em pecíolos longos
+    const n = Math.max(1, Math.ceil(5*g));
+    for(let i=0;i<n;i++){ const hh = (30 + ((i*23)%5)*11)*(.4+.6*g), x = (i-2)*8 + sw(i)*6, r = (9 + (i%2)*2)*(.6+.4*g);
+      c.strokeStyle='#7a3a2a'; c.lineWidth=1.4; c.beginPath(); c.moveTo((i-2)*2,0); c.quadraticCurveTo(x*.5,-hh*.5,x,-hh); c.stroke();
+      c.save(); c.translate(x,-hh); c.rotate((i-2)*.25); const gr=c.createRadialGradient(-r*.3,-r*.3,1,0,0,r); gr.addColorStop(0,'#e25a3a'); gr.addColorStop(1,'#8c1f1f');
+      c.fillStyle=gr; c.beginPath(); c.moveTo(0,0); c.arc(0,0,r,.25,Math.PI*2-.25); c.closePath(); c.fill();
+      c.fillStyle='rgba(60,10,10,.55)'; for(let k=0;k<5;k++){ c.beginPath(); c.arc(Math.cos(k*1.7)*r*.55, Math.sin(k*1.7)*r*.5, 1.3, 0, 7); c.fill(); } c.restore(); }
+  } else if(id==='bucephalandra'){   // Bucephalandra: folhas pequenas azul-esverdeadas iridescentes num rizoma
+    const n = Math.max(3, Math.ceil(10*g)), m = .55 + .45*g;
+    c.save(); c.scale(m,m); c.strokeStyle='#4a3a2a'; c.lineWidth=3; c.beginPath(); c.moveTo(-14,0); c.quadraticCurveTo(0,-4,14,0); c.stroke();
+    for(let i=0;i<n;i++){ const x = -12 + i*(24/(n-1||1)), a = (x/14)*.6 + sw(i)*.05, L = 13 + (i%3)*3;
+      c.save(); c.translate(x,-2); c.rotate(a); const gr=c.createLinearGradient(-4,0,4,-L); gr.addColorStop(0,'#123d3a'); gr.addColorStop(.5,'#1f6f74'); gr.addColorStop(.8,'#3a8fb0'); gr.addColorStop(1,'#7a5ab0');
+      c.fillStyle=gr; c.beginPath(); c.moveTo(0,0); c.bezierCurveTo(-4.5,-L*.3,-4,-L*.9,0,-L); c.bezierCurveTo(4,-L*.9,4.5,-L*.3,0,0); c.fill();
+      c.fillStyle='rgba(180,230,255,.35)'; c.beginPath(); c.arc(-1.2,-L*.55,1.1,0,7); c.fill(); c.restore(); }
+    c.restore();
+  } else if(id==='pogostemon'){   // Pogostemon erectus: hastes com folhas em agulha, verde vivo, formato de pinheirinho
+    const N=12, st=7.5, n=Math.max(2,Math.round(N*g));
+    for(const [ox, hk, ph] of [[-7,.8,0],[0,1,.9],[7,.88,1.8]]){ const nn = Math.max(2, Math.round(n*hk)), pts=[];
+      c.strokeStyle='#3c8a3a'; c.lineWidth=1.8; c.beginPath(); c.moveTo(ox,0);
+      for(let q=1;q<=nn;q++){ const x=ox+sw(q*.4+ph)*8*(q/N), y=-q*st; pts.push([x,y]); c.lineTo(x,y); } c.stroke();
+      c.strokeStyle='#8fe36a'; c.lineWidth=1.3;
+      pts.forEach(([x,y],q)=>{ const L=(7 - q/nn*3)*lf; for(let j=0;j<6;j++){ const a = j/6*Math.PI*2; c.beginPath(); c.moveTo(x,y); c.lineTo(x + Math.cos(a)*L, y - 2 - Math.abs(Math.sin(a))*L*.6); c.stroke(); } }); }
+  } else if(id==='eleocharis'){   // Eleocharis (capim-cabelo): tufo de fios finos verde-claros
+    const n = Math.ceil(10 + 34*g), w = 10 + 16*g;
+    for(let i=0;i<n;i++){ const r1 = ((i*73)%97)/97, x0 = (r1 - .5)*2*w, hh = (16 + ((i*31)%11)*2.6)*(.35+.65*g), bend = sw(i)*5 + (r1-.5)*6;
+      c.strokeStyle = i%3 ? '#7fd16a' : '#b5ef88'; c.lineWidth = 1; c.beginPath(); c.moveTo(x0,0); c.quadraticCurveTo(x0+bend*.4,-hh*.5,x0+bend,-hh); c.stroke(); }
+  // ---------- LENDÁRIAS ----------
+  } else if(id==='bonsai'){   // Bonsai de musgo: tronco retorcido de madeira com copa de musgo
+    const m = .5 + .5*g; c.save(); c.scale(m,m);
+    const wood = (w, pts) => { c.lineCap='round'; for(const [lw, col] of [[w+2.5,'#2a1a0c'],[w,'#6e4a2a'],[w*.35,'#a37a4c']]){ c.strokeStyle=col; c.lineWidth=lw; c.beginPath(); c.moveTo(pts[0],pts[1]); c.bezierCurveTo(pts[2],pts[3],pts[4],pts[5],pts[6],pts[7]); c.stroke(); } };
+    wood(9, [0,0,-10,-25,12,-40,-4,-62]); wood(5, [2,-34,16,-40,24,-48,30,-58]); wood(4, [-6,-50,-18,-54,-24,-60,-28,-68]);
+    for(const [x,y,r] of [[-4,-72,17],[-26,-72,11],[30,-64,12],[10,-80,13],[-14,-84,11],[22,-76,10]]){ const px = x + sw(x)*1.2;
+      const gr=c.createRadialGradient(px-r*.3,y-r*.4,1,px,y,r); gr.addColorStop(0,'#a8f07a'); gr.addColorStop(.6,'#4caf4a'); gr.addColorStop(1,'#1f6a2a'); c.fillStyle=gr; c.beginPath(); c.arc(px,y,r*(.6+.4*g),0,7); c.fill(); }
+    c.restore();
+  } else if(id==='lotus'){   // Lótus-rosa: folhas redondas e uma flor rosa aberta no alto, com brilho
+    const hh = 70*(.35+.65*g), fx = sw(1)*6;
+    c.strokeStyle='#4f7a32'; c.lineWidth=2; c.beginPath(); c.moveTo(0,0); c.quadraticCurveTo(fx*.5,-hh*.5,fx,-hh); c.stroke();
+    for(const [dx, hy, r] of [[-14,.45,11],[13,.6,10],[-6,.75,9]]){ const x = dx + sw(dx)*3, y = -hh*hy;
+      c.strokeStyle='#4f7a32'; c.lineWidth=1.2; c.beginPath(); c.moveTo(0,0); c.quadraticCurveTo(x*.4,y*.5,x,y); c.stroke();
+      const gr=c.createRadialGradient(x-r*.3,y-r*.3,1,x,y,r); gr.addColorStop(0,'#8fd66a'); gr.addColorStop(1,'#2e7a35'); c.fillStyle=gr; c.beginPath(); c.moveTo(x,y); c.arc(x,y,r*(.6+.4*g),.3,Math.PI*2-.3); c.closePath(); c.fill(); }
+    if(g > .35){ const fs = (g-.35)/.65, y = -hh;
+      const gl=c.createRadialGradient(fx,y-6,1,fx,y-6,26); gl.addColorStop(0,`rgba(255,180,220,${.55*fs})`); gl.addColorStop(1,'rgba(255,180,220,0)'); c.fillStyle=gl; c.beginPath(); c.arc(fx,y-6,26,0,7); c.fill();
+      for(let i=0;i<9;i++){ const a = -Math.PI/2 + (i-4)*.32, L = (14 - Math.abs(i-4)*1.2)*fs; c.save(); c.translate(fx,y); c.rotate(a + Math.PI/2);
+        const gr=c.createLinearGradient(0,0,0,-L); gr.addColorStop(0,'#fff0f6'); gr.addColorStop(.6,'#ff9cc6'); gr.addColorStop(1,'#e2457f'); c.fillStyle=gr;
+        c.beginPath(); c.moveTo(0,0); c.quadraticCurveTo(-L*.35,-L*.6,0,-L); c.quadraticCurveTo(L*.35,-L*.6,0,0); c.fill(); c.restore(); }
+      c.fillStyle='#ffd84a'; c.beginPath(); c.arc(fx,y-2,3*fs,0,7); c.fill(); }
+  } else if(id==='cristal'){   // Samambaia de cristal: folhas translúcidas ciano que brilham e piscam
+    const n = Math.max(2, Math.ceil(7*g)), order = [3,2,4,1,5,0,6];
+    for(let q=0;q<n;q++){ const i = order[q], a = (i-3)*.3 + sw(i)*.05, len = (48 + ((i*17)%5)*6)*(.35+.65*g), wd = 7*(.6+.4*g), pu = .55 + .45*Math.sin(t*2 + i);
+      c.save(); c.rotate(a); const gr = c.createLinearGradient(0,0,0,-len); gr.addColorStop(0,'rgba(40,160,200,.75)'); gr.addColorStop(.6,'rgba(120,230,255,.7)'); gr.addColorStop(1,'rgba(230,255,255,.9)');
+      c.shadowColor = '#7ff0ff'; c.shadowBlur = 8*pu; c.fillStyle = gr; c.beginPath(); c.moveTo(0,0); c.bezierCurveTo(-wd,-len*.3,-wd*.8,-len*.8,0,-len); c.bezierCurveTo(wd*.8,-len*.8,wd,-len*.3,0,0); c.fill(); c.shadowBlur = 0;
+      c.strokeStyle=`rgba(255,255,255,${.5*pu})`; c.lineWidth=.9; c.beginPath(); c.moveTo(0,-1); c.lineTo(0,-len*.95); c.stroke();
+      c.fillStyle=`rgba(255,255,255,${pu})`; c.beginPath(); c.arc(0,-len*(.3 + .5*((t*.3 + i*.17)%1)),1.2,0,7); c.fill(); c.restore(); }
+  } else if(id==='aurora'){   // Rotala Aurora: hastes com folhas em degradê arco-íris que muda devagar
+    const N=11, st=8.4, n=Math.max(2,Math.round(N*g));
+    for(const [ox, hk, ph] of [[-8,.82,0],[0,1,1.2],[8,.9,2.3]]){ const nn = Math.max(2, Math.round(n*hk)), pts=[];
+      c.strokeStyle='#8a5a9a'; c.lineWidth=1.9; c.beginPath(); c.moveTo(ox,0);
+      for(let q=1;q<=nn;q++){ const x=ox+sw(q*.4+ph)*10*(q/N), y=-q*st; pts.push([x,y]); c.lineTo(x,y); } c.stroke();
+      pts.forEach(([x,y],q)=>{ const f = q/nn, L=(8 - f*2.4)*lf, hue = (f*300 + t*25 + ph*40) % 360;
+        for(const d of [-1,1]){ c.save(); c.translate(x,y); c.rotate(d*(1.1 - f*.4)); c.fillStyle = `hsl(${hue},85%,62%)`;
+          c.beginPath(); c.moveTo(0,0); c.quadraticCurveTo(-L*.38,-L*.55,0,-L); c.quadraticCurveTo(L*.38,-L*.55,0,0); c.fill(); c.restore(); } }); }
   }
   c.restore();
+  if(PLANT_LEND[id] && g > .2){   // brilhinhos das lendárias
+    c.save(); for(let i=0;i<4;i++){ const ph = (t*.45 + i*.25 + seed*.13) % 1, x = Math.sin(i*2.3 + seed)*16*k, y = -(PLANT_GEO[id].ref*k)*(.2 + .8*ph);
+      c.globalAlpha = Math.sin(ph*Math.PI)*.9; c.fillStyle = '#fff6c8'; c.beginPath(); c.moveTo(x, y-3); c.lineTo(x+1, y-1); c.lineTo(x+3, y); c.lineTo(x+1, y+1); c.lineTo(x, y+3); c.lineTo(x-1, y+1); c.lineTo(x-3, y); c.lineTo(x-1, y-1); c.closePath(); c.fill(); }
+    c.restore(); }
 }
+const PLANT_LEND = {bonsai:1, lotus:1, cristal:1, aurora:1};
 
 // ----- mundo: enfeites + plantas ordenados por profundidade -----
 function worldObjs(){
@@ -3697,7 +3790,7 @@ function shrLoop(){
   const A = shrA; if(!A || !$ov.classList.contains('show')) return;
   const t = (performance.now()-A.t0)/1000, c = octx;
   c.setTransform(1,0,0,1,0,0); c.clearRect(0,0,520,400); c.setTransform(2,0,0,2,0,0);
-  const col = A.plant ? (A.sp.hi ? '#ff5d8f' : '#6be37c') : A.shiny ? '#e6ecf3' : A.sp.cor;
+  const col = A.plant ? (A.sp.lend ? '#ffc94a' : A.sp.hi ? '#ff5d8f' : '#6be37c') : A.shiny ? '#e6ecf3' : A.sp.cor;
   const fc = fxBegin();
   const shake = t < .7 ? 1 + t*2 : 0, lid = clamp((t-.7)/.25, 0, 1);
   if(!A.opened && t >= .7){ A.opened = true; sfx('pop'); sfx('kiss'); confetti(A.shiny ? 30 : 14, A.shiny ? ['#fff','#ffe27a','#9be7ff'] : [col,'#ffffff'], 130, 120, .6); }
@@ -3710,8 +3803,8 @@ function shrLoop(){
   drawBox(c, 130, 150, lid, shake, A.plant ? '🌱' : A.amp ? '🐌' : '🦐');
   stepConf(fc, 1/60);
   if(t > 1.4 && !A.done){ A.done = true; sfx('fan', A.shiny ? 5 : 0);
-    $ovtitle.textContent = A.plant ? (A.sp.hi ? '🌟 Planta High Tech!' : 'Nova planta!') : A.amp ? 'Nova ampulária!' : A.shiny ? '✨ Camarão PLATINA! ✨' : 'Novo camarão!';
-    $ovname.textContent = (A.shiny ? '✦ ' : '') + A.sp.nome; $ovrar.textContent = A.plant ? (A.sp.hi ? 'High Tech · +' + Math.round(A.sp.coin*100) + '% moedas' : 'Low Tech · +' + Math.round(A.sp.coin*100) + '% moedas') : A.amp ? 'Ampulária · limpa o vidro' : A.shiny ? 'Platina' : 'Camarão'; $ovrar.style.color = col;
+    $ovtitle.textContent = A.plant ? (A.sp.lend ? '👑 Planta LENDÁRIA!' : A.sp.hi ? '🌟 Planta High Tech!' : 'Nova planta!') : A.amp ? 'Nova ampulária!' : A.shiny ? '✨ Camarão PLATINA! ✨' : 'Novo camarão!';
+    $ovname.textContent = (A.shiny ? '✦ ' : '') + A.sp.nome; $ovrar.textContent = A.plant ? (A.sp.lend ? 'Lendária · ' + A.sp.dica : (A.sp.hi ? 'High Tech · ' : 'Low Tech · ') + A.sp.dica) : A.amp ? 'Ampulária · limpa o vidro' : A.shiny ? 'Platina' : 'Camarão'; $ovrar.style.color = col;
     $ovok.style.visibility = 'visible'; $ovbox.style.setProperty('--glow', col); }
   requestAnimationFrame(shrLoop);
 }
@@ -4121,17 +4214,16 @@ function render(){
     const bn = plantBonus();
     h += `<button class="editb ${editMode?'on':''}" data-a="edit">✏️ ${editMode ? 'Edição LIGADA: toque aqui para terminar' : 'Editar: mover, redimensionar ou remover'}</button>`;
     const p1 = plantChestPrice(), p2 = plantChestPrice2();
-    h += `<div class="item chi"><img class="chico" src="${plantChestIcon(0)}" alt=""><div class="t"><b>Baú de plantas · Low Tech</b><span>Plantas fáceis (+2% a +10% moedas). Abre e já planta: toque no aquário onde quer.</span></div>
+    h += `<div class="item chi"><img class="chico" src="${plantChestIcon(0)}" alt=""><div class="t"><b>Baú de plantas · Low Tech</b><span>9 espécies fáceis. Abre e já planta: toque no aquário onde quer.</span></div>
       <button data-a="pchest" data-cost="${p1}">${fmt(p1)}</button></div>`;
-    h += `<div class="item chi prem"><img class="chico" src="${plantChestIcon(1)}" alt=""><div class="t"><b>Baú High Tech</b><span>Plantas raras e coloridas (+15% a +25% moedas).</span></div>
+    h += `<div class="item chi prem"><img class="chico" src="${plantChestIcon(1)}" alt=""><div class="t"><b>Baú High Tech</b><span>7 espécies coloridas + chance de 8% de uma das 4 <b style="color:#ffd980">Lendárias</b>.</span></div>
       <button data-a="pchest2" data-pcost="${p2}"><i class="pearl"></i> ${p2}</button></div>`;
     const pend = S.pendPlants || [];
     if(pend.length){ h += `<div class="lbx">Para plantar</div>`; const cnt = {}; pend.forEach(id => cnt[id] = (cnt[id]||0) + 1);
-      for(const id in cnt){ const pl = plantById(id); h += `<div class="item"><img class="icon" src="${plantIconURL(id,true)}" style="width:48px;height:48px"><div class="t"><b>${pl.nome}${cnt[id]>1?' ×'+cnt[id]:''}</b><span>${pl.hi?'High Tech':'Low Tech'} · +${Math.round(pl.coin*100)}% moedas</span></div><button class="dragbtn" data-drag="plant" data-id="${id}" data-pend="1">Plantar</button></div>`; } }
-    h += `<div class="small" style="margin:8px 4px 8px">Elas crescem em até 10 min (até com o jogo fechado) e o bônus cresce junto. Bônus atual: <b>+${Math.round(bn.coin*100)}% moedas</b>, <b>+${Math.round(bn.shell*100)}% conchas</b> · ${S.plants.length} plantas.</div>`;
+      for(const id in cnt){ const pl = plantById(id); h += `<div class="item"><img class="icon" src="${plantIconURL(id,true)}" style="width:48px;height:48px"><div class="t"><b>${pl.nome}${cnt[id]>1?' ×'+cnt[id]:''}</b><span>${pl.lend?'👑 Lendária':pl.hi?'High Tech':'Low Tech'} · ${pl.dica}</span></div><button class="dragbtn" data-drag="plant" data-id="${id}" data-pend="1">Plantar</button></div>`; } }
     const seen = PLANTS.filter(x => S.plantSeen[x.id]).length;
-    h += `<div class="small" style="margin:10px 4px 4px"><b>Biodiversidade ${seen}/${PLANTS.length}</b> · ${seen===PLANTS.length ? '+10% moedas ativo!' : 'plante todas as espécies para ganhar +10% moedas'}</div><div class="pgrid">` +
-      PLANTS.map(pl => { const k = S.plantSeen[pl.id]; return `<div${pl.hi?' class="hi"':''}><img src="${plantIconURL(pl.id,!!k)}"><br>${k?pl.nome:'???'}${pl.hi?'<br><small>High Tech</small>':''}</div>`; }).join('') + `</div>`;
+    h += `<div class="lbx">Coleção de plantas ${seen}/${PLANTS.length}</div><div class="pgrid">` +
+      PLANTS.map(pl => { const k = S.plantSeen[pl.id]; return `<div class="${pl.lend?'lend':pl.hi?'hi':''}"><img src="${plantIconURL(pl.id,!!k)}"><br>${k?pl.nome:'???'}<br><small>${pl.lend?'👑 Lendária':pl.hi?'High Tech':'Low Tech'}</small></div>`; }).join('') + `</div>`;
   } else if(tab==='orn'){
     h += `<button class="editb ${editMode?'on':''}" data-a="edit">✏️ ${editMode ? 'Edição LIGADA: toque aqui para terminar' : 'Editar: mover, redimensionar ou remover'}</button>`;
     h += `<div class="lbx">Móveis</div>`;
