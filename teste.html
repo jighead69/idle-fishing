@@ -642,7 +642,7 @@ function load(){
   try{ const j = JSON.parse(localStorage.getItem(KEY)); if(j && j.fish) return j; }catch(e){}
   return null;
 }
-function save(){ if(window._noSave) return; S.t = Date.now(); try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+function save(){ if(window._noSave) return; S.t = Date.now(); if(typeof tpa !== 'undefined') S.wl = tpa.lv; try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
 
 // ============ CÁLCULOS ============
 const PLANT_GROW = {musgo:3/60, elodea:3/60, cabomba:4/60, vallis:5/60, espada:7/60, anubia:8/60, rotala:8/60, ludwigia:9/60, hc:9/60, alternanthera:10/60, samambaia:5/60, bacopa:5/60, nymphaea:6/60, bucephalandra:8/60, pogostemon:8/60, eleocharis:7/60, bonsai:10/60, lotus:10/60, cristal:10/60, aurora:10/60};   // horas até ficar adulta (máx. 10 min)
@@ -1103,7 +1103,7 @@ function stepWater(dt){
     const was = tpa.lv;
     if(tpa.lv > 0) tpa.lv = Math.max(0, tpa.lv - dt*.5/8*HOSEM[Math.min(5,S.up.hose||0)]);
     tpa.low = Math.min(tpa.low ?? 1, tpa.lv);
-    if(was > .08 && tpa.lv <= .08) toast('⚠️ Sem água! Os peixes vão começar a pular. Encha logo com o balde!');
+    if(was > .08 && tpa.lv <= .08 && S.fish.length) toast('⚠️ Sem água! Os peixes vão começar a pular. Encha logo com o balde!');
     cleanAt(tpa.nx, tpa.ny);
   } else if(tpa.ph==='bucket' && tpa.pour && tpa.lv < 1){
     busy = true; const old = tpa.lv;
@@ -5118,7 +5118,16 @@ if(!S.growV){ S.growV = 1; delete S.breedT; }   // peixes antigos ficam adultos;
   S.st = S.st || {}; S.ach = S.ach || {}; if(S.tut === undefined) S.tut = (S.chests + S.pchests > 0 || S.fish.length) ? 99 : 0;
 }
 migrate();
-resize(); glassLoad();
+if(typeof S.wl === 'number') tpa.lv = clamp(S.wl, 0, 1);
+if(!S.tutV2){ S.tutV2 = 1; if(S.tut >= 1 && S.tut < 99) S.tut = Math.min(99, S.tut + 3); }   // tutorial ganhou 3 passos no começo
+function tutDirty(){   // aquário abandonado: pouca água, turva, vidro verde e cocô no fundo
+  if(S.tut !== 0 || S.tutDirty || S.fish.length) return; S.tutDirty = 1;
+  tpa.lv = .42; S.wd = .9; S.poop = [];
+  for(let i=0;i<12;i++) S.poop.push({nx:.08 + Math.random()*.84, o:Math.random(), y:floorY(), vy:0, landed:true});
+  try{ addAlga(140); measureGlass(); }catch(e){}
+  save();
+}
+resize(); glassLoad(); setTimeout(tutDirty, 300);
 net.x = W/2; net.y = 40;
 offline();
 render();
@@ -5210,13 +5219,19 @@ function achWatch(){
 }
 
 // ---- primeiros passos (tutorial) ----
+const tH = (tool, act) => act ? [] : toolsIsOpen() ? ['#' + tool] : ['#fab'];   // abre as ferramentas e depois a ferramenta certa
 const TUT = [
-  {t:'Abra seu primeiro baú', d:'Toque no botão amarelo do baú comum', ok:()=>S.chests + S.pchests > 0, hi:['#tabs button[data-t="bau"]','#list button[data-a="chest"]']},
+  {t:'Aquário abandonado! Limpe o vidro', d:()=> sponge ? 'Esfregue as manchas verdes até o vidro ficar limpo' : toolsIsOpen() ? 'Pegue a esponja' : 'Toque na vassoura no canto de cima para abrir as ferramentas',
+    ok:()=>!!S.tutDirty && glassDirt < .1, cv:1, hi:()=>tH('spbtn', sponge)},
+  {t:'Tire a água suja', d:()=> tpa.ph === 'hose' ? `Segure o dedo na água: aspire os cocôs e esvazie (água ${Math.round(tpa.lv*100)}% · cocôs ${S.poop.length})` : toolsIsOpen() ? 'Pegue a mangueira' : 'Abra as ferramentas na vassoura',
+    ok:()=>tpa.lv <= .1 && S.poop.length === 0, cv:1, hi:()=>tH('sipbtn', tpa.ph === 'hose')},
+  {t:'Encha com água limpa', d:()=> tpa.ph === 'bucket' ? `Segure o dedo na água até encher (agora ${Math.round(tpa.lv*100)}%)` : toolsIsOpen() ? 'Pegue o balde' : 'Abra as ferramentas na vassoura',
+    ok:()=>tpa.lv >= .999 && S.wd <= .02 && !tpa.pour, cv:1, hi:()=>tH('bucketbtn', tpa.ph === 'bucket')},
+  {t:'Aquário pronto para o 1º morador!', d:'Abra o baú comum (grátis) e conheça seu primeiro peixe', ok:()=>S.chests + S.pchests > 0, hi:['#tabs button[data-t="bau"]','#list button[data-a="chest"]']},
   {t:'Alimente os peixes', d:'Toque na água para soltar ração: comendo, eles crescem mais rápido', ok:()=>(S.st.feed||0) >= 1, hi:['#cv']},
   {t:'Colete uma moeda', d:'Os peixes soltam moedas sozinhos com o tempo: toque numa', ok:()=>(S.st.coin||0) >= 1, hi:['#cv']},
   {t:'Compre uma melhoria', d:'Aba Upgrade: a ração nutritiva faz os filhotes crescerem mais rápido', ok:()=>(S.st.up||0) >= 1, cv:1, hi:['#tabs button[data-t="up"]','#list button[data-a="up"][data-id="ration"]']},
-  {t:'Veja as missões do dia', d:'Prêmios todo dia e conquistas com pérolas', ok:()=>!!S.tutQ, hi:['#tabs button[data-t="qst"]']},
-  {t:'Conheça as ferramentas', d:'Toque no botão da vassoura no canto de cima: balde, mangueira, esponja, rede, pinça e foto', ok:()=>!!S.tutF, hi:['#fab']},
+  {t:'Veja as missões', d:'Missões fáceis e difíceis com prêmios, e conquistas com pérolas', ok:()=>!!S.tutQ, hi:['#tabs button[data-t="qst"]']},
 ];
 const $tut = document.createElement('div'); $tut.id = 'tut';
 document.getElementById('stage').appendChild($tut);
@@ -5316,12 +5331,14 @@ function chestIcon(k){
   }
   return chIcons[k] = cn.toDataURL();
 }
+const tHi = st => typeof st.hi === 'function' ? st.hi() : st.hi, tD = st => typeof st.d === 'function' ? st.d() : st.d;
 function tutAllowed(el){
   if(S.tut >= TUT.length) return true;
-  const st = TUT[S.tut];
+  const st = TUT[S.tut], hi = tHi(st);
   if(el.closest('#ov, #offm, #pop, #tut, .tuthi, #dbgbtn, #dbg, #devpw, #best')) return true;          // janelas do baú/avisos e o destaque atual
-  if(el.closest('#c') && (st.hi.includes('#cv') || st.cv)) return true;   // passos que usam o aquário
-  if(st.hi.some(q => { const t = document.querySelector(q); return t && t.contains(el); })) return true;
+  if(el.closest('#c') && (hi.includes('#cv') || st.cv)) return true;   // passos que usam o aquário
+  if(el.closest('#tuse')) return true;
+  if(hi.some(q => { const t = document.querySelector(q); return t && t.contains(el); })) return true;
   return false;
 }
 let tutNag = 0;
@@ -5352,11 +5369,11 @@ function tutUI(){
   $tut.classList.toggle('show', on); document.body.classList.toggle('tutlock', on);
   document.getElementById('hint').style.visibility = (on && tpa.ph==='idle' && !sponge && !discard && !netMode && !pinMode && !editMode && !drag) ? 'hidden' : '';
   if(!on) return;
-  const st = TUT[S.tut];
-  if(tutShown !== S.tut){ tutShown = S.tut;
-    $tut.innerHTML = `<div class="tn">Primeiros passos ${S.tut+1}/${TUT.length}</div><b>${st.t}</b><span>${st.d}</span><div class="tp"><div style="width:${S.tut/TUT.length*100}%"></div></div>`;
-    $tut.classList.remove('pop'); void $tut.offsetWidth; $tut.classList.add('pop'); }
-  for(const q of st.hi){ if(q === '#cv') continue; const el = document.querySelector(q); if(el) el.classList.add('tuthi'); }
+  const st = TUT[S.tut], d = tD(st), key = S.tut + '|' + d;
+  if(tutShown !== key){ const pop = String(tutShown).split('|')[0] !== String(S.tut); tutShown = key;
+    $tut.innerHTML = `<div class="tn">Primeiros passos ${S.tut+1}/${TUT.length}</div><b>${st.t}</b><span>${d}</span><div class="tp"><div style="width:${S.tut/TUT.length*100}%"></div></div>`;
+    if(pop){ $tut.classList.remove('pop'); void $tut.offsetWidth; $tut.classList.add('pop'); } }
+  for(const q of tHi(st)){ if(q === '#cv') continue; const el = document.querySelector(q); if(el) el.classList.add('tuthi'); }
 }
 
 // ---- pontinhos nas abas (tem coisa pra fazer) ----
