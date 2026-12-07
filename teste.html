@@ -446,6 +446,12 @@ body.tutlock #tdone{display:none!important}
 #tour .tb{display:flex;justify-content:space-between;margin-top:8px}#tour button{border:0;border-radius:999px;padding:6px 14px;font:800 12.5px system-ui}
 #tour .tsk{background:#ffffff1a;color:#cfe6f7}#tour .tnx{background:linear-gradient(180deg,#ffd84d,#f0a81a);color:#3a2500}
 .tourhi{animation:thi 1.3s ease-in-out infinite!important;position:relative;z-index:2}
+body:not(.cg) .cgad{display:none!important}
+body.cg #dbgbtn{display:none!important}
+.adbtns{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.adbtns button{flex:1;min-width:120px;border:0;border-radius:12px;padding:8px 6px;font:800 12.5px system-ui;background:linear-gradient(180deg,#7ee08a,#2fbf71);color:#06301a}
+.adbtns button.no{background:#ffffff1a;color:#cfe6f7}
+.cgad .ic{font-size:30px;width:56px;text-align:center}
 </style>
 </head>
 <body>
@@ -676,7 +682,7 @@ function load(){
   try{ const j = JSON.parse(localStorage.getItem(KEY)); if(j && j.fish) return j; }catch(e){}
   return null;
 }
-function save(){ if(window._noSave) return; S.t = Date.now(); if(typeof tpa !== 'undefined') S.wl = tpa.lv; try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+function save(){ if(window._noSave) return; S.t = Date.now(); if(typeof tpa !== 'undefined') S.wl = tpa.lv; const j = JSON.stringify(S); try{ localStorage.setItem(KEY, j); }catch(e){} if(typeof cgSave === 'function') cgSave(j); }
 
 // ============ CÁLCULOS ============
 const PLANT_GROW = {musgo:3/60, elodea:3/60, cabomba:4/60, vallis:5/60, espada:7/60, anubia:8/60, rotala:8/60, ludwigia:9/60, hc:9/60, alternanthera:10/60, samambaia:5/60, bacopa:5/60, nymphaea:6/60, bucephalandra:8/60, pogostemon:8/60, eleocharis:7/60, bonsai:10/60, lotus:10/60, cristal:10/60, aurora:10/60};   // horas até ficar adulta (máx. 10 min)
@@ -4252,6 +4258,9 @@ function render(){
   try{
   if(tab==='bau'){
     const p = chestPrice(), pp = pchestPrice();
+    { const now = Date.now(), bL = Math.max(0, ((S.adB||0) - now)/1000), pL = Math.max(0, ((S.adP||0) - now)/1000), mm = t => `${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
+      h += `<div class="item cgad"><div class="ic">📺</div><div class="t"><b>Recompensas por anúncio</b><span>Assista um vídeo curto e ganhe um presente.</span>
+        <div class="adbtns"><button data-ad="boost"${bL ? ' class="no"' : ''}>${bL ? `🔥 Turbo ativo ${mm(bL)}` : '🔥 2x moedas · 5 min'}</button><button data-ad="pearl"${pL ? ' class="no"' : ''}>${pL ? `⚪ volta em ${mm(pL)}` : '⚪ +1 pérola'}</button></div></div></div>`; }
     h += `<div class="item chi"><img class="chico" src="${chestIcon(0)}" alt=""><div class="t"><b>Baú comum</b><span>Peixes Comuns ou Raros, com uma chance mínima de Lendário. Já abriu ${S.chests}.</span></div>
       <button data-a="chest" data-cost="${p}">${p ? fmt(p) : 'Grátis'}</button></div>`;
     h += `<div class="item chi prem"><img class="chico" src="${chestIcon(1)}" alt=""><div class="t"><b>Baú de pérolas</b><span>Peixes Épicos ou Lendários, com uma chance rara de Platina. Já abriu ${S.pchests}.</span></div>
@@ -4842,7 +4851,7 @@ const fmtT = sec => { const h = Math.floor(sec/3600), m = Math.floor(sec%3600/60
 const presMult = () => 1 + .15*(S.pres||0);
 const PRES_MIN = 15000000;
 const presGain = () => S.up.tank >= 10 ? Math.max(1, Math.floor(Math.sqrt((S.life||0)/PRES_MIN))) : 0;
-const evMult = () => EV.mare ? DBG.ev.mare.mult : 1;
+const evMult = () => (EV.mare ? DBG.ev.mare.mult : 1) * ((S.adB||0) > Date.now() ? 2 : 1);
 const EV = {mare:0, school:null, rain:null, flash:0};
 if(DBG.ev && DBG.ev.mare && DBG.ev.mare.dur > 60) DBG.ev.mare.dur = 45;   // eventos no máximo 60 s
 const EVD = {freq:1, mare:{on:1, mult:2, dur:45}, cardume:{on:1, n:14, val:25, dur:10}, conchas:{on:1, n:3}, chuva:{on:1, dur:25, rate:3.5, val:6}};
@@ -4860,7 +4869,7 @@ function offReport(r){
   if(r.hat > 0) rows += `<div class="orow"><i>🥚</i><span>Ovos que chocaram</span><b>${r.hat}</b></div>`;
   rows += `<div class="orow"><i>🧽</i><span>Vidro</span><b>${glassDirt > .25 ? 'com algas' : 'quase limpo'}</b></div>`;
   $offbox.innerHTML = `<h3>Bem-vindo de volta!</h3><div class="osub">Você ficou fora ${fmtT(r.raw)}${r.raw > OFF_MAX ? ` <span>(rende no máximo ${OFF_MAX/3600}h)</span>` : ''}</div>${rows}<div class="osub" style="margin-top:8px">Sem você por perto o aquário rende pouco e a água suja bastante. ${h < 70 ? 'Faça uma TPA!' : ''}</div>
-    <button class="big" id="offok">${r.g > 0 ? 'Coletar' : 'Continuar'}</button>`;
+    ${r.g > 0 ? `<button class="big cgad" data-ad="off" data-g="${Math.round(r.g)}" style="margin-bottom:6px;background:linear-gradient(180deg,#7ee08a,#2fbf71)">📺 Dobrar: +${fmt(r.g)}</button>` : ''}<button class="big" id="offok">${r.g > 0 ? 'Coletar' : 'Continuar'}</button>`;
   $offm.classList.add('show');
 }
 document.getElementById('offm').addEventListener('click', e => { if(e.target.id === 'offok' || e.target === $offm){ $offm.classList.remove('show'); sfx('coin'); } });
@@ -5510,7 +5519,7 @@ function tutStep(){
     if(S.tut >= TUT.length){
       S.tut = 99;
       S.evT = 60 * (DBG.ev.freq || 1);   // primeiro evento logo depois do tutorial
-      if(!S.tutRw){ S.tutRw = 1; S.pearls += 3; popup('🎓', 'Primeiros passos concluídos!', '+3 pérolas de presente. Bom aquário!', '#2fbf71'); sfx('fan', 3); }
+      if(!S.tutRw){ S.tutRw = 1; S.pearls += 3; try{ window.CG && CG.on && CG.sdk.game.happytime(); }catch(e){} popup('🎓', 'Primeiros passos concluídos!', '+3 pérolas de presente. Bom aquário!', '#2fbf71'); sfx('fan', 3); }
       setTimeout(tourStart, 3600);
     } else { sfx('coin'); buzz(12);
       if(S.tut <= 3){ setTool(null); toolsOpen(false); }   // guarda a ferramenta do passo anterior: o próximo começa limpo
@@ -6423,6 +6432,44 @@ const MGI = {
         mx.font = '900 16px system-ui'; mx.fillStyle = p.bad ? '#e0aaff' : '#ffe27a'; mx.fillText(p.bad ? '-3s' : '+1', p.x, p.y - p.t*50); mx.globalAlpha = 1; } }
   },
 };
+
+// ============ CRAZYGAMES: SDK, anúncios com recompensa, save na conta, mudo ============
+// Só liga no site do CrazyGames (ou com ?useLocalSdk=true / localhost para teste). No GitHub Pages fica tudo desligado.
+var CG = {on:false, sdk:null, muted:false, ad:false};
+const AD_BOOST_T = 300, AD_PEARL_CD = 1200;   // 2x moedas por 5 min · +1 pérola a cada 20 min
+function cgAudio(){ if(!AU.ctx) return; const off = CG.muted || CG.ad; if(off && AU.ctx.state === 'running') AU.ctx.suspend(); else if(!off && AU.ctx.state === 'suspended') AU.ctx.resume(); }
+function cgAd(done){
+  if(!CG.on || CG.ad) return; CG.ad = true;
+  const end = ok => { CG.ad = false; cgAudio(); if(ok) done(); else toast('📺 Anúncio indisponível agora, tente de novo daqui a pouco'); render(); };
+  try{ CG.sdk.ad.requestAd('rewarded', {adStarted:() => { CG.ad = true; cgAudio(); }, adFinished:() => end(true), adError:() => end(false)}); }catch(e){ end(false); }
+}
+function cgSave(j){ if(!CG || !CG.on) return; try{ CG.sdk.data.setItem(KEY, j); }catch(e){} }
+document.addEventListener('click', e => { const b = e.target.closest('[data-ad]'); if(!b) return; e.stopPropagation(); const k = b.dataset.ad;
+  if(k === 'boost'){ if((S.adB||0) > Date.now()) return; cgAd(() => { S.adB = Date.now() + AD_BOOST_T*1000; save(); popup('📺', 'Turbo ligado!', 'Moedas em dobro por 5 minutos.', '#ffc93c'); }); }
+  else if(k === 'pearl'){ if((S.adP||0) > Date.now()) return; cgAd(() => { S.pearls += 1; S.adP = Date.now() + AD_PEARL_CD*1000; save(); popup('⚪', '+1 pérola!', 'Obrigado por assistir.', '#c9a7ff'); }); }
+  else if(k === 'off'){ const g = +b.dataset.g || 0; cgAd(() => { S.coins += g; S.life = (S.life||0) + g; save(); $offm.classList.remove('show'); sfx('coin'); toast('💰 +' + fmt(g) + ' moedas extras!'); }); }
+}, true);
+(function(){
+  const h = location.hostname, q = new URLSearchParams(location.search);
+  if(!(/crazygames|1001juegos/.test(h) || q.has('useLocalSdk') || h === 'localhost' || h === '127.0.0.1')) return;
+  const sc = document.createElement('script'); sc.src = 'https://sdk.crazygames.com/crazygames-sdk-v3.js';
+  sc.onload = async () => { try{
+    const sdk = window.CrazyGames.SDK; await sdk.init(); if(sdk.environment === 'disabled') return;
+    CG.sdk = sdk; CG.on = true; document.body.classList.add('cg');
+    // save: a conta do CrazyGames manda; quem já jogava leva o progresso local para lá (uma vez)
+    let cj = null; try{ cj = sdk.data.getItem(KEY); }catch(e){}
+    let cs = null; try{ cs = cj && JSON.parse(cj); }catch(e){}
+    if(cs && cs.fish && (window._fresh || (cs.t||0) > (S.t||0) + 3000)){ window._noSave = true; localStorage.setItem(KEY, cj); location.reload(); return; }
+    save();
+    const st = sdk.game.settings || {}; CG.muted = !!st.muteAudio; cgAudio();
+    sdk.game.addSettingsChangeListener(s => { CG.muted = !!s.muteAudio; cgAudio(); });
+    setInterval(cgAudio, 1000);
+    try{ sdk.game.loadingStop(); }catch(e){}
+    sdk.game.gameplayStart();
+    render();
+  }catch(e){ console.warn('CrazyGames SDK', e); } };
+  document.head.appendChild(sc);
+})();
 
 // ============ SAVE NA NUVEM (sobrevive a limpeza do armazenamento local) ============
 (function(){
