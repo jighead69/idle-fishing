@@ -4241,6 +4241,9 @@ function render(){
       h += `<div class="item upi"><img class="upico" src="${upIcon(u.id)}" alt=""><div class="t"><b>${u.nome} <span>Nv ${l}</span></b><span>${mx?'Nível máximo':u.desc(l)}${nx}</span></div>
       ${mx?'<button class="max">MAX</button>':(bk => `<button data-a="up" data-id="${u.id}" data-cost="${bk.cost}">${bk.cost ? fmt(bk.cost) : 'Grátis'}${bk.n>1?`<small class="bx">×${bk.n}</small>`:''}</button>`)(upBulk(u))}</div>`;
     }
+    { const lv = lampLv(), L = LAMPS[lv], nx = LAMPS[lv + 1], pr = LAMP_PR[lv];
+      h += `<div class="item upi"><img class="upico" src="${shopIcon('lamp', lv)}"><div class="t"><b>💡 Luminária <span>Nv ${lv + 1}/${LAMPS.length} · ${L.n}</span></b><span>${nx ? `Próximo: ${nx.n} · ${nx.d}` : 'Nível máximo: luminária completa!'}</span><div class="fbar"><i style="width:${(lv + 1)/LAMPS.length*100}%"></i></div></div>
+      ${nx ? `<button data-a="lampup" data-cost="${pr}">${fmt(pr)}</button>` : '<button class="max">MAX</button>'}</div>`; }
     h += presCard();
   } else if(tab==='plant'){
     const bn = plantBonus();
@@ -4270,11 +4273,7 @@ function render(){
       h += `<div class="item"><img class="subic" src="${shopIcon('bg',k)}"><div class="t"><b>${v.nome}</b><span>${cur ? 'Em uso' : v.d}</span></div>
       ${cur ? '<button class="max">✓</button>' : own ? `<button data-a="bguse" data-id="${k}">Usar</button>` : `<button data-a="bgbuy" data-id="${k}" data-cost="${v.pr}">${fmt(v.pr)}</button>`}</div>`;
     }
-    h += `<div class="lbx">Luminária</div>`;
-    { const lv = lampLv(), L = LAMPS[lv], nx = LAMPS[lv + 1], pr = LAMP_PR[lv];
-      h += `<div class="item prem"><img class="subic" src="${shopIcon('lamp', lv)}"><div class="t"><b>${L.n} <small style="opacity:.75">Nv ${lv + 1}/${LAMPS.length}</small></b><span>${nx ? `Próximo: ${nx.n} · ${nx.d}` : 'Nível máximo: luminária completa!'}</span><div class="fbar"><i style="width:${(lv + 1)/LAMPS.length*100}%"></i></div></div>
-      ${nx ? `<button data-a="lampup" data-cost="${pr}">${fmt(pr)}</button>` : '<button class="max">MAX</button>'}</div>`; }
-    h += `<div class="small" style="margin:6px 4px 6px">Cor da luz</div>`;
+    h += `<div class="lbx">Cor da luz</div>`;
     for(const [k,v] of Object.entries(LIGHTS)){
       const own = !!(S.lightOwn||{})[k], cur = (S.light||'branca') === k;
       h += `<div class="item"><img class="subic" src="${shopIcon('light',k)}"><div class="t"><b>${v.nome}</b><span>${cur ? 'Em uso' : v.d}</span></div>
