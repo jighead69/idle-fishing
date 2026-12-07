@@ -405,6 +405,8 @@ body.invshow #toast,body.invshow #pop,body.invshow #pop.sm{top:76px!important}
 #top #fab svg{width:27px!important;height:27px!important}
 #top #fab.on{background:radial-gradient(circle at 35% 30%,#ffe37e,#ffb627 70%);border-color:#fff;box-shadow:0 0 0 3px #ffc93c66,0 3px 10px #0007}
 #tools.open #fab{transform:scale(.92)}
+#top #fab .fbadge{position:absolute;right:-6px;bottom:-6px;width:24px;height:24px;border-radius:50%;background:#ffc93c;border:2px solid #fff;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px #0007}
+#top #fab .fbadge svg{width:15px!important;height:15px!important}
 body.toolsopen #top{z-index:40}body.toolsopen #hint{opacity:0!important}
 #tbar{position:absolute;right:0;top:54px;width:228px;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:8px;background:linear-gradient(180deg,#0f4b7af7,#082c49f7);border:1px solid #ffffff2e;border-radius:16px;box-shadow:0 10px 28px #000b;opacity:0;pointer-events:none;transform:translateY(-6px) scale(.96);transform-origin:top right;transition:opacity .15s,transform .15s}
 #tbar::before{content:'';position:absolute;right:15px;top:-7px;width:12px;height:12px;background:#0f4b7a;border-left:1px solid #ffffff2e;border-top:1px solid #ffffff2e;transform:rotate(45deg)}
@@ -560,11 +562,11 @@ const BUCKM = [1, 1.25, 1.55, 1.9, 2.4, 3];  // vazão do balde
 const UP = [
   {id:'ration', ic:'🍽️', nome:'Ração nutritiva',    desc:l=>`Filhotes crescem ${(1+l*.1).toFixed(1)}× → ${(1+(l+1)*.1).toFixed(1)}× mais rápido`, base:90, k:1.42, max:30},
   {id:'tank',   ic:'🏠', nome:'Aquário maior',      desc:l=>`Aquário e móvel maiores · cabem ${capAt(l)} peixes → ${capAt(l+1)}`,                base:170, k:2, max:10},
-  {id:'filter', ic:'⚙️', nome:'Filtragem',     desc:l=>`Nível ${l}/10 · água suja ${filtT(l).toFixed(1)}× → ${filtT(Math.min(10,l+1)).toFixed(1)}× mais devagar`, base:250, k:2.7, max:10},
+  {id:'filter', ic:'⚙️', nome:'Filtragem',     desc:l=>`Nível ${l}/10 · água suja ${filtT(l).toFixed(1)}× → ${filtT(Math.min(10,l+1)).toFixed(1)}× mais devagar`, base:250, k:2.2, max:10},
   {id:'auto',   ic:'⏱️', nome:'Alimentador automático', desc:l=>l==0?'Solta 3 bolinhas espalhadas a cada 15s':`A cada ${Math.round(autoInt(l))}s → ${Math.round(autoInt(l+1))}s · ${pelletN(l)} → ${pelletN(l+1)} bolinhas espalhadas · ${feederN(l)} alimentador(es)` + (l === 10 ? ' · 2º alimentador no próximo!' : ''), base:140, k:1.38, max:20},
-  {id:'sponge', ic:'🧽', nome:'Esponja',            desc:l=>`Alcance da limpeza ${SPR[l]}px → ${SPR[l+1]}px`, costs:[400, 1200, 6000, 25000, 90000], max:5},
-  {id:'hose',   ic:'🚿', nome:'Mangueira de TPA',   desc:l=>`Aspira ${HOSEM[l].toFixed(2)}× → ${HOSEM[l+1].toFixed(2)}× mais rápido`, costs:[300, 1000, 4000, 18000, 70000], max:5},
-  {id:'bucket', ic:'🪣', nome:'Balde',              desc:l=>`Joga água ${BUCKM[l].toFixed(2)}× → ${BUCKM[l+1].toFixed(2)}× mais rápido`, costs:[300, 1000, 5000, 20000, 80000], max:5},
+  {id:'sponge', ic:'🧽', nome:'Esponja',            desc:l=>`Alcance da limpeza ${SPR[l]}px → ${SPR[l+1]}px`, costs:[400, 1200, 3500, 9000, 20000], max:5},
+  {id:'hose',   ic:'🚿', nome:'Mangueira de TPA',   desc:l=>`Aspira ${HOSEM[l].toFixed(2)}× → ${HOSEM[l+1].toFixed(2)}× mais rápido`, costs:[300, 900, 3000, 8000, 18000], max:5},
+  {id:'bucket', ic:'🪣', nome:'Balde',              desc:l=>`Joga água ${BUCKM[l].toFixed(2)}× → ${BUCKM[l+1].toFixed(2)}× mais rápido`, costs:[300, 900, 3000, 8000, 18000], max:5},
 ];
 const PLANTS = [   // só decoração (sem bônus)
  {id:'elodea',nome:'Elódea',dica:'Haste alta de folhas finas'},
@@ -592,7 +594,7 @@ const PL_LOW_W = {elodea:22, cabomba:18, vallis:15, musgo:12, anubia:10, samamba
 const PL_LEND_P = .08;   // chance de lendária no baú High Tech   // sorteio do baú low tech (as mais simples saem mais)
 const pendN = hi => (S.pendPlants||[]).filter(id => !!plantById(id).hi === hi).length;
 const plantChestPrice = () => 500 || Math.ceil(40 * Math.pow(1.28, S.plants.filter(p => !plantById(p.sp).hi).length + pendN(false)));
-const plantChestPrice2 = () => 6 || Math.ceil(8 * Math.pow(1.25, S.plants.filter(p => plantById(p.sp).hi).length + pendN(true)));
+const plantChestPrice2 = () => 5 || Math.ceil(8 * Math.pow(1.25, S.plants.filter(p => plantById(p.sp).hi).length + pendN(true)));
 const plantById = id => PLANTS.find(p => p.id === id);
 const plantPrice = id => Math.ceil((plantById(id).preco||600) * Math.pow(1.28, (S.plants||[]).length));   // cada planta no aquário encarece a próxima
 // níveis em que o visual de cada acessório evolui
@@ -5080,7 +5082,7 @@ $fab.addEventListener('click', e => { e.stopPropagation(); toolsOpen(!toolsIsOpe
 function fabSync(){
   const id = pinMode ? 'pinbtn' : netMode ? 'netbtn' : sponge ? 'spbtn' : tpa.ph === 'hose' ? 'sipbtn' : tpa.ph === 'bucket' ? 'bucketbtn' : null;
   const k = id || '';
-  if($fab.dataset.k !== k){ $fab.dataset.k = k; $fab.innerHTML = id ? document.getElementById(id).querySelector('.ti').innerHTML : FAB_DEF; $fab.classList.toggle('on', !!id); }
+  if($fab.dataset.k !== k){ $fab.dataset.k = k; $fab.innerHTML = FAB_DEF + (id ? `<span class="fbadge">${document.getElementById(id).querySelector('.ti').innerHTML}</span>` : ''); $fab.classList.toggle('on', !!id); }
   if($tuse.dataset.k !== k){ $tuse.dataset.k = k; if(id){ $tuse.querySelector('i').innerHTML = document.getElementById(id).querySelector('.ti').innerHTML; $tuse.querySelector('span').textContent = TNAME[id]; } }
   const sh = !!id && !(S && S.gd); $tuse.classList.toggle('show', sh); document.body.classList.toggle('tooluse', sh);
 }
@@ -5129,7 +5131,8 @@ function tutDirty(){   // aquário abandonado: pouca água, turva, vidro verde e
   if(S.tut !== 0 || S.tutDirty || S.fish.length) return; S.tutDirty = 1;
   tpa.lv = .42; S.wd = .9; S.poop = [];
   for(let i=0;i<12;i++) S.poop.push({nx:.08 + Math.random()*.84, o:Math.random(), y:floorY(), vy:0, landed:true});
-  try{ addAlga(140); measureGlass(); }catch(e){}
+  try{ addAlga(140); measureGlass(); S.tutG0 = glassDirt; }catch(e){}
+  popup('🏚️', 'Um aquário abandonado', 'Pouca água, vidro verde e sujeira no fundo. Deixe tudo perfeito para receber seu primeiro peixe!', '#c6e35a');
   save();
 }
 resize(); glassLoad(); setTimeout(tutDirty, 300);
@@ -5226,13 +5229,13 @@ function achWatch(){
 // ---- primeiros passos (tutorial) ----
 const tH = (tool, act) => act ? [] : toolsIsOpen() ? ['#' + tool] : ['#fab'];   // abre as ferramentas e depois a ferramenta certa
 const TUT = [
-  {t:'Aquário abandonado! Limpe o vidro', d:()=> sponge ? 'Esfregue as manchas verdes até o vidro ficar limpo' : toolsIsOpen() ? 'Pegue a esponja' : 'Toque na vassoura no canto de cima para abrir as ferramentas',
+  {t:'1. Limpe o vidro', d:()=> sponge ? `Esfregue as manchas verdes com o dedo (${Math.round(Math.min(1, glassDirt/(S.tutG0||.64))*100)}% sujo)` : toolsIsOpen() ? 'Toque em 🧽 Esponja' : 'Toque no botão 🧹 Ferramentas, no canto de cima',
     ok:()=>!!S.tutDirty && glassDirt < .1, cv:1, hi:()=>tH('spbtn', sponge)},
-  {t:'Tire a água suja', d:()=> tpa.ph === 'hose' ? `Segure o dedo na água: aspire os cocôs e esvazie (água ${Math.round(tpa.lv*100)}% · cocôs ${S.poop.length})` : toolsIsOpen() ? 'Pegue a mangueira' : 'Abra as ferramentas na vassoura',
+  {t:'2. Tire a água suja', d:()=> tpa.ph === 'hose' ? (S.poop.length ? `Segure o dedo no fundo e passe por cima dos cocôs (faltam ${S.poop.length})` : `Agora segure até esvaziar (água ${Math.round(tpa.lv*100)}%)`) : toolsIsOpen() ? 'Toque em 🚿 Mangueira' : 'Toque no botão 🧹 Ferramentas',
     ok:()=>tpa.lv <= .1 && S.poop.length === 0, cv:1, hi:()=>tH('sipbtn', tpa.ph === 'hose')},
-  {t:'Encha com água limpa', d:()=> tpa.ph === 'bucket' ? `Segure o dedo na água até encher (agora ${Math.round(tpa.lv*100)}%)` : toolsIsOpen() ? 'Pegue o balde' : 'Abra as ferramentas na vassoura',
+  {t:'3. Encha com água limpa', d:()=> tpa.ph === 'bucket' ? `Segure o dedo no aquário até encher (água ${Math.round(tpa.lv*100)}%)` : toolsIsOpen() ? 'Toque em 🪣 Balde' : 'Toque no botão 🧹 Ferramentas',
     ok:()=>tpa.lv >= .999 && S.wd <= .02 && !tpa.pour, cv:1, hi:()=>tH('bucketbtn', tpa.ph === 'bucket')},
-  {t:'Aquário pronto para o 1º morador!', d:'Abra o baú comum (grátis) e conheça seu primeiro peixe', ok:()=>S.chests + S.pchests > 0, hi:['#tabs button[data-t="bau"]','#list button[data-a="chest"]']},
+  {t:'4. Hora do 1º morador!', d:'Água 100% limpa. Abra o baú comum grátis e conheça seu peixe', ok:()=>S.chests + S.pchests > 0, hi:['#tabs button[data-t="bau"]','#list button[data-a="chest"]']},
   {t:'Alimente os peixes', d:'Toque na água para soltar ração: comendo, eles crescem mais rápido', ok:()=>(S.st.feed||0) >= 1, hi:['#cv']},
   {t:'Colete uma moeda', d:'Os peixes soltam moedas sozinhos com o tempo: toque numa', ok:()=>(S.st.coin||0) >= 1, hi:['#cv']},
   {t:'Compre uma melhoria', d:'Aba Upgrade: a ração nutritiva faz os filhotes crescerem mais rápido', ok:()=>(S.st.up||0) >= 1, cv:1, hi:['#tabs button[data-t="up"]','#list button[data-a="up"][data-id="ration"]']},
@@ -5364,7 +5367,11 @@ function tutStep(){
       S.tut = 99;
       S.evT = 60 * (DBG.ev.freq || 1);   // primeiro evento logo depois do tutorial
       if(!S.tutRw){ S.tutRw = 1; S.pearls += 3; popup('🎓', 'Primeiros passos concluídos!', '+3 pérolas de presente. Bom aquário!', '#2fbf71'); sfx('fan', 3); }
-    } else { sfx('coin'); buzz(12); }
+    } else { sfx('coin'); buzz(12);
+      if(S.tut <= 3){ setTool(null); toolsOpen(false); }   // guarda a ferramenta do passo anterior: o próximo começa limpo
+      if(S.tut === 3) popup('✨', 'Água cristalina!', 'Vidro limpo, sujeira fora e água 100% nova. Aquário pronto para o primeiro peixe.', '#4fe3ff');
+      else if(S.tut === 1) popup('🪟', 'Vidro limpo!', 'Agora vamos tirar a água velha e a sujeira do fundo.', '#2fbf71');
+      else if(S.tut === 2) popup('🚿', 'Sujeira fora!', 'Falta encher com água nova e limpa.', '#2fbf71'); }
     save();
   }
 }
@@ -5510,16 +5517,16 @@ function gdStep(){   // calcula o passo atual a partir do estado do jogo
     const low = (tpa.low ?? 1) <= .1;
     if(!low){
       if(tpa.ph === 'hose') return {n:3, t:'Aspire a água suja', d:`Segure o dedo na água até esvaziar (agora ${Math.round(tpa.lv*100)}%)`, hi:[], mk:'hose'};
-      if(!toolsIsOpen()) return {n:1, t:'Abra as ferramentas', d:'Toque na vassoura no canto de cima', hi:['#fab']};
+      if(!toolsIsOpen()) return {n:1, t:'Abra as ferramentas', d:'Toque no botão 🧹 Ferramentas, no canto de cima', hi:['#fab']};
       return {n:2, t:'Pegue a mangueira', d:'Ela aspira a água suja e o cocô', hi:['#sipbtn']};
     }
     if(tpa.ph === 'bucket') return {n:5, t:'Encha com água limpa', d:`Segure o dedo na água até encher (agora ${Math.round(tpa.lv*100)}%)`, hi:[], mk:'bucket'};
-    if(!toolsIsOpen()) return {n:4, t:'Abra as ferramentas', d:'Agora vamos encher: toque na vassoura', hi:['#fab']};
+    if(!toolsIsOpen()) return {n:4, t:'Abra as ferramentas', d:'Agora vamos encher: toque no botão 🧹 Ferramentas', hi:['#fab']};
     return {n:4, t:'Pegue o balde', d:'Água nova e limpa', hi:['#bucketbtn']};
   }
   if(S.gd === 'glass'){
     if(sponge) return {n:3, t:'Passe a esponja nas manchas', d:`Esfregue onde está marcado (vidro ${Math.round((1-glassDirt)*100)}% limpo)`, hi:[], mk:'glass'};
-    if(!toolsIsOpen()) return {n:1, t:'Abra as ferramentas', d:'Toque na vassoura no canto de cima', hi:['#fab']};
+    if(!toolsIsOpen()) return {n:1, t:'Abra as ferramentas', d:'Toque no botão 🧹 Ferramentas, no canto de cima', hi:['#fab']};
     return {n:2, t:'Pegue a esponja', d:'Ela tira as algas do vidro', hi:['#spbtn']};
   }
   return null;
@@ -5593,9 +5600,9 @@ function layoutTank(){
   const st = document.getElementById('stage'), SW = st.clientWidth, SH = st.clientHeight; if(!SW || !SH) return;
   const k = tankK(), fy = Math.round(SH*.9);
   const cabH = Math.round(SH*(.15 + .02*k));                      // móvel cresce junto
-  let w = Math.min(SW*(.62 + .32*k), SH*(.8 + .9*k), 1000);    // do cubinho ao 200L
+  let w = Math.min(SW*(.46 + .5*k), SH*(.62 + 1.08*k), 1000);   // nível 0: aquário pequeno · nível 10: de borda a borda
   const maxH = fy - cabH - 24 - 46*(1 - k*k) - 2;   // no nível máximo a luminária quase encosta na barra do jogo
-  let h = w*1.1/(1 + .45*k); h += (maxH - h)*Math.pow(k, 3); if(h > maxH){ h = maxH; }
+  let h = w*.8; h += (maxH - h)*Math.pow(k, 1.6); if(h > maxH){ h = maxH; }
   w = Math.round(w); h = Math.round(h);
   const x = Math.round((SW - w)/2), y = fy - cabH - h;
   tankBox = {x, y, w, h, SW, SH, fy, cabH, k};
