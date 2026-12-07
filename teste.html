@@ -438,7 +438,7 @@ body.tooluse #hint,body.tooluse #evchip{opacity:0!important;pointer-events:none}
 #wiki dl{margin:6px 0;display:grid;grid-template-columns:auto 1fr;gap:5px 10px}#wiki dt{font-weight:700;font-size:12.5px;color:#ffe27a;white-space:nowrap}#wiki dd{margin:0;font-size:13px;line-height:1.3}
 #wiki p{margin:8px 0 10px;font-size:13px;background:#ffffff10;border-radius:10px;padding:7px 9px}
 #wiki .wok{width:100%;border:0;border-radius:12px;padding:9px;font:800 14px system-ui;background:linear-gradient(180deg,#ffd84d,#f0a81a);color:#3a2500}
-.wbtn{border:0;border-radius:999px;padding:3px 9px;font:700 11px system-ui;background:#ffffff1a;color:#cfe6f7;margin-left:6px}
+.wbtn{border:0;border-radius:999px;padding:4px 10px;font:800 12px system-ui;background:linear-gradient(180deg,#ffd84d,#f0a81a);color:#3a2500;margin-left:8px;vertical-align:middle}
 body.tutlock #tdone{display:none!important}
 #tour{position:fixed;left:50%;bottom:86px;transform:translate(-50%,10px);width:min(360px,92vw);z-index:55;background:linear-gradient(180deg,#0f4b7af7,#082c49f7);border:1px solid #ffc93c88;border-radius:16px;padding:10px 12px;color:#e3f1fb;box-shadow:0 10px 30px #000b;opacity:0;pointer-events:none;transition:.2s;font:13px system-ui}
 #tour.show{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
@@ -4355,14 +4355,14 @@ function render(){
       tot += (kn?1:0)+(ks?1:0)+(k2?1:0)+(k3?1:0);
       const r = RAR[sp.r];
       const cell = (lab, sh, fin, known) => `<div><img class="icon" src="${iconURL(sp,sh,fin,!!known)}" style="width:54px;height:40px"><br>${lab}</div>`;
-      h += `<div class="col"><div class="row"><b>${kn?sp.nome:'???'}${kn?`<button class="wbtn" data-wiki="f:${sp.id}">📖 Ficha</button>`:''}</b><span class="rar" style="color:${r.cor};font-size:12px">${r.nome}</span></div>
+      h += `<div class="col"${kn?` data-wiki="f:${sp.id}" style="cursor:pointer"`:''}><div class="row"><b>${kn?sp.nome:'???'}${kn?`<button class="wbtn" data-wiki="f:${sp.id}">📖 Ficha</button>`:''}</b><span class="rar" style="color:${r.cor};font-size:12px">${r.nome}</span></div>
         <div class="imgs">${cell('Nível 1',false,false,kn)}${cell('Nível 2',false,2,k2)}${cell('Nível 3',false,3,k3)}${cell('Platina',true,false,ks)}</div></div>`;
     }
     let dh = `<div class="lbx">🏅 Descobertas</div><div class="small" style="margin:0 4px 8px">Descubra todas as espécies de um grupo e ganhe bônus permanente (vale também depois do prestígio).</div>`;
     for(const d of DISC){ const L = discList(d), n = L.filter(spKnown).length, ok = n === L.length;
       dh += `<div class="item${ok?' prem':''}"><div class="t"><b>${d.ic} ${d.n} <small style="opacity:.75">${n}/${L.length}</small></b><div class="fbar"><i style="width:${Math.round(n/L.length*100)}%"></i></div><span>${ok ? '✓ ' : ''}${d.d}</span>
-        ${d.sp ? `<div class="dsp">${L.map(id => `<img src="${iconURL(spById(id),false,false,spKnown(id))}">`).join('')}</div>` : ''}</div></div>`; }
-    h = dh + `<div class="lbx">Coleção</div><div class="small" style="margin:0 4px 8px">Descobertos: ${tot}/${SP.length*4}</div>` + h;
+        ${d.sp ? `<div class="dsp">${L.map(id => `<img src="${iconURL(spById(id),false,false,spKnown(id))}"${spKnown(id)?` data-wiki="f:${id}" style="cursor:pointer"`:''}>`).join('')}</div>` : ''}</div></div>`; }
+    h = `<div class="lbx">Coleção</div><div class="small" style="margin:0 4px 8px">Descobertos: ${tot}/${SP.length*4} · toque num peixe para ver a 📖 ficha</div>` + h + dh;
   }
   }catch(err){ console.error(err); h += `<div class="small" style="margin:14px 4px;color:#ffb0a0">Ops, algo falhou ao montar esta aba (${String(err && err.message || err).slice(0,120)}). Mande um print para o Pedro corrigir.</div>`; }
   $list.innerHTML = h;
