@@ -1534,7 +1534,7 @@ function step(dt){
     }
   }
   for(const fd of foods){
-    fd.age += dt;
+    fd.age += dt; if(fd.held) continue;   // na boca de um peixe: não cai
     const fl = floorY()-4;
     if(fd.vx){ fd.x = Math.max(10, Math.min(W-10, fd.x + fd.vx*dt)); fd.vx *= Math.max(0, 1 - 2.4*dt); if(Math.abs(fd.vx) < 1) fd.vx = 0; }   // espalha ao cair
     if(fd.y < fl){ fd.vy = Math.min(fd.vy + 120*dt, fd.vmax || 55); fd.y = Math.min(fl, fd.y + fd.vy*dt); }
@@ -1561,22 +1561,26 @@ function step(dt){
     if(v.wig > 0){ v.wig -= dt; v.ph += dt*12; }
     if(v.scare > 0){ v.scare -= dt; const dx = v.tx-v.x, dy = v.ty-v.y, d = Math.hypot(dx,dy)||1; if(d > 2){ v.x += dx/d*v.spd*3.4*dt; v.y += dy/d*v.spd*3.4*dt; v.dir = dx>0?1:-1; v.vy = dy/d; } v.x = Math.max(14, Math.min(W-14, v.x)); v.y = Math.max(46, waterTop()+12, Math.min(floorY()-8, v.y)); continue; }
     let target = null;
-    if(v.cd <= 0 && !f.sick){
+    if(v.chewF){   // mastigando: a bolinha fica presa na boca; filhote demora, adulto é rápido
+      const fd = v.chewF; v.chew -= dt; v.eat = .9; v.ph += dt*4;
+      fd.x = v.x + v.dir*sz*.95; fd.y = v.y + 1; fd.sc = Math.max(.25, v.chew/(v.chewT||1));
+      v.tx = v.x + v.dir*6; v.ty = v.y + Math.sin(time*2 + v.x)*2;
+      if(v.chew <= 0 || fd.gone || f.dead || v.net){
+        fd.gone = true; v.chewF = null; v.cd = DBG.eatCd*(f.fry ? 1.2 : 1); if(f.fry) v.fed = 25; sfx('eat');
+        const pc = DBG.shell * TUNE.shell * (1 + .25*sp.r) * (f.shiny?1.5:1) * (1 + plantBonus().shell);
+        if(Math.random() < pc){ shells.push({x:v.x, y:v.y, vy:15, age:0, gy:floorY()-8-Math.random()*10}); if(!S.shellSeen){ S.shellSeen = 1; toast('Uma concha apareceu! Toque nela antes que suma.'); } }
+        dirty = true; }
+    } else if(v.cd <= 0 && !f.sick){
       let bd = 1e9;
-      for(const fd of foods){ if(fd.gone) continue; const d=Math.hypot(fd.x-v.x, fd.y-v.y); if(d<bd){bd=d;target=fd;} }
+      for(const fd of foods){ if(fd.gone || fd.held) continue; const d=Math.hypot(fd.x-v.x, fd.y-v.y); if(d<bd){bd=d;target=fd;} }
     }
     let speed = v.spd * (f.sick ? .45 : 1);
-    if(target){
+    if(v.chewF) speed = v.spd*.25;
+    else if(target){
       v.tx = target.x; v.ty = target.y; speed = Math.max(v.spd*1.5, 62); v.wait = 0; v.glass = false; v.gl = 0;
       if(Math.hypot(target.x-v.x, target.y-v.y) < sz*3) v.eat = Math.max(v.eat, .35);
-      if(Math.hypot(target.x-v.x, target.y-v.y) < sz*0.9){
-        target.gone = true; v.eat = .9; v.cd = DBG.eatCd; sfx('eat'); if(f.fry) v.fed = 25;
-        const pc = DBG.shell * TUNE.shell * (1 + .25*sp.r) * (f.shiny?1.5:1) * (1 + plantBonus().shell);
-        if(Math.random() < pc){
-          shells.push({x:v.x, y:v.y, vy:15, age:0, gy:floorY()-8-Math.random()*10});
-          if(!S.shellSeen){ S.shellSeen = 1; toast('Uma concha apareceu! Toque nela antes que suma.'); }
-        }   // comer faz crescer; a moeda sai sozinha com o tempo (ver stepBreeding)
-        dirty = true;
+      if(Math.hypot(target.x-v.x, target.y-v.y) < sz*0.9){   // pegou: começa a mastigar
+        target.held = true; v.chewF = target; v.chewT = v.chew = f.fry ? 4.5 - 3.3*(f.age||0) : .9; v.eat = .9;
       }
     } else {
       const arr = Math.hypot(v.tx-v.x, v.ty-v.y) < 8;
@@ -2480,7 +2484,7 @@ function stepShrimp(dt){
     // procura ração parada no fundo
     q.pcd = (q.pcd ?? 6 + Math.random()*10) - dt;
     if(!q.food && (!q.poop || !S.poop.includes(q.poop)) && q.pcd <= 0){ q.poop = null; const pp = S.poop.find(pp => pp.landed && pp.sucked === undefined && Math.abs(pp.nx*W - q.x) < 150 && !shr.some(o => o !== q && o.poop === pp)); if(pp){ q.poop = pp; q.tx = pp.nx*W; q.td = (pp.o||0)*.9; q.toPlant = false; } }
-    if(!q.food || q.food.gone){ q.food = null; const f = foods.find(fd => !fd.gone && (fd.ft||0) > 2.5 && Math.abs(fd.x - q.x) < 140 && !shr.some(o => o !== q && o.food === fd)); if(f){ q.food = f; q.tx = f.x; q.td = 0; } }
+    if(!q.food || q.food.gone){ q.food = null; const f = foods.find(fd => !fd.gone && !fd.held && (fd.ft||0) > 2.5 && Math.abs(fd.x - q.x) < 140 && !shr.some(o => o !== q && o.food === fd)); if(f){ q.food = f; q.tx = f.x; q.td = 0; } }
     const dx = q.tx-q.x;
     if(Math.abs(dx) < 3){
       if(q.food){ q.pause = 1.6; continue; }
@@ -3568,8 +3572,9 @@ function draw(){
   drawParts(); drawTankFx(); drawSchool(); drawEvents(); drawFilter(); drawFeeder(); drawShrimp(); drawWorld(); drawEggs(); drawBubbles(); drawTools();
   for(const fd of foods){
     const rc = rationColor(), rs = 3.2 + Math.min(S.up.ration,16)*.04;
-    ctx.fillStyle=rc; ctx.beginPath(); ctx.arc(fd.x,fd.y,rs,0,7); ctx.fill();
-    ctx.fillStyle='#ffffff55'; ctx.beginPath(); ctx.arc(fd.x-1,fd.y-1,1.4,0,7); ctx.fill();
+    const r2 = rs*(fd.held ? (fd.sc||1) : 1);
+    ctx.fillStyle=rc; ctx.beginPath(); ctx.arc(fd.x,fd.y,r2,0,7); ctx.fill();
+    ctx.fillStyle='#ffffff55'; ctx.beginPath(); ctx.arc(fd.x-1,fd.y-1,Math.min(1.4, r2*.45),0,7); ctx.fill();
   }
 
   const order = [...S.fish].sort((a,b)=>V(a).y-V(b).y);
