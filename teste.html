@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b3d63">
-<title>Idle Fishing</title>
+<title>Tiny Tank Tycoon</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
 html,body{margin:0;height:100%;background:#06233b;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden;overscroll-behavior:none}
@@ -5090,7 +5090,7 @@ function photoSave(){
   const o = document.createElement('canvas'); o.width = cv.width; o.height = cv.height;
   const c = o.getContext('2d'); c.drawImage(cv,0,0);
   c.font = `700 ${Math.round(o.width*.04)}px system-ui,sans-serif`; c.textAlign = 'right'; c.fillStyle = '#ffffffd0'; c.shadowColor = '#000a'; c.shadowBlur = 6;
-  c.fillText('🐠 Idle Fishing', o.width-14, o.height-14);
+  c.fillText('🐠 Tiny Tank Tycoon', o.width-14, o.height-14);
   o.toBlob(async b => {
     if(!b){ toast('Não consegui gerar a imagem.'); return; }
     const file = new File([b], 'meu-aquario.png', {type:'image/png'});
