@@ -640,7 +640,8 @@ function feederSlots(){ const n = feederN(S.up.auto), L = S.up.auto; if(!n) retu
   let xs;
   if(n === 1) xs = [(left[0] + left[1])/2 - fw/2];
   else if(right[1] - right[0] >= fw) xs = [(left[0] + left[1])/2 - fw/2, (right[0] + right[1])/2 - fw/2];   // um de cada lado da luminária
-  else { const g = 4, tot = fw*2 + g, c = (left[0] + left[1])/2; xs = [c - tot/2, c - tot/2 + fw + g]; }   // sem espaço à direita: os dois juntos à esquerda
+  else { const gw = left[1] - left[0], f2 = Math.min(fw, (gw - 24)/2), sp = (gw - 2*f2)/3;   // sem espaço à direita: os dois à esquerda, bem separados
+    xs = [left[0] + sp, left[0] + 2*sp + f2]; return xs.map((x, k) => ({x, k:f2/ws[k], w:ws[k]})); }
   return xs.map((x, k) => ({x, k:fw/ws[k], w:ws[k]})); }
 function feederXs(){ return feederSlots().map(f => f.x); }
 const collectDelay = l => Math.max(1, 8 - l);
@@ -4186,7 +4187,7 @@ $list.addEventListener('click', e => {
   else if(a==='furnuse'){ if((S.furnOwn||{})[id]){ S.furn = id; sfx('coin'); } }
   else if(a==='furnbuy'){ const F = FURN[id]; if(!F || S.coins < F.pr) return; S.coins -= F.pr; (S.furnOwn = S.furnOwn || {})[id] = 1; S.furn = id; sfx('coin'); toast('🪑 Novo móvel: ' + F.nome); }
   else if(a==='lightuse'){ if((S.lightOwn||{})[id]){ S.light = id; sfx('coin'); } }
-  else if(a==='lampup'){ const lv = lampLv(), pr = LAMP_PR[lv]; if(pr === undefined || S.coins < pr) return; S.coins -= pr; S.lamp = lv + 1; sfx('fan', 2); toast('💡 ' + LAMPS[S.lamp].n + '!'); }
+  else if(a==='lampup'){ const lv = lampLv(), pr = LAMP_PR[lv]; if(pr === undefined || S.coins < pr || lv >= lampCap()) return; S.coins -= pr; S.lamp = lv + 1; sfx('fan', 2); toast('💡 ' + LAMPS[S.lamp].n + '!'); }
   else if(a==='lightbuy'){ const L = LIGHTS[id]; if(!L || S.coins < L.pr) return; S.coins -= L.pr; (S.lightOwn = S.lightOwn || {})[id] = 1; S.light = id; sfx('coin'); toast('💡 Nova luz: ' + L.nome); }
   else if(a==='subuse'){ if(S.subOwn[id]){ S.sub = id; sfx('coin'); } }
   else if(a==='subbuy'){ const pr = SUB_PRICE[id]||0; if(S.coins < pr) return; S.coins -= pr; S.subOwn[id] = 1; S.sub = id; sfx('coin'); toast('Novo substrato: ' + SUBS[id].nome); }
@@ -4194,7 +4195,7 @@ $list.addEventListener('click', e => {
   else if(a==='up'){
     const u = UP.find(x=>x.id===id), bk = upBulk(u), l0 = S.up[id];
     if(!bk.n || S.coins < bk.cost) return;
-    for(let k=0;k<bk.n;k++){ const c = upCost(u); if(S.coins < c || S.up[id] >= u.max) break; S.coins -= c; S.up[id]++; qc('up'); }
+    for(let k=0;k<bk.n;k++){ const c = upCost(u); if(S.coins < c || S.up[id] >= upCap(u)) break; S.coins -= c; S.up[id]++; qc('up'); }
     upFx(id, l0);
   } else if(a==='fuse'){ fundir(id); }
   else if(a==='breed'){ breedSp(id); }
@@ -4238,12 +4239,13 @@ function render(){
       const ic = u.id==='ration' ? `<i style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${rationColor()};vertical-align:-1px"></i>` : u.ic;
       const nv = (VIS[u.id]||[]).find(v => v[0] > l);
       const nx = nv ? `<br><span style="color:#ffd980">Nv ${nv[0]}: ${nv[1]}</span>` : '';
-      h += `<div class="item upi"><img class="upico" src="${upIcon(u.id)}" alt=""><div class="t"><b>${u.nome} <span>Nv ${l}</span></b><span>${mx?'Nível máximo':u.desc(l)}${nx}</span></div>
-      ${mx?'<button class="max">MAX</button>':(bk => `<button data-a="up" data-id="${u.id}" data-cost="${bk.cost}">${bk.cost ? fmt(bk.cost) : 'Grátis'}${bk.n>1?`<small class="bx">×${bk.n}</small>`:''}</button>`)(upBulk(u))}</div>`;
+      const capd = !mx && l >= upCap(u);
+      h += `<div class="item upi"><img class="upico" src="${upIcon(u.id)}" alt=""><div class="t"><b>${u.nome} <span>Nv ${l}/${u.max}</span></b><span>${mx?'Nível máximo':u.desc(l)}${nx}${capd ? `<br><span style="color:#ff9f7a">🔒 Precisa do Aquário maior Nv ${capNeed(u)}</span>` : ''}</span><div class="fbar"><i style="width:${l/u.max*100}%"></i></div></div>
+      ${mx?'<button class="max">MAX</button>':capd?`<button class="no" disabled>🔒</button>`:(bk => `<button data-a="up" data-id="${u.id}" data-cost="${bk.cost}">${bk.cost ? fmt(bk.cost) : 'Grátis'}${bk.n>1?`<small class="bx">×${bk.n}</small>`:''}</button>`)(upBulk(u))}</div>`;
     }
     { const lv = lampLv(), L = LAMPS[lv], nx = LAMPS[lv + 1], pr = LAMP_PR[lv];
-      h += `<div class="item upi"><img class="upico" src="${shopIcon('lamp', lv)}"><div class="t"><b>💡 Luminária <span>Nv ${lv + 1}/${LAMPS.length} · ${L.n}</span></b><span>${nx ? `Próximo: ${nx.n} · ${nx.d}` : 'Nível máximo: luminária completa!'}</span><div class="fbar"><i style="width:${(lv + 1)/LAMPS.length*100}%"></i></div></div>
-      ${nx ? `<button data-a="lampup" data-cost="${pr}">${fmt(pr)}</button>` : '<button class="max">MAX</button>'}</div>`; }
+      h += `<div class="item upi"><img class="upico" src="${shopIcon('lamp', lv)}"><div class="t"><b>💡 Luminária <span>Nv ${lv + 1}/${LAMPS.length} · ${L.n}</span></b><span>${nx ? `Próximo: ${nx.n} · ${nx.d}` : 'Nível máximo: luminária completa!'}${nx && lv >= lampCap() ? `<br><span style="color:#ff9f7a">🔒 Precisa do Aquário maior Nv ${(lv)*2}</span>` : ''}</span><div class="fbar"><i style="width:${(lv + 1)/LAMPS.length*100}%"></i></div></div>
+      ${!nx ? '<button class="max">MAX</button>' : lv >= lampCap() ? '<button class="no" disabled>🔒</button>' : `<button data-a="lampup" data-cost="${pr}">${fmt(pr)}</button>`}</div>`; }
     h += presCard();
   } else if(tab==='plant'){
     const bn = plantBonus();
@@ -5180,8 +5182,13 @@ function buzz(ms){ return; if(S.vibOff || !navigator.vibrate) return; try{ navig
 function bumpCoin(){ const el = $coins.closest('.chip'); if(!el) return; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
 
 // ---- comprar vários ----
+// limite de cada equipamento pelo nível do aquário (aquário maior libera mais)
+const UPCAP = {auto:t => Math.min(20, 2 + 2*t), filter:t => Math.min(10, t + 1), ration:t => Math.min(30, 3 + 3*t), sponge:t => Math.min(5, 1 + (t>>1)), hose:t => Math.min(5, 1 + (t>>1)), bucket:t => Math.min(5, 1 + (t>>1))};
+const upCap = u => UPCAP[u.id] ? Math.min(u.max, UPCAP[u.id](S.up.tank||0)) : u.max;
+const capNeed = u => { for(let t=0;t<=10;t++) if(UPCAP[u.id](t) > S.up[u.id]) return t; return 10; };   // nível do aquário que libera o próximo
+const lampCap = () => Math.min(LAMPS.length - 1, 1 + ((S.up.tank||0)>>1));
 function upBulk(u){
-  const mode = S.bulk ?? 1, lvl = S.up[u.id], room = u.max - lvl;
+  const mode = S.bulk ?? 1, lvl = S.up[u.id], room = upCap(u) - lvl;
   if(room <= 0) return {n:0, cost:0};
   let n = 0, cost = 0, c = S.coins, L = lvl;
   const costAt = l => u.id === 'ration' && l === 0 ? 0 : nice(u.costs ? Math.ceil(u.costs[Math.min(u.costs.length-1, l)]*costMul()) : Math.ceil(u.base * Math.pow(u.k, l) * (u.id === 'ration' ? 1 : costMul())));
@@ -5416,7 +5423,7 @@ function tutUI(){
 // ---- pontinhos nas abas (tem coisa pra fazer) ----
 function tabDots(){
   const dot = (t, on) => { const b = document.querySelector(`#tabs button[data-t="${t}"]`); if(b) b.classList.toggle('dot', !!on); };
-  dot('up', UP.some(u => S.up[u.id] < u.max && S.coins >= upCost(u)));
+  dot('up', UP.some(u => S.up[u.id] < upCap(u) && S.coins >= upCost(u)));
   dot('bau', nFish() < cap() && (S.coins >= chestPrice() || S.pearls >= pchestPrice()));
   const g = fusGroups(); dot('fus', Object.entries(g).some(([k,x]) => x.length >= fusNeed(k)));
 }
