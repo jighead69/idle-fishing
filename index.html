@@ -1081,7 +1081,7 @@ function wipe(x,y){
 const algaeEvery = () => 9 / DBG.algae / (1 + S.wd*1.2);
 function stepGlass(dt){
   const ai = algaeEvery();
-  if(glassDirt < .8){ algaeAcc += dt; while(algaeAcc >= ai){ algaeAcc -= ai; addAlga(1); } }
+  if(glassDirt < .8 && S.tut >= 99){ algaeAcc += dt; while(algaeAcc >= ai){ algaeAcc -= ai; addAlga(1); } }
   dirtT += dt; if(dirtT > 2){ dirtT = 0; measureGlass(); }
 }
 function drawGlass(){ ctx.drawImage(gl,0,0,W,H); }
@@ -5230,7 +5230,7 @@ function achWatch(){
 const tH = (tool, act) => act ? [] : toolsIsOpen() ? ['#' + tool] : ['#fab'];   // abre as ferramentas e depois a ferramenta certa
 const TUT = [
   {t:'1. Limpe o vidro', d:()=> sponge ? `Esfregue as manchas verdes com o dedo (${Math.round(Math.min(1, glassDirt/(S.tutG0||.64))*100)}% sujo)` : toolsIsOpen() ? 'Toque em 🧽 Esponja' : 'Toque no botão 🧹 Ferramentas, no canto de cima',
-    ok:()=>!!S.tutDirty && glassDirt < .1, cv:1, hi:()=>tH('spbtn', sponge)},
+    ok:()=>{ if(!S.tutDirty) return false; measureGlass(); if(glassDirt < .025){ glassClear(); measureGlass(); return true; } return false; }, cv:1, hi:()=>tH('spbtn', sponge)},
   {t:'2. Tire a água suja', d:()=> tpa.ph === 'hose' ? (S.poop.length ? `Segure o dedo no fundo e passe por cima dos cocôs (faltam ${S.poop.length})` : `Agora segure até esvaziar (água ${Math.round(tpa.lv*100)}%)`) : toolsIsOpen() ? 'Toque em 🚿 Mangueira' : 'Toque no botão 🧹 Ferramentas',
     ok:()=>tpa.lv <= .1 && S.poop.length === 0, cv:1, hi:()=>tH('sipbtn', tpa.ph === 'hose')},
   {t:'3. Encha com água limpa', d:()=> tpa.ph === 'bucket' ? `Segure o dedo no aquário até encher (água ${Math.round(tpa.lv*100)}%)` : toolsIsOpen() ? 'Toque em 🪣 Balde' : 'Toque no botão 🧹 Ferramentas',
