@@ -446,7 +446,7 @@ body.tutlock #tdone{display:none!important}
 #tour .tb{display:flex;justify-content:space-between;margin-top:8px}#tour button{border:0;border-radius:999px;padding:6px 14px;font:800 12.5px system-ui}
 #tour .tsk{background:#ffffff1a;color:#cfe6f7}#tour .tnx{background:linear-gradient(180deg,#ffd84d,#f0a81a);color:#3a2500}
 .tourhi{animation:thi 1.3s ease-in-out infinite!important;position:relative;z-index:2}
-body:not(.cg) .cgad{display:none!important}
+body:not(.cgads) .cgad{display:none!important}
 body.cg #dbgbtn{display:none!important}
 .adbtns{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
 .adbtns button{flex:1;min-width:120px;border:0;border-radius:12px;padding:8px 6px;font:800 12.5px system-ui;background:linear-gradient(180deg,#7ee08a,#2fbf71);color:#06301a}
@@ -6436,10 +6436,11 @@ const MGI = {
 // ============ CRAZYGAMES: SDK, anúncios com recompensa, save na conta, mudo ============
 // Só liga no site do CrazyGames (ou com ?useLocalSdk=true / localhost para teste). No GitHub Pages fica tudo desligado.
 var CG = {on:false, sdk:null, muted:false, ad:false};
+const CG_ADS = false;   // Basic Launch não permite anúncios: ligar (true) só na versão do Full Launch
 const AD_BOOST_T = 300, AD_PEARL_CD = 1200;   // 2x moedas por 5 min · +1 pérola a cada 20 min
 function cgAudio(){ if(!AU.ctx) return; const off = CG.muted || CG.ad; if(off && AU.ctx.state === 'running') AU.ctx.suspend(); else if(!off && AU.ctx.state === 'suspended') AU.ctx.resume(); }
 function cgAd(done){
-  if(!CG.on || CG.ad) return; CG.ad = true;
+  if(!CG.on || !CG_ADS || CG.ad) return; CG.ad = true;
   const end = ok => { CG.ad = false; cgAudio(); if(ok) done(); else toast('📺 Anúncio indisponível agora, tente de novo daqui a pouco'); render(); };
   try{ CG.sdk.ad.requestAd('rewarded', {adStarted:() => { CG.ad = true; cgAudio(); }, adFinished:() => end(true), adError:() => end(false)}); }catch(e){ end(false); }
 }
@@ -6455,7 +6456,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-ad]'
   const sc = document.createElement('script'); sc.src = 'https://sdk.crazygames.com/crazygames-sdk-v3.js';
   sc.onload = async () => { try{
     const sdk = window.CrazyGames.SDK; await sdk.init(); if(sdk.environment === 'disabled') return;
-    CG.sdk = sdk; CG.on = true; document.body.classList.add('cg');
+    CG.sdk = sdk; CG.on = true; document.body.classList.add('cg'); if(CG_ADS) document.body.classList.add('cgads');
     // save: a conta do CrazyGames manda; quem já jogava leva o progresso local para lá (uma vez)
     let cj = null; try{ cj = sdk.data.getItem(KEY); }catch(e){}
     let cs = null; try{ cs = cj && JSON.parse(cj); }catch(e){}
